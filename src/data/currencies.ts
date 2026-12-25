@@ -9,6 +9,9 @@ export const CURRENCIES = {
   delirium_orb_gear: { id:'delirium_orb_gear', name:'Forged Delirium Orb', icon:'\uE105', color:'#94a3b8', beam:'#64748b', tier:4 },
   gold:             { id:'gold',             name:'Gold',                    icon:'\uE108', color:'#fbbf24', beam:'#d97706', tier:0 },
   transmute:        { id:'transmute',        name:'Orb of Transmutation',    icon:'\uE113', color:'#60a5fa', beam:'#3b82f6', tier:1 },
+  augmentation:     { id:'augmentation',     name:'Orb of Augmentation',     icon:'\uE113', color:'#93c5fd', beam:'#3b82f6', tier:1, desc:'Adds a modifier to a Magic item that has only one.' },
+  alteration:       { id:'alteration',       name:'Orb of Alteration',       icon:'\uE119', color:'#7dd3fc', beam:'#0ea5e9', tier:1, desc:'Rerolls the modifiers of a Magic item.' },
+  essence:          { id:'essence',          name:'Star Essence',            icon:'\uE106', color:'#f0abfc', beam:'#c026d3', tier:3, desc:'Makes a Normal or Magic item Rare with one guaranteed modifier: damage on weapons, Life on armour and belts, resistances on jewellery.' },
   regal:            { id:'regal',            name:'Regal Orb',               icon:'\uE104', color:'#a5b4fc', beam:'#818cf8', tier:2 },
   alchemy:          { id:'alchemy',          name:'Orb of Alchemy',          icon:'\uE13C', color:'#fb923c', beam:'#ea580c', tier:2 },
   scouring:         { id:'scouring',         name:'Orb of Scouring',         icon:'\uE119', color:'#cbd5e1', beam:'#94a3b8', tier:2 },
@@ -159,6 +162,6 @@ export const VAAL_IMPLICIT_POOL = {
   ].map(tagged)
 };
 
-export const SILENT_CURRENCIES = new Set(['gold', 'transmute', 'alchemy', 'regal']);
+export const SILENT_CURRENCIES = new Set(['gold', 'transmute', 'augmentation', 'alteration', 'alchemy', 'regal']);
 
 export function shouldPlayCurrencySound(curId) { return !!CURRENCIES[curId] && !SILENT_CURRENCIES.has(curId); }

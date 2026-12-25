@@ -24,6 +24,7 @@ import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../hud';
 
 import { closeModal } from './modalManager';
+import { ATLAS_LOCKED, atlasOpen } from '../../engine/campaign/progress';
 import { renderMapFracture } from './deepEchoModal';
 import { enterSecretRealm } from '../../engine/leagues/secretRealm';
 import { clearRift, diveIntoRift } from '../riftAnimation';
@@ -259,6 +260,7 @@ export function enterRift() {
 }
 
 export function launchSelectedMap() {
+  if (!atlasOpen(state)) return showLootBanner(ATLAS_LOCKED, 'text-amber-300');
   const cm = state.craftedMap;
   const b = BIOMES[Math.floor(Math.random() * BIOMES.length)];
   const rolledMods = [...(cm.mods || [])];

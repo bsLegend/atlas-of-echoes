@@ -1,6 +1,8 @@
 import { scatter } from './leagues/arcana';
+import { CHARTS } from '../data/campaign';
+import { atlasOpen } from './campaign/progress';
 import { keyHints } from '../ui/keyHints';
-import type { GeneratedLayout, MirageEncounters } from '../types';
+import type { Enemy, GeneratedLayout, MirageEncounters } from '../types';
 import { SECRET_REALM_BOSSES, SECRET_REALM_LOOT } from '../data/secretRealm';
 import { secretRealmStatus } from './leagues/secretRealm';
 import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
@@ -50,6 +52,7 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 
 export function enterHideout() {
   runtime.deepEcho = null;
+  runtime.campaign = null;
   runtime.pinnacleBoss = null;
   clearAwakening();
   runtime.mirage = null;
@@ -99,7 +102,7 @@ export function enterHideout() {
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = 'Sanctuary Hideout';
-  document.getElementById('zoneSub').textContent = `Endgame Hub • Player Lv. ${state.level}`;
+  document.getElementById('zoneSub').textContent = `${atlasOpen(state) ? 'Endgame Hub' : 'Constellation ' + CHARTS[state.campaign.chart].numeral} • Player Lv. ${state.level}`;
   document.getElementById('minimapBox').classList.add('in-hideout');
   document.getElementById('btnPortal').title = keyHints('Town Portal [T]');
   document.getElementById('btnPortal').classList.add('hidden');
@@ -160,13 +163,15 @@ export function getTargetMonsters(tier: number, mapPackPct = 0, scale = MAP_MOBS
   return Math.round(scale * Math.min(MAX_MOBS, (1000 + ((t - 1) / 15) * 500) * packModMult));
 }
 
-export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
-  runtime.deepEcho = opts.deepEcho || null;
+/** Leaves whatever place was open and clears everything that lived in it. */
+export function clearPlace() {
+  runtime.deepEcho = null;
+  runtime.campaign = null;
   runtime.pinnacleBoss = null;
   clearAwakening();
   runtime.mirage = null;
   runtime.overrealm = null;
-  runtime.secretRealm = !!opts.secretRealm;
+  runtime.secretRealm = false;
   resetDummyDps();
   runtime.inSimulacrum=false; runtime.simulacrumState=null;
   runtime.inAbyssDepths = false;
@@ -178,19 +183,9 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.outlawPendingConvoyId = null;
   runtime.outlawPendingChoices = null;
   runtime.mode = 'map';
-  runtime.biome = biome;
-  runtime.mapTier = tier;
-  runtime.monsterLevel = state.level + (tier - 1) * 2;
-  runtime.mapMods = mods;
-  runtime.mapCorrupted = !!opts.corrupted;
-  runtime.mapVaalImplicit = opts.vaalImplicit || null;
-  runtime.mapRarity = opts.rarity || (mods.length >= 3 ? 'rare' : mods.length >= 1 ? 'magic' : 'normal');
   runtime.mapCompleted = false;
   runtime.mapTime = 0;
   runtime.damageLog = [];
-  runtime.mapStats = runtime.deepEcho ? deepEchoMapStats(runtime.deepEcho.totals) : computeMapTotals(mods, runtime.mapVaalImplicit);
-  const ms = runtime.mapStats;
-
   runtime.chunks.clear();
   clearBladeVortex();
   resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
@@ -214,13 +209,10 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.pendingBarrageShots = [];
   runtime.phantasms = [];
   runtime.hoveredStrongboxId = null;
+}
 
-  runtime.mapSeed = (opts.mapSeed ?? Math.floor(Math.random()*0x100000000)) >>> 0;
-  const layout = generateLayout({
-    archetype: biome.layoutArchetype, variant: biome.layoutVariant, seed: runtime.mapSeed,
-    corridorWidth: biome.corridorWidth, obstacleDensity: biome.obstacleDensity,
-    floorTiles: biome.floorTiles
-  });
+/** Lays the floor and puts the player and the way home at its start. */
+export function layFloor(layout: GeneratedLayout) {
   runtime.grid = layout.grid;
   runtime.mapW = runtime.mapH = layout.size;
   runtime.mapFeatures = layout.features || [];
@@ -228,12 +220,10 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   const { startRoom } = layout;
   runtime.player.x = startRoom.cx*TILE_SIZE + 32; runtime.player.y = startRoom.cy*TILE_SIZE + 32;
   runtime.portalPos = { x: runtime.player.x, y: runtime.player.y - 68 };
+}
 
-  if (runtime.deepEcho) populateDeepEcho(layout);
-  else populateMap(layout, opts);
-  const mlvl = runtime.monsterLevel;
-  runtime.totalMapMobs = runtime.enemies.length;
-
+/** Full life, mana and flasks at the start of a place. */
+export function readyPlayer() {
   const st = getPlayerStats();
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
   runtime.player.maxEs = st.maxEs;
@@ -245,6 +235,36 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
   runtime.player.chargeGenCd = 0;
   runtime.player.flasks = { hp:5, mp:5 };
+}
+
+export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
+  clearPlace();
+  runtime.deepEcho = opts.deepEcho || null;
+  runtime.secretRealm = !!opts.secretRealm;
+  runtime.biome = biome;
+  runtime.mapTier = tier;
+  runtime.monsterLevel = state.level + (tier - 1) * 2;
+  runtime.mapMods = mods;
+  runtime.mapCorrupted = !!opts.corrupted;
+  runtime.mapVaalImplicit = opts.vaalImplicit || null;
+  runtime.mapRarity = opts.rarity || (mods.length >= 3 ? 'rare' : mods.length >= 1 ? 'magic' : 'normal');
+  runtime.mapStats = runtime.deepEcho ? deepEchoMapStats(runtime.deepEcho.totals) : computeMapTotals(mods, runtime.mapVaalImplicit);
+  const ms = runtime.mapStats;
+
+  runtime.mapSeed = (opts.mapSeed ?? Math.floor(Math.random()*0x100000000)) >>> 0;
+  const layout = generateLayout({
+    archetype: biome.layoutArchetype, variant: biome.layoutVariant, seed: runtime.mapSeed,
+    corridorWidth: biome.corridorWidth, obstacleDensity: biome.obstacleDensity,
+    floorTiles: biome.floorTiles
+  });
+  layFloor(layout);
+
+  if (runtime.deepEcho) populateDeepEcho(layout);
+  else populateMap(layout, opts);
+  const mlvl = runtime.monsterLevel;
+  runtime.totalMapMobs = runtime.enemies.length;
+
+  readyPlayer();
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
   document.getElementById('zoneSub').textContent = runtime.deepEcho ? (runtime.deepEcho.nodeId === 'pinnacle_boss' ? PINNACLE : DEEP_ECHO_NODES[runtime.deepEcho.nodeId]).objective : runtime.secretRealm
@@ -293,7 +313,21 @@ function copiedFootprints(copy: MirageEncounters): Circle[] {
   }));
 }
 
-export function populateMap(layout: GeneratedLayout, opts: Record<string, any> = {}, copy?: MirageEncounters) {
+/** What a campaign encounter puts on its floor, instead of the Atlas rolls. It has no map boss, exiles or Mirage. */
+export interface MapPlanContent {
+  mobs: number; packs: number;
+  /** Chance of a Magic monster, and of a pack led by a Rare one. */
+  magic: number; rares: number;
+  /** Most modifiers of a Rare monster. */
+  rareMods: number;
+  wants: Wants; delirium: boolean;
+  /** Ground of the objective in tiles. Nothing else is placed there. */
+  keep: Circle[];
+  goal: { x: number; y: number };
+}
+
+export function populateMap(layout: GeneratedLayout, opts: { plan?: MapPlanContent; [key: string]: any } = {}, copy?: MirageEncounters) {
+  const { plan } = opts;
   const { grid, rooms, startRoom, bossRoom } = layout;
   const { biome, mapTier:tier, mapStats:ms, monsterLevel:mlvl, mirage } = runtime;
   const wish = mirage?.wish;
@@ -305,7 +339,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
 
   const baseHp = computeMobBaseHp(mlvl, hpMult);
   const eliteLife = rareBossLifeMultiplier(tier);
-  const targetMobs = sealed ? getTargetMonsters(tier, ms.pack, 1) : getTargetMonsters(tier, ms.pack);
+  const targetMobs = plan ? plan.mobs : sealed ? getTargetMonsters(tier, ms.pack, 1) : getTargetMonsters(tier, ms.pack);
   let spawned = 0;
 
   const spawnMob = (ex, ey, mobType, rarity) => {
@@ -313,7 +347,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     const rMods = [];
     if (isRare) {
       const pool = [...RARE_MODS].sort(()=>Math.random()-0.5);
-      const cnt = 2 + Math.floor(Math.random()*3) + (wish === 'rares' ? 2 : 0);
+      const cnt = plan ? 1 + Math.floor(Math.random()*plan.rareMods) : 2 + Math.floor(Math.random()*3) + (wish === 'rares' ? 2 : 0);
       for (let m=0; m<cnt; m++) rMods.push(pool[m]);
     }
     const hasMod = id => rMods.some(m => m.id === id);
@@ -357,12 +391,12 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
         }
       }
       if (!placed && !isWalkable(ex, ey)) continue;
-      spawnMob(ex, ey, nextMob(), (k === 0 && isRarePack) ? 'rare' : (Math.random() < 0.16 ? 'magic' : 'normal'));
+      spawnMob(ex, ey, nextMob(), (k === 0 && isRarePack) ? 'rare' : (Math.random() < (plan?.magic ?? 0.16) ? 'magic' : 'normal'));
     }
   };
   const spawnPackInRoom = (r: { x: number; y: number; w: number; h: number }, desiredCount: number) => spawnPack(
     (r.x + 1 + Math.random() * Math.max(1, r.w - 2)) * TILE_SIZE,
-    (r.y + 1 + Math.random() * Math.max(1, r.h - 2)) * TILE_SIZE, desiredCount, 125, .24);
+    (r.y + 1 + Math.random() * Math.max(1, r.h - 2)) * TILE_SIZE, desiredCount, 125, plan?.rares ?? .24);
 
   if (sealed) {
     const roomCount = Math.max(1, rooms.length - 1);
@@ -383,7 +417,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       const x = (i % layout.size + .5) * TILE_SIZE, y = (Math.floor(i / layout.size) + .5) * TILE_SIZE;
       if (grid[i] && Math.hypot(x - startX, y - startY) > 9 * TILE_SIZE) open.push(i);
     }
-    const count = Math.round(MAP_PACKS * Math.min(1.6, packModMult));
+    const count = plan ? plan.packs : Math.round(MAP_PACKS * Math.min(1.6, packModMult));
     for (let p = 0; p < count; p++) {
       let best: { x: number; y: number }, room = -1;
       for (let tries = 0; tries < 8; tries++) {
@@ -396,7 +430,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     }
     const size = targetMobs / count;
     // Packs are .7 times as large, so they lead with a rare .7 times as often. Rares per monster stay the same.
-    for (const at of packs) spawnPack(at.x, at.y, Math.max(6, Math.round(size * (.85 + Math.random() * .3))), 125 * Math.sqrt(Math.min(1.5, size / 42)), .24 * .7);
+    for (const at of packs) spawnPack(at.x, at.y, Math.max(plan ? 3 : 6, Math.round(size * (.85 + Math.random() * .3))), 125 * Math.sqrt(Math.min(1.5, size / (plan ? 12 : 42))), plan?.rares ?? .24 * .7);
   }
 
   // Bounded top-up pass so dense packs hit the tier target even if some wall retries miss
@@ -422,7 +456,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const mapPackCount = runtime.enemies.length;
 
   // Spawn Map Boss (or TWO Bosses if Twinned!)
-  const bossCount = ms.twinned ? 2 : 1;
+  const bossCount = plan ? 0 : ms.twinned ? 2 : 1;
   const bossDmg = computeMonsterDamage({ tier, rarity: 'boss', archetype: 'boss', mapStats: ms });
   for (let b=0; b<bossCount; b++) {
     const { hp: bossHp, es: bossEs } = computeMapBossHp(baseHp, tier);
@@ -437,7 +471,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       ...createEnemyAiFields('boss', true)
     });
   }
-  const boss = runtime.enemies.find(e => e.isBoss)!;
+  const boss = runtime.enemies.find(e => e.isBoss) ?? plan?.goal as Enemy;
   if (runtime.secretRealm) {
     // The generated boss guards the last island. Its siblings wait along the spiral.
     SECRET_REALM_BOSSES.forEach(({ name, look }, i) => {
@@ -453,11 +487,11 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const lb = getLeagueBonuses();
 
   const encounterStart = runtime.enemies.length;
-  const invasion = !mirage && !sealed && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
+  const invasion = !mirage && !sealed && !plan && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
   if (invasion) showLootBanner('Anarchy! 20 Rogue Exiles have invaded this map!', 'text-red-400');
 
   const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
-    if (mirage || sealed) return 0;
+    if (mirage || sealed || plan) return 0;
     const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
     if ((Math.random() * 100) >= chance) return 0;
     return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
@@ -473,7 +507,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const extraConvoyProc = (lb.extraOutlawConvoys || 0) + (Math.random() < (lb.extraOutlawConvoyChance || 0) ? 1 : 0);
   const outlawCount = rollMechanicCount(lb.outlawChance, extraConvoyProc, 1);
   const overrealmCount = rollMechanicCount(lb.overrealmChance, 0);
-  const hasMirage = !mirage && !sealed && Math.random() < MIRAGE_CHANCE;
+  const hasMirage = !mirage && !sealed && !plan && Math.random() < MIRAGE_CHANCE;
   const shrineTarget = copy ? 0 : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraShrines || 0));
   // Strongboxes have their own capped rewards, so sealed places leave them out.
   const boxTarget = sealed ? 0 : copy ? copy.strongboxes.length : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
@@ -484,8 +518,9 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const taken: Circle[] = runtime.enemies.filter(e => e.isBoss).map(e => ({ x: tile(e.x), y: tile(e.y), r: sealed ? 5 : BOSS_SPACE }));
   taken.push({ x: tile(runtime.player.x), y: tile(runtime.player.y), r: START_SPACE });
   if (copy) taken.push(...copiedFootprints(copy));
+  if (plan) taken.push(...plan.keep);
   const arcanaCount = rollMechanicCount(lb.arcanaChance, 0, lb.arcanaRank === 2 ? 4 + Math.floor(Math.random()*2) : 3);
-  const wants: Wants = { arcana: arcanaCount, legion: legionCount, breach: breachCount, ritual: ritualCount, outlaw: outlawCount, expedition: expeditionCount,
+  const wants: Wants = plan?.wants ?? { arcana: arcanaCount, legion: legionCount, breach: breachCount, ritual: ritualCount, outlaw: outlawCount, expedition: expeditionCount,
     abyss: abyssCount, afterlight: afterlightCount, mirage: Number(hasMirage), overrealm: overrealmCount, shrine: shrineTarget,
     strongbox: boxCount - (copy ? copy.strongboxes.length : 0), djinn: Number(!!mirage), boss: wish === 'bosses' ? 3 : 0, pack: wish === 'packs' ? 12 : 0,
     chest: Math.floor((rooms.length - 1) / 5) };
@@ -683,7 +718,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       .sort((a, b) => a.distance - b.distance);
     runtime.leagues.overrealm = [{ x, y, kind:'entry', points, mapPackCount }];
   }
-  if (opts.deliriousPct>0 || rollMechanicCount(lb.deliriumChance,0,1)) {
+  if (plan?.delirium || opts.deliriousPct>0 || rollMechanicCount(lb.deliriumChance,0,1)) {
     prepareDelirium(boss,opts.deliriumRewards);
   }
 

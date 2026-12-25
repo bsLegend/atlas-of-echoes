@@ -1,6 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const el={getContext:()=>({}),classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{setProperty(){}},animate:()=>({}),dataset:{},addEventListener(){}};
 globalThis.document={getElementById:()=>el,createElement:()=>el,addEventListener(){},documentElement:el};
@@ -10,7 +11,8 @@ after(()=>{ clearTimeout(el._t); return server.close(); });
 const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
 const {courtPedestals,newPath,restoreArcana,useCard,ended,landing,fatalTrap,dice,choices,chestLootRolls,chestMultiplier}=await load('data/arcana');
 const {runtime:r,setState}=await load('state/store');
-const {createNewSave}=await load('state/save');
+const {createNewSave: freshSave}=await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const {book,enterArcana,scatter,current,sceneTrials,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
 const {computeMonsterDamage}=await load('data/enemyArchetypes');
 const {getLeagueBonuses}=await load('engine/leagues/shared');

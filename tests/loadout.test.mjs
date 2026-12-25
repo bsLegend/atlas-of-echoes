@@ -2,6 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile:false, server:{middlewareMode:true,hmr:false,ws:false}, optimizeDeps:{noDiscovery:true}
@@ -13,7 +14,8 @@ const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
 const { MAX_GEM_INVENTORY_SIZE: CAP } = await load('data/constants');
-const { createNewSave, migrateSave } = await load('state/save');
+const { createNewSave: freshSave, migrateSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const { setState } = await load('state/store');
 const { getPlayerStats } = await load('state/stats');
 const { resolveAuras, auraCost } = await load('state/auras');

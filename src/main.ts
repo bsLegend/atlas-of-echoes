@@ -46,6 +46,8 @@ import { initTreeInput } from './ui/modals/treeModal';
 import { initAtlasInput } from './ui/modals/atlasModal';
 
 import { initCodexInput } from './ui/modals/codexModal';
+import { initTutorials } from './ui/tutorial';
+import { initGateNotices } from './ui/gateNotices';
 
 
 
@@ -147,6 +149,8 @@ export function boot() {
   initTreeInput();
   initAtlasInput();
   initCodexInput();
+  initTutorials();
+  initGateNotices();
   Engine3D.init();
   resizeCanvas();
   applyPrefs(loadPrefs());

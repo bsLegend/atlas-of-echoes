@@ -115,8 +115,8 @@ export function cultist(){
 }
 
 const start=B=>{const P=[];return {B,P,add:(s,m,b,h=.42)=>P.push({s,m,b,h})};};
-const lit=(c=0xffffff)=>({c,emit:1,rough:.25,wear:0,vary:.12});
-const crystal=(c,h,r,tx=0,tz=0,n=5)=>({f:(x,y,z)=>{const k=(y-c[1])/h,u=x-c[0]-tx*k,v=z-c[2]-tz*k,w=r*(k<.6?.82+k*.3:1-(k-.6)*2.4);let m=-9;for(let i=0;i<n;i++)m=max(m,u*cos(i*2*PI/n+c[0])+v*sin(i*2*PI/n+c[0]));return max(m-w,-y+c[1]-1)*.75;},lo:[c[0]-r-abs(tx)-1,c[1]-1,c[2]-r-abs(tz)-1],hi:[c[0]+r+abs(tx)+1,c[1]+h+.5,c[2]+r+abs(tz)+1]});
+export const lit=(c=0xffffff)=>({c,emit:1,rough:.25,wear:0,vary:.12});
+export const crystal=(c,h,r,tx=0,tz=0,n=5)=>({f:(x,y,z)=>{const k=(y-c[1])/h,u=x-c[0]-tx*k,v=z-c[2]-tz*k,w=r*(k<.6?.82+k*.3:1-(k-.6)*2.4);let m=-9;for(let i=0;i<n;i++)m=max(m,u*cos(i*2*PI/n+c[0])+v*sin(i*2*PI/n+c[0]));return max(m-w,-y+c[1]-1)*.75;},lo:[c[0]-r-abs(tx)-1,c[1]-1,c[2]-r-abs(tz)-1],hi:[c[0]+r+abs(tx)+1,c[1]+h+.5,c[2]+r+abs(tz)+1]});
 const taper=(a,b,r,s)=>cap(a,b,r,s);
 
 // Hooded skeletal archer.
@@ -174,7 +174,7 @@ export function ghoul(){
   return {bones:B,pieces:P};
 }
 // Membrane stretched between a two-part arm and its finger bones.
-function wing(add,s,k,[r,e,t],tips,bone,skin,h=.5){
+export function wing(add,s,k,[r,e,t],tips,bone,skin,h=.5){
   const m=p=>[s*p[0],p[1],p[2]];
   add(chain(.6,[...m(r),1.7],[...m(e),1.3]),bone,'wing1'+k,h*.8);add(chain(.6,[...m(e),1.3],[...m(t),.8],[...m([t[0]+3,t[1]-7,t[2]]),.1]),bone,'wing2'+k,h*.8);add(cap(m(e),m([e[0]+.6,e[1]+4.6,e[2]-1]),1,.08),BONE,'wing2'+k,h*.7);
   const poly=[r,e,t,...tips],edge=(a,b,x,y)=>{const dx=b[0]-a[0],dy=b[1]-a[1],u=max(0,min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return hypot(x-a[0]-dx*u,y-a[1]-dy*u);};
@@ -216,13 +216,13 @@ function stone(kind){
   for(let i=0;i<3;i++)add(slab([0,41-i*5,-5.6-i*.5],[5.6-i,2.6,1.8],1,.4-.2*i,'x'),ROCK,i<2?'chest':'spine',.5);
   return {bones:B,pieces:P,boss:boss||kind==='behemoth'};
 }
-const gem=(c,r)=>({f:(x,y,z)=>(abs(x-c[0])*.9+abs(y-c[1])*.6+abs(z-c[2])*.9-r)*.66,lo:c.map(v=>v-r*1.8),hi:c.map(v=>v+r*1.8)});
+export const gem=(c,r)=>({f:(x,y,z)=>(abs(x-c[0])*.9+abs(y-c[1])*.6+abs(z-c[2])*.9-r)*.66,lo:c.map(v=>v-r*1.8),hi:c.map(v=>v+r*1.8)});
 export const golem=()=>stone('golem');
 export const behemoth=()=>stone('behemoth');
 export const colossus=()=>stone('colossus');
 
 // Robed spirits. Their hem dissolves above the ground because they hover.
-function robed(o){
+export function robed(o){
   const b=cultist(),B=humanoid({hip:24,chest:33,neck:39.4,sh:6,shY:37.6,el:[10.4,33,3],wr:[11.6,30,9],kn:[3,13,1],an:[3,3,0],th:2.4,lean:.5,arms2:o.arms&&[[6.4,36,-1],[17,37,1],[23,40,5]],wings:o.wings&&[[4,38,-4],[21,53,-10],[43,40,-12]]});
   const staff=q=>q.b==='handR'&&(q.s.hi[1]>46||q.s.lo[1]<5),P=b.pieces.filter(q=>!staff(q)&&!(o.crown&&q.b==='head'&&q.s.hi[1]>47)),add=(s,m,b,h=.42)=>P.push({s,m,b,h});
   for(const q of P){const c=q.m.c,map={[0x3a2a55]:o.robe,[0x4b3670]:o.mantle,[0x7a1c34]:o.inner};if(map[c])q.m={...q.m,c:map[c]};if(q.m.emit===1)q.m={...q.m,c:o.glow};}
@@ -251,7 +251,7 @@ export const harbinger=()=>robed({robe:0x3a1f4a,mantle:0x4d2b60,inner:0x6a1c44,g
 export const archon=()=>robed({robe:0x43207a,mantle:0x5b2f9a,inner:0x7c2a86,glow:0xff7df2,halo:1,crown:1,flames:2,arms:1,shards:1,boss:1});
 
 // Armored warlords.
-function warlord(o){
+export function warlord(o){
   const {B,P,add}=start(humanoid({sh:10,...o.b})),t=torsoOf(1.14,1.12),PL={c:o.plate,rough:.38,metal:.85,wear:.8,vary:.45},TR=o.trim,CL={c:o.cloth,rough:.9,wear:.35,vary:.5,c2:0x120c10,pick:(x,y)=>(22-y)*.05},GL=lit(o.glow);
   add(t,{c:0x2a2226,rough:.9},['hips','spine','chest'],.42);
   for(let j=0;j<4;j++)add(I(.3,shell(t,.8+j*.16,.5),{f:(x,y,z)=>abs(y-43.6+j*3.6-abs(x)*.22)-1.9,lo:[-14,20,-12],hi:[14,50,12]}),j%2?{...PL,c:o.plate2??o.plate}:PL,['spine','chest'],.34);
@@ -288,7 +288,7 @@ export const dreadlord=()=>warlord({kind:'dreadlord',plate:0x3f2f56,plate2:0x544
 export const imperator=()=>warlord({kind:'imperator',plate:0x3a3230,plate2:0x5a4630,trim:{...GOLD,c:0xd8a53a},cloth:0x8a5a18,banner:0x8a6114,glow:0xffe066});
 
 // Chitinous crawlers: quilled spitter and the brood mother.
-function crawler(o){
+export function crawler(o){
   const n=o.pairs,B=insect({pairs:n,y:o.y,hipR:6,knee:o.knee,foot:o.foot,spread:o.spread,head:[0,o.y,10],tail:[0,o.y+2,-8]}),{P,add}=start(B),at=q=>B.find(b=>b.n===q);
   const CH={c:o.chitin,rough:.32,metal:.25,wear:.85,vary:.55,c2:o.dark,pick:(x,y,z,k)=>(o.y+2-y)*.12+(k-.5)*2},FL={c:o.flesh,rough:.6,wear:.3,vary:.6,c2:o.dark,pick:(x,y,z,k)=>(k-.5)*3},GL=lit(o.glow),y=o.y;
   add(U(2,ell([0,y+.6,1],[7.6,5.2,8.4]),ell([0,y-1.4,2],[6,3.6,7])),FL,'hips',.5);

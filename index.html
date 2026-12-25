@@ -120,6 +120,9 @@
     </div>
     <div id="currencyDrawer" class="hidden tl-panel p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] font-mono pointer-events-auto max-w-full">
       <span title="Transmutation" class="currency-icon coin-transmute text-blue-400">Trans: <b id="hudTransmute">0</b></span>
+      <span title="Orb of Augmentation" class="text-blue-300">&#xE113; Aug: <b id="hudAugmentation">0</b></span>
+      <span title="Orb of Alteration" class="text-sky-300">&#xE119; Alt: <b id="hudAlteration">0</b></span>
+      <span title="Star Essence" class="text-fuchsia-300">&#xE106; Essence: <b id="hudEssence">0</b></span>
       <span title="Alchemy" class="currency-icon coin-alchemy text-amber-400">Alch: <b id="hudAlchemy">0</b></span>
       <span title="Regal Orb" class="currency-icon coin-regal text-indigo-300">Regal: <b id="hudRegal">0</b></span>
       <span title="Orb of Scouring" class="text-slate-300">&#xE119; Scour: <b id="hudScouring">0</b></span>
@@ -161,7 +164,7 @@
       <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-emerald-300" data-key-title="Gear & Crafting [I]">Gear <span class="text-[9px] text-slate-400"><span data-key-hint="inv">[I]</span></span></button>
       <button id="btnHudStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-200" data-key-title="Full Character Stats [C]">Stats <span class="text-[9px] text-slate-400"><span data-key-hint="stats">[C]</span></span></button>
       <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-cyan-300" data-key-title="Skills, Dashes & Auras [K]">Skills <span class="text-[9px] text-slate-400"><span data-key-hint="skills">[K]</span></span></button>
-      <button data-action="open-modal" data-arg="map" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-300" data-key-title="Map Device [M]">Atlas <span class="text-[9px] text-slate-400"><span data-key-hint="map">[M]</span></span></button>
+      <button data-action="open-modal" data-arg="map" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-300" data-key-title="Map Device [M]"><span id="btnMapLabel">Atlas</span> <span class="text-[9px] text-slate-400"><span data-key-hint="map">[M]</span></span></button>
       <button data-action="open-modal" data-arg="gacha" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-pink-300" data-key-title="Pactspirit Sanctuary [B]">Pets <span class="text-[9px] text-slate-400"><span data-key-hint="gacha">[B]</span></span></button>
       <button id="btnPortal" class="hidden arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-cyan-200" data-key-title="Town Portal [T]">&#xE10A; <span data-key-hint="portal">[T]</span></button>
       <button data-action="toggle-hud-drawer" data-arg="menu" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-orange-300 border-orange-400/60">≡ Menu</button>
@@ -196,6 +199,7 @@
         <div class="grid grid-cols-2 gap-1.5 mb-1.5">
           <button data-action="open-modal" data-arg="controls" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Key Bindings</button>
           <button data-action="open-modal" data-arg="graphics" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Graphics Settings</button>
+          <button id="btnTutorials" data-action="tutorial-toggle" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Tutorials: Off</button>
           <button id="btnMagnet" class="arpg-btn rounded py-1 font-semibold text-amber-300">&#xE12E; ON</button>
           <button id="btnLootFilter" data-action="open-modal" data-arg="lootFilter" aria-haspopup="dialog" class="arpg-btn rounded py-1 font-semibold text-emerald-300">&#xE12C; Filter: ALL</button>
           <button id="btnTabMap" class="arpg-btn rounded py-1 font-semibold text-cyan-200">&#xE11B; <span data-key-hint="overlay">[Tab]</span> Map</button>
@@ -350,12 +354,13 @@
     <div id="modal-class" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
         <div>
-          <h2 class="font-arpg text-2xl font-bold text-amber-300">ATLAS OF ECHOES — ENDGAME ARPG</h2>
+          <h2 class="font-arpg text-2xl font-bold text-amber-300">ATLAS OF ECHOES</h2>
           <p class="text-xs text-slate-300">Start at <b>Level 1</b> in Sanctuary Hideout. Claim skills, auras, and supports for free in the <b>Gem Shop</b>. Equipped skills and auras level automatically from kills. Use <b>Energy from levels and equipment</b> to expand support sockets!</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs text-slate-300">✕ Close</button>
       </div>
       <button id="importCharacter" data-action="character-slot" data-arg="import" class="arpg-btn rounded px-3 py-1 mb-3 text-xs">Import Character</button>
+      <label class="tutorial-choice mb-3"><input id="classTutorials" type="checkbox"> Show tutorials for this character</label>
       <div id="classCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3"></div>
       <div class="text-[11px] text-slate-400 bg-black/45 rounded-lg p-2.5 border border-amber-500/20">
         <b class="text-amber-300">Default controls:</b> Hold <b>Left-Click</b> (or WASD) to move • <b>Right-Click / Q / W / E / R / Space</b> for active skills • <b>Shift</b> Hold Position • <b>1 & 2</b> Flasks • <b>Z</b> Pick up nearest item • <b>TAB</b> Translucent Map Overlay • <b>+ / -</b> Minimap Zoom • <b>T</b> Town Portal.
@@ -409,6 +414,13 @@
       <button data-action="close-modal" class="arpg-btn px-4 py-2">Later <span data-key-hint="close">[Esc]</span></button>
     </div>
     <div id="modal-arcana" class="modal-box hidden arpg-panel max-w-6xl w-full p-5" role="dialog" aria-labelledby="arcTitle"></div>
+    <div id="modal-campaign" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5" role="dialog" aria-labelledby="campaignTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="campaignTitle" class="font-arpg text-xl font-bold text-amber-300">CONSTELLATION PATH</h2>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
+      </div>
+      <div id="campaignBody"></div>
+    </div>
     <div id="modal-map" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
         <div>
@@ -559,7 +571,7 @@
     <!-- POETICS / POEPLANNER-STYLE 619-NODE PASSIVE SKILL TREE MODAL WITH MASTERIES -->
     <div id="modal-ascendancy" class="modal-box arpg-panel hidden">
       <h2 class="font-arpg">Choose your Ascendancy</h2>
-      <p>Gain two points every 25 levels, up to eight. Switch in the Hideout for 5 Chaos Orbs.</p>
+      <p>Earn two points each from the trials of Constellations III and V, then from your first T6 and T12 map bosses. Switch in the Hideout for 5 Chaos Orbs.</p>
       <div id="ascCards"></div>
       <button class="arpg-btn" data-action="open-modal" data-arg="tree">Back to Passive Tree</button>
     </div>

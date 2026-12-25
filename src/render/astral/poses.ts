@@ -12,7 +12,8 @@ const styles: Record<string, Style> = {
   berserker: 'dual', duelist: 'dual', shadow: 'dual', ranger: 'archer', templar: 'shield', witch: 'staff',
   husk: 'dual', marksman: 'archer', brute: 'heavy', golem: 'heavy', behemoth: 'heavy', colossus: 'heavy',
   cultist: 'mage', weaver: 'mage', soulweaver: 'mage', harbinger: 'mage', archon: 'mage',
-  champion: 'blade', dreadlord: 'blade', imperator: 'shield', ravager: 'beast', ghoul: 'beast', spitter: 'insect', brood: 'insect'
+  champion: 'blade', dreadlord: 'blade', imperator: 'shield', ravager: 'beast', ghoul: 'beast', spitter: 'insect', brood: 'insect',
+  wanderer: 'mage', lanternkeeper: 'mage', twinserpent: 'mage', brokenking: 'blade', stardevourer: 'insect', atlaskeeper: 'mage'
 };
 
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -34,7 +35,7 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
     move.y = br * .7 + run * .5 * abs(sin(wave * 2)); q('hips', -.2 * rear, 0, st * .03);
     q('head', .1 * br - .3 * rear, .1 * st); q('tail', .07 * br + .32 * rear, -.1 * st);
     for (const [s, k] of [[1, 'L'], [-1, 'R']] as const) for (let i = 0; i < 4; i++) {
-      const ph = wave + (i % 2 ? PI : 0) + (s > 0 ? 0 : PI), lift = max(0, cos(ph)) * run, front = i === (name === 'brood' ? 3 : 2);
+      const ph = wave + (i % 2 ? PI : 0) + (s > 0 ? 0 : PI), lift = max(0, cos(ph)) * run, front = i === (name === 'brood' || name === 'stardevourer' ? 3 : 2);
       // Raise the leg about its own axis, then swing it along the body.
       q('leg' + k + i, front ? -.75 * max(0, rear) : 0, sin(ph) * .27 * run * s, s * (.34 * lift + .025 * br + (front ? .3 * max(0, rear) : 0)));
       q('tip' + k + i, 0, 0, -s * .4 * lift);

@@ -1,3 +1,4 @@
+import { areaItemLevel } from '../campaign/area';
 import { rollPack } from '../../data/enemyArchetypes';
 import { cards, cardRarity, EXPEDITION_MEDIUM_CARD_ID } from '../../data/divination';
 import { ACTIVATION_MEDIUMS } from '../../data/supports';
@@ -282,7 +283,7 @@ export function openExpeditionChest(ex, ch) {
   }
 
   if (cum.smartRare || ch.tier === 'relic') {
-    const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.75, { lootTier: Math.random() < 0.35 ? 4 : 3, rarityBonus: 2.5 });
+    const baseRare = makeItem(null, 'rare', areaItemLevel() + 1, 0.75, { lootTier: Math.random() < 0.35 ? 4 : 3, rarityBonus: 2.5 });
     for (let d = 0; d < dropMult; d++) {
       const copy = cloneDroppedItem(baseRare);
       runtime.groundLoot.push({ kind:'item', item:copy, x:ch.x, y:ch.y, tx:ch.x + (Math.random()-0.5)*50, ty:ch.y + (Math.random()-0.5)*44, t:0 });

@@ -1,3 +1,4 @@
+import { areaItemLevel } from '../campaign/area';
 import { rollPack } from '../../data/enemyArchetypes';
 import { restoreParent, suspendParent } from './sideArea';
 import type { Enemy, OverrealmRun } from '../../types';
@@ -261,7 +262,7 @@ export function onOverrealmKill(e: Enemy) {
       if (passesLootFilter(drop)) audio.playT0Drop();
     }
     if (river) {
-      const item = makeItem('helm', 'unique', runtime.monsterLevel + 2, 0, { uniqueId:'solid_river', source:'doorkeeper' });
+      const item = makeItem('helm', 'unique', areaItemLevel() + 2, 0, { uniqueId:'solid_river', source:'doorkeeper' });
       const { x, y } = runtime.player;
       const copies = overrealmDropMult(run);
       for (let i = 0; i < copies; i++) {

@@ -3,10 +3,10 @@ import type { Item } from '../types';
 /** Ground-only drop tiers. T5 is the rarest and strongest, and an absent lootTier means untiered. */
 export const LOOT_TIERS: Record<number, { color:string; rollFloor:number; luckyRolls:number; minILvl:number }> = {
   1: { color:'#94a3b8', rollFloor:0.14, luckyRolls:1, minILvl:1 },
-  2: { color:'#38bdf8', rollFloor:0.28, luckyRolls:2, minILvl:20 },
-  3: { color:'#a855f7', rollFloor:0.50, luckyRolls:2, minILvl:40 },
-  4: { color:'#f59e0b', rollFloor:0.70, luckyRolls:3, minILvl:60 },
-  5: { color:'#f43f5e', rollFloor:0.86, luckyRolls:4, minILvl:78 }
+  2: { color:'#38bdf8', rollFloor:0.28, luckyRolls:2, minILvl:11 },
+  3: { color:'#a855f7', rollFloor:0.50, luckyRolls:2, minILvl:26 },
+  4: { color:'#f59e0b', rollFloor:0.70, luckyRolls:3, minILvl:41 },
+  5: { color:'#f43f5e', rollFloor:0.86, luckyRolls:4, minILvl:68 }
 };
 
 export const UNTIERED = 0;

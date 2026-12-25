@@ -21,11 +21,13 @@ import { cloneDroppedItem } from '../../engine/loot';
 import { audio } from '../../render/audio';
 
 import { rerollAuraMods } from '../../data/watchersEye';
-import { fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollUniqueStats, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
+import { emit } from '../../events';
+import { addEssenceAffix, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollUniqueStats, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
 import { inventoryCapacity } from '../../engine/ascendancy';
+import { atlasOpen, currencyLevel, currencyOpen, unlockText } from '../../engine/campaign/progress';
 import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
@@ -96,7 +98,7 @@ export function makeSeededRng(seed) {
   };
 }
 
-export const HINEKORA_PREVIEW_ORBS = ['energy_core', 'transmute', 'alchemy', 'regal', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal', 'abyss_bone', 'ancient_bone'];
+export const HINEKORA_PREVIEW_ORBS = ['energy_core', 'transmute', 'augmentation', 'alteration', 'essence', 'alchemy', 'regal', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal', 'abyss_bone', 'ancient_bone'];
 
 function isBone(orb: string) {
   return orb === 'abyss_bone' || orb === 'ancient_bone';
@@ -147,6 +149,9 @@ export function canApplyOrbToItem(it, orb) {
     ? Object.keys(it.stats || {}).length
     : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
   if (orb === 'transmute') return it.rarity === 'normal';
+  if (orb === 'augmentation') return it.rarity === 'magic' && modCount < 2;
+  if (orb === 'alteration') return it.rarity === 'magic' && !it.desecratedPending;
+  if (orb === 'essence') return !it.jewel && (it.rarity === 'normal' || it.rarity === 'magic');
   if (orb === 'regal') return it.rarity === 'magic' && modCount < (it.jewel?4:6);
   if (orb === 'alchemy') return it.rarity === 'normal';
   if (orb === 'scouring') return it.rarity === 'magic' || it.rarity === 'rare';
@@ -199,6 +204,21 @@ export function applyOrbMutation(it, orb) {
     it.rarity = orb === 'alchemy' ? 'rare' : 'magic';
     it.mods = (it.mods || []).filter(m => m.fractured);
     fillAffixes(it,it.rarity === 'rare' ? (it.jewel?3+Math.floor(Math.random()*2):4+Math.floor(Math.random()*3)) : 1+Math.floor(Math.random()*2));
+    it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
+    rebuildItemStats(it);
+  } else if (orb === 'augmentation') {
+    fillAffixes(it,(it.mods?.length || 0)+1);
+    rebuildItemStats(it);
+  } else if (orb === 'alteration') {
+    it.mods = (it.mods || []).filter(m => !canReplace(it,m));
+    fillAffixes(it,Math.min(2,Math.max(it.mods.length+1,1+Math.floor(Math.random()*2))));
+    it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
+    rebuildItemStats(it);
+  } else if (orb === 'essence') {
+    it.rarity = 'rare';
+    it.mods = (it.mods || []).filter(m => !canReplace(it,m));
+    addEssenceAffix(it);
+    fillAffixes(it,4+Math.floor(Math.random()*3));
     it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
     rebuildItemStats(it);
   } else if (orb === 'scouring') {
@@ -443,6 +463,10 @@ export function applyForeseenSnapshot(it, outcomeItem) {
 export function craftItem(orb) {
   const it = getCraftTargetItem();
   if (!it || (state.currencies[orb] || 0) < 1) return false;
+  if (!currencyOpen(state, orb)) {
+    showLootBanner(CURRENCIES[orb].name + ': ' + unlockText(orb), 'text-amber-300');
+    return false;
+  }
   normalizeItem(it);
   if (it.mirrored) return false;
 
@@ -485,6 +509,7 @@ export function craftItem(orb) {
 
   if (!canApplyOrbToItem(it, orb)) return false;
   selection = '';
+  emit('item-crafted', orb);
   let bannerText = null, bannerCls = 'text-amber-300';
   let reflectedTwin: any = null;
   let volatileDestroyed = false;
@@ -851,6 +876,8 @@ export function chooseBenchOption(tab:string, id:string) {
 
 export function purchaseBenchOption(id:string) {
   const it = getCraftTargetItem();
+  const priced = it && benchRecipes(it).find(r => r.id === id)?.currency;
+  if (priced && !currencyOpen(state, priced)) return;
   if (!runtime.craftOpen || selection !== id || !applyBenchCraft(it,state.currencies,id)) return;
   selection = '';
   runtime.vaalConfirmPending = runtime.volatileConfirmPending = false;
@@ -882,7 +909,7 @@ function recipePanel(it, wallet) {
     const meta = STAT_META[stat];
     const value = removing ? (r.damageMax ? r.val+'–'+r.damageMax : r.val) : min===max ? min : min+'–'+max;
     const label = metaNames.get(stat) || '+'+value+(meta?.unit || '')+' '+(localDamageLabel(it,stat) || meta?.label || stat);
-    const reason = removing ? '' : recipeBlocked(it,r);
+    const reason = !currencyOpen(state, currency) ? unlockText(currency) : removing ? '' : recipeBlocked(it,r);
     const owned = wallet[currency] || 0;
     const price = cost+' × '+CURRENCIES[currency].name;
     const selected = id === selection;
@@ -906,6 +933,25 @@ function recipePanel(it, wallet) {
     <div class="bench-list" id="benchList" data-tab="${benchTab}">${rows || '<div class="p-3 text-slate-400">No crafted modifiers on this item.</div>'}</div>
     <footer aria-live="polite">${footer}</footer>
   </section>`;
+}
+
+function orbButton(it, id: string, label: string, tip: string, color: string) {
+  const owned = state.currencies[id] || 0, usable = owned > 0 && canApplyOrbToItem(it, id);
+  return `<button data-action="craft-item" data-arg="${id}" ${usable ? '' : 'disabled'} title="${tip}" class="arpg-btn rounded py-1.5 font-semibold ${color}">${CURRENCIES[id].icon} ${label} (${owned})</button>`;
+}
+
+/** Orbs the campaign has not introduced yet stay visible, with the level that unlocks them. */
+function lockOrbs(box: HTMLElement) {
+  if (atlasOpen(state)) return;
+  for (const button of box.querySelectorAll<HTMLButtonElement>('button[data-action="craft-item"], button[data-action="request-vaal"], button[data-action="request-volatile"]')) {
+    const id = button.dataset.arg || (button.dataset.action === 'request-vaal' ? 'vaal' : 'volatile_vaal');
+    if (currencyOpen(state, id)) continue;
+    button.disabled = true;
+    button.classList.add('orb-locked');
+    button.title = unlockText(id);
+    const level = currencyLevel(id);
+    button.textContent = CURRENCIES[id].name.replace('Orb of ', '').replace(' Orb', '') + (Number.isFinite(level) ? ' · Lv ' + level : ' · Atlas');
+  }
 }
 
 export function renderCraftBench() {
@@ -1124,6 +1170,9 @@ export function renderCraftBench() {
     <h3 class="font-arpg text-sm text-amber-200">Currency</h3>
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
+      ${orbButton(it, 'augmentation', 'Augment', 'Add one modifier to a Magic item that has one', 'text-blue-200')}
+      ${orbButton(it, 'alteration', 'Alter', 'Reroll the modifiers of a Magic item', 'text-sky-300')}
+      ${orbButton(it, 'essence', 'Essence', CURRENCIES.essence.desc, 'text-fuchsia-300')}
       <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>
       <button data-action="craft-item" data-arg="regal" ${canRegal?'':'disabled'} title="Upgrade Magic to Rare, keeping all rolls and adding one modifier" class="arpg-btn rounded py-1.5 font-semibold text-indigo-300">\uE104 Regal (${c.regal||0})</button>
       <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all unprotected, non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">\uE119 Scour (${c.scouring||0})</button>
@@ -1146,6 +1195,7 @@ export function renderCraftBench() {
     </section>
     ${recipes ? recipePanel(it,c) : ''}`;
   const list = document.getElementById('benchList');
+  lockOrbs(box);
   if (list) list.scrollTop = scroll;
   const item = document.getElementById('benchItem');
   if (item) item.scrollTop = itemScroll;

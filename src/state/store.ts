@@ -96,6 +96,7 @@ const createRuntime = (): RuntimeState => ({
   overrealm: null,
   secretRealm: false,
   deepEcho: null,
+  campaign: null,
   pinnacleBoss: null,
   deepEchoAwakening: null,
   savedParentMap: null,

@@ -61,7 +61,8 @@ export function buildWorld(renderer, group, place: string): World {
   const floor = landscapes[id]?.[5] || runtime.biome?.floor || '#4a4658', plain = Array.isArray(floor) ? floor[1] : floor, base = mirage ? mixHex(plain, '#bf94b4', .55) : plain;
   const built = surface === 'marble', coast = coastalMaps.has(id);
   const arena = (runtime.bossRealm || runtime.depthsState || runtime.outlawVaultState)?.bossArena;
-  const center: [number, number, number] | undefined = arena && edge ? [arena.x, arena.y, 3.6] : ['simulacrum', 'echo_usurpers', 'echo_pinnacle', 'echo_fog', 'echo_convoy'].includes(id) ? [w * tile / 2, h * tile / 2, id === 'simulacrum' ? 1.5 : 3.6] : undefined;
+  const circle = runtime.campaign?.gatekeeper?.arena;
+  const center: [number, number, number] | undefined = circle ? [circle.x, circle.y, 3.55] : arena && edge ? [arena.x, arena.y, 3.6] : ['simulacrum', 'echo_usurpers', 'echo_pinnacle', 'echo_fog', 'echo_convoy'].includes(id) ? [w * tile / 2, h * tile / 2, id === 'simulacrum' ? 1.5 : 3.6] : undefined;
   const look = { base: surface === 'ice' ? mixHex(rock, mood.shade, .45) : mixHex(base, built ? '#8f8c88' : '#97938c', built ? .3 : .16),
     second: surface === 'ice' ? mixHex(base, '#a3a9ad', style === 'shroud' ? .2 : .4) : mixHex(rock, base, .4), glow: mixHex(glint, mood.sky, .5), sea: mood.sky, inlay: built || !!seals[id] || style === 'engine' || !!center, veins: around?.veins, ...(center && { sealAt: center }), water: coast,
     wet: surface === 'polished' ? 0 : surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(place),
@@ -98,7 +99,7 @@ export function buildWorld(renderer, group, place: string): World {
   const facade = edge ? 'rampart' : 'wall';
   if (edge) surround({ world, group, id, look: around, edge, add, fire, rand, second, glint, mix: mixHex, mirage });
   if (around?.clouds?.mist) world.owned.push(sinkIntoMist(clouds, edge.at, ['rifthand', 'abyssskull', 'soulspire'].flatMap(kind => placed.get(kind) || []), mood.from));
-  if (!edge || built && !['legion', 'wake', 'gaze'].includes(style)) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+  if (!edge || built && !['legion', 'wake', 'gaze', 'sanctum', 'crucible'].includes(style)) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     if (at(x, z)) continue;
     const S = at(x, z + 1), N = at(x, z - 1), E = at(x + 1, z), W = at(x - 1, z), X = (x + .5) * tile, Z = (z + .5) * tile;
     if (!(S || N || E || W)) {
@@ -199,7 +200,7 @@ export function buildWorld(renderer, group, place: string): World {
     }
   }
   // Undergrowth runs on beneath the trees.
-  const planted = edge && ['forest', 'jungle', 'river', 'deadwood', 'maw'].includes(style) ? (x: number, z: number) => at(x, z) || edge.land((x + .5) * tile, (z + .5) * tile) < (style === 'river' ? .1 : 2.5) : at;
+  const planted = edge && ['forest', 'jungle', 'river', 'deadwood', 'maw', 'grove'].includes(style) ? (x: number, z: number) => at(x, z) || edge.land((x + .5) * tile, (z + .5) * tile) < (style === 'river' ? .1 : 2.5) : at;
   if ((surface === 'loam' || style === 'jungle' || style === 'maw') && id !== 'simulacrum') grove(world, group, planted, rand, w, h, mirage ? '#8f6fae' : second, mirage ? '#a5f0e6' : glint, border);
   if (built) shafts(world, group, at, rand, w, h, mood.key);
   return world;

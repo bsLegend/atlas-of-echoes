@@ -31,6 +31,9 @@ import {
 import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
 import { craftMap, enterRift, launchSelectedMap, leaveRift } from './modals/mapModal';
+import { enterPicked, pickChart, pickStar } from './modals/campaignModal';
+import { dismissTip, switchTutorials } from './tutorial';
+import { tutorialsOn } from '../state/guidance';
 import { revealRift } from './riftAnimation';
 import {
   changeSupportSocket,
@@ -285,6 +288,12 @@ export function initDelegation(): void {
       case 'end-delirium': endDelirium(); break;
       case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
+      case 'tutorial-next': dismissTip(id); break;
+      case 'tutorial-off': switchTutorials(false); break;
+      case 'tutorial-toggle': switchTutorials(!tutorialsOn()); break;
+      case 'campaign-pick': pickStar(el.dataset.id); break;
+      case 'campaign-chart': pickChart(Number(el.dataset.idx)); break;
+      case 'campaign-enter': enterPicked(el.dataset.id, Number(el.dataset.chart)); break;
       case 'travel-deeper': travelDeeper(); break;
       case 'travel-back': travelBack(); break;
       case 'echo-node': selectEchoNode(arg); break;

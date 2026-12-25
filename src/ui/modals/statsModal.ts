@@ -120,7 +120,7 @@ export function renderStatsModal() {
   const effDodge = Math.max(0, Math.min(maxDodge, st.dodge || 0));
   const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
   const armorPdr = armorReduction(st.armor);
-  const effRes = Math.max(-60, Math.min(...Object.values(st.elementRes) as number[]));
+  const effRes = Math.max(-200, Math.min(...Object.values(st.elementRes) as number[]));
 
   const ribbonEl = document.getElementById('statsVitalRibbon');
   if (ribbonEl) {
@@ -398,6 +398,7 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Resistances', '\uE105', 'text-emerald-300', `
         ${statRow('Lowest Elemental Resistance', `${effRes}% / ${lowestCap}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= lowestCap ? 'text-emerald-300' : 'text-amber-300')}
+        ${st.permanentResPenalty ? statRow('Permanent Penalty', `−${st.permanentResPenalty}%`, `${state.campaign.complete ? 'Total for beating the campaign. It never grows again' : 'Total at this level'}. Taken from all four resistances before the caps`, 'text-rose-300') : ''}
         ${resElements.map(el => statRow(
           `${el.icon} ${el.name}`,
           el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : st.elementRes[el.key]}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : st.maxElementRes[el.key]}%)</span>`,
@@ -698,7 +699,7 @@ export function renderStatsTrackerTab() {
   }).join('');
 
   const allCurIds = Object.keys(CURRENCIES);
-  const coreIds = ['gold', 'transmute', 'alchemy', 'regal', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core'];
+  const coreIds = ['gold', 'transmute', 'augmentation', 'alteration', 'essence', 'alchemy', 'regal', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core'];
   const knownSet = new Set(coreIds);
   const leagueBaseIds = [
     'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen',

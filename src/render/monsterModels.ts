@@ -3,11 +3,14 @@ import { sculpt, type Point } from './monsterSculpt';
 
 const sides=[-1,1];
 const iron=0x505568, steel=0x9297a3, dark=0x252031, hide=0x633f32, bone=0xe0ca9e, gold=0xe6b762;
+// The Gatekeepers borrow the closest body when WebGL is missing.
+const standIns={wanderer:'weaver',lanternkeeper:'soulweaver',twinserpent:'archon',brokenking:'champion',stardevourer:'brood',atlaskeeper:'harbinger'};
 const violet=0x573d71, obsidian=0x363044, stone=0x696372;
 // The high bit flags self-lit inlays for both rendering paths.
 export const emission=0x1000000;
 
-export function makeMonster({kind:k,light,motif}:MonsterLook, fine:boolean, distant=false) {
+export function makeMonster({kind,light,motif}:MonsterLook, fine:boolean, distant=false) {
+  const k:string=standIns[kind]??kind;
   const {parts,joint,torso,sweep,oval,panel,loop}=sculpt(fine,distant);
   const spider=k==='brood', bug=k==='spitter', mantis=k==='ravager', ghoul=k==='ghoul';
   const legion=k==='imperator', archon=k==='archon', titan=k==='colossus', winged=k==='harbinger';

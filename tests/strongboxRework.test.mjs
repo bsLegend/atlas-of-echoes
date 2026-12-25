@@ -1,6 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile: false,
@@ -80,7 +81,8 @@ after(() => {
 });
 
 const load = path => server.ssrLoadModule('/src/' + path + '.ts');
-const { createNewSave } = await load('state/save');
+const { createNewSave: freshSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const store = await load('state/store');
 const { runtime, setState } = store;
 const {

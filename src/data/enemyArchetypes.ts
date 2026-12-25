@@ -134,7 +134,7 @@ export function computeMonsterDamage(opts: {
   mapStats?: Record<string, any>;
   mods?: Array<{ id: string }>;
 }): number {
-  const base = getTierMonsterDamage(opts.tier) * (opts.tier > 16 ? T17_DAMAGE : 1);
+  const base = getTierMonsterDamage(opts.tier) * (opts.tier > 16 ? T17_DAMAGE : 1) * (opts.mapStats?.damageScale ?? 1);
   const rarityMult = RARITY_DAMAGE_MULT[opts.rarity || 'normal'] ?? 1.0;
   const archMult = opts.archetype === 'boss'
     ? 1.0

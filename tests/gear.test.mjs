@@ -1,6 +1,7 @@
 ﻿import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile:false, server:{middlewareMode:true,hmr:false,ws:false}, optimizeDeps:{noDiscovery:true}
@@ -14,7 +15,8 @@ const { makeItem, hasItemTag, normalizeItem, rebuildItemStats } = await load('st
 const { affixPool } = await load('data/affixes');
 const { WEAPON_BASES, weaponById, pickWeaponBase, weapons, starters, fitsOffhand, weaponError } = await load('data/weapons');
 const { SKILLS, gearSkillLevel } = await load('data/skills');
-const { createNewSave, migrateSave } = await load('state/save');
+const { createNewSave: freshSave, migrateSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const { setState } = await load('state/store');
 const { skillBaseCrit, getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
 const { renderItemCardHtml, showTooltip } = await load('ui/tooltip');
@@ -916,13 +918,13 @@ test('one elemental suffix only mitigates its own damage type',()=>{
 
 test('highest rolls stay gated with extreme rarity and show gold T1 badges',t=>{
   t.mock.method(Math,'random',()=>0.99999);
-  const low = makeItem('boots','rare',19,0,{rarityBonus:100});
+  const low = makeItem('boots','rare',10,0,{rarityBonus:100});
   assert.ok(low.mods.every(m=>m.tier===5));
   const high = makeItem('boots','rare',82,0,{rarityBonus:100});
   assert.ok(high.mods.every(m=>m.tier===1));
   assert.match(renderItemCardHtml(high,{showRollRanges:true}),/#f7e1a0.*T1/);
   const fire = affixPool(high).find(a=>a.stat==='fireRes');
-  assert.deepEqual(fire.tiers.map(t=>[t.minILvl,t.min,t.max]),[[1,10,15],[20,16,22],[40,23,29],[60,30,36],[78,37,42]]);
+  assert.deepEqual(fire.tiers.map(t=>[t.minILvl,t.min,t.max]),[[1,10,15],[11,16,22],[26,23,29],[41,30,36],[68,37,42]]);
 });
 
 test('unique cards separate mechanics, notes and rolled stats for new and legacy items', async () => {
@@ -1243,7 +1245,7 @@ test('local block is a prefix on every shield and on nothing else',()=>{
       if (!affix) continue;
       assert.equal(affix.kind,'prefix');
       assert.deepEqual(affix.tiers.map(t=>[t.tier,t.minILvl,t.min,t.max,t.weight]),
-        [[5,1,10,14,100],[4,22,15,19,85],[3,44,20,24,65],[2,64,25,29,45],[1,82,30,35,25]]);
+        [[5,1,10,14,100],[4,13,15,19,85],[3,30,20,24,65],[2,45,25,29,45],[1,72,30,35,25]]);
     }
 });
 
@@ -1270,7 +1272,7 @@ test('shields roll spell block as a prefix that adds only to spell block',()=>{
       if (!affix) continue;
       assert.equal(affix.kind,'prefix');
       assert.deepEqual(affix.tiers.map(t=>[t.tier,t.minILvl,t.min,t.max,t.weight]),
-        [[5,1,6,7,100],[4,22,8,9,85],[3,44,10,11,65],[2,64,12,13,45],[1,82,14,15,25]]);
+        [[5,1,6,7,100],[4,13,8,9,85],[3,30,10,11,65],[2,45,12,13,45],[1,72,14,15,25]]);
     }
   const it = makeItem('offhand','normal',84,0,{offhandType:'shield',defenseBase:'str'});
   const before = equippedStats({offhand:it});

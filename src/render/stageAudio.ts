@@ -23,7 +23,7 @@ export function applyEffects() {
 
 const coast = new Set(['strand', 'beach', 'tropical_island', 'atoll', 'shore', 'underground_sea']);
 const enclosed = new Set(['crimson_temple', 'burial_chambers', 'defiled_cathedral', 'toxic_sewer',
-  'breach_domain', 'echo_engine', 'echo_fog', 'echo_pinnacle', 'overrealm']);
+  'emberfall_depths', 'breach_domain', 'echo_engine', 'echo_fog', 'echo_pinnacle', 'overrealm']);
 
 export function soundscape(id: string) {
   const home = id === 'hideout';

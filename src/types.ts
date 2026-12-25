@@ -217,12 +217,14 @@ export interface CurrencyDef {
 export type MapPlanId = 'open_field' | 'graveyard' | 'clearings' | 'island_chain' | 'horseshoe_bay' | 'ring_lagoon'
   | 'winding_gorge' | 'braided_canyon' | 'ring_summit' | 'nave' | 'ring_cloister' | 'channels' | 'cavern' | 'split_shelves';
 /** The others belong to Deep Echoes and the secret realm. */
-export type LayoutArchetypeId = MapPlanId | 'open_basin' | 'linear_strand' | 'shard_spiral' | 'arena';
+/** Floor plans of the five campaign environments. */
+export type CampaignPlanId = 'grove' | 'sanctum' | 'embers' | 'frostbound' | 'fracture';
+export type LayoutArchetypeId = MapPlanId | CampaignPlanId | 'crucible' | 'open_basin' | 'linear_strand' | 'shard_spiral' | 'arena';
 
 /** Something solid that stands in a gap of the floor, instead of the map's usual surroundings. Tiles.
  *  A rotunda is the exception: round floor whose walls follow the circle. */
 export interface LayoutFeature {
-  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum' | 'rotunda' | 'bullion';
+  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum' | 'rotunda' | 'bullion' | 'house' | 'fissure';
   x: number; y: number; r: number; turn: number;
   /** Size of a rectangular feature. */
   w?: number; h?: number;
@@ -250,6 +252,8 @@ export interface BiomeDef {
   obstacleDensity?: number;
   /** Walkable tiles an endgame map aims for. */
   floorTiles?: number;
+  /** One of the five campaign environments. Never part of the Atlas pool. */
+  campaign?: boolean;
   floorColor?: string;
   wallColor?: string;
   accentColor?: string;
@@ -1107,6 +1111,12 @@ export interface SaveState {
   delirium?: { maxSimulacrumWave: number };
   ascendancyId: AscendancyId | null;
   allocatedAscendancyNodes: string[];
+  /** Two-point awards already earned: `trial1`, `trial2`, `map6`, `map12`. */
+  ascendancyMilestones: string[];
+  /** Route, maps, seeds and paid rewards of the Constellation Path. */
+  campaign: import('./data/campaign').CampaignSave;
+  /** Lessons this character has finished or dismissed. */
+  tutorial: import('./state/guidance').TutorialSave;
   classId: string;
   level: number;
   xp: number;
@@ -1523,7 +1533,27 @@ export interface DeepEchoRun {
   data: Record<string, any>;
 }
 
+/** The campaign encounter being fought. Positions are in pixels. */
+export interface CampaignRun {
+  chart: number; step: number; star: import('./data/campaign').StarId;
+  objective: import('./data/campaign').ObjectiveId;
+  map: string;
+  /** Objective count: kills, seals or waves. */
+  done: number; need: number;
+  goal: { x: number; y: number };
+  /** Circles to stand in: star seals, or the altar of the trial. `charge` runs from 0 to 1. */
+  seals: { x: number; y: number; charge: number; broken: boolean; called: boolean }[];
+  /** Champion, captain or Gatekeeper. */
+  target: Enemy | null;
+  trial: { rest: number; foes: Enemy[] } | null;
+  /** Character XP of one ordinary kill. */
+  xp: number;
+  cleared: boolean;
+  gatekeeper: import('./engine/campaign/gatekeepers').GatekeeperFight | null;
+}
+
 export interface RuntimeState {
+  campaign: CampaignRun | null;
   cursedGrounds:CursedGroundZone[];
   doomBlastCharges:number;
   doomRecharge:number;

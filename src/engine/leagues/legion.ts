@@ -1,3 +1,4 @@
+import { areaItemLevel } from '../campaign/area';
 import { rollPack } from '../../data/enemyArchetypes';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
@@ -52,7 +53,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
     } else if (rewardType === 'unique') {
       dropLootAt(x, y, 2.4, { source:'legion', rarity:'unique', tierBoost: tierBoost + 0.5, petIds: pets, dropMult });
-      const baseUniq = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4, { source: 'legion' });
+      const baseUniq = makeItem(null, 'unique', areaItemLevel() + 1, tierBoost + 0.4, { source: 'legion' });
       const ut = UNIQUE_TIERS[baseUniq.utier ?? 3];
       if (passesLootFilter({kind:'item', item:baseUniq})) {
         audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);

@@ -2,6 +2,7 @@ import { MAP_TILES as N, TILE_SIZE } from '../data/constants';
 import type { GeneratedLayout, LayoutArchetypeId, RoomAnchor } from '../types';
 import { mulberry32 } from './grid';
 import { generateMapPlan, isMapPlan } from './mapPlans';
+import { generateCampaignLayout, isCampaignPlan } from './campaign/layouts';
 export type { GeneratedLayout, LayoutArchetypeId, RoomAnchor } from '../types';
 
 export interface LayoutConfig {
@@ -11,6 +12,8 @@ export interface LayoutConfig {
   obstacleDensity?: number;
   floorTiles?: number;
   variant?: string;
+  /** Extra loops of a campaign layout. */
+  paths?: number;
 }
 
 const offsets = [-N-1, -N, -N+1, -1, 1, N-1, N, N+1];
@@ -208,6 +211,7 @@ class Layout {
 
 export function generateLayout(config: LayoutConfig): GeneratedLayout {
   if (isMapPlan(config.archetype)) return generateMapPlan(config.archetype, config.seed, config.floorTiles, config.variant);
+  if (isCampaignPlan(config.archetype)) return generateCampaignLayout(config.archetype, config.seed, config.floorTiles, config.paths);
   // Retry dense rolls deterministically. Seed zero is the tested fallback for each map.
   for (let attempt=0; attempt<12; attempt++) {
     const layout=buildLayout({ ...config, seed:config.seed+attempt });
@@ -224,6 +228,7 @@ function buildLayout(config: LayoutConfig) {
     case 'open_basin': layout.basin(); break;
     case 'linear_strand': layout.strand(); break;
     case 'shard_spiral': layout.spiral(); break;
+    case 'crucible':
     case 'arena': layout.arena(); break;
   }
   return layout.finish();

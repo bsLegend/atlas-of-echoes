@@ -159,7 +159,7 @@ test('Eternal Damnation turns half of chaos resistance into elemental reduction'
     const st = getPlayerStats();
     return {elemDr:st.elemDr,chaosRes:st.chaosRes};
   });
-  const [a,b] = measure(40);
+  const [a,b] = measure(100);
   assert.ok(b.chaosRes>0);
   near(b.elemDr-a.elemDr,b.chaosRes/2);
   const [c,d] = measure(-200);

@@ -6,6 +6,8 @@ import { socketLocked, canSocket, fitsSocket, changeSocket, returnUnallocated, j
 import { jewelColors, uniqueJewels } from '../../data/jewels';
 import { getItemIconHtml } from '../../state/items';
 import { jewelDetails } from '../jewels';
+import { JEWEL_LEVEL } from '../../data/campaign';
+import { jewelsOpen } from '../../engine/campaign/progress';
 import { passiveLabels } from '../passiveLabels';
 import { drawStarfield } from './constellation';
 import { drawAnnex, findAnnexNode, strokePassiveEdge } from '../passiveTree';
@@ -140,13 +142,13 @@ export function navigateTree(value:string) {
 }
 let panFrame = 0;
 export function focusAscendancy() {
-  if (!treeDraft().ascendancyId && getTotalAscendancyPoints(treeDraft().level)) return openAscendancyPicker();
+  if (!treeDraft().ascendancyId && getTotalAscendancyPoints(treeDraft())) return openAscendancyPicker();
   cancelAnimationFrame(panFrame);
   treeView.hoverNode = null;
   updateTreeHoverBox(null);
   const { x, y, zoom } = treeView;
   const def = currentAscendancy(treeDraft());
-  if (!def) return showLootBanner('Ascendancy unlocks at level 25.', 'text-amber-300');
+  if (!def) return showLootBanner('Ascendancy unlocks at the first trial, in Constellation III.', 'text-amber-300');
   annex=true;
   const xs=def.nodes.map(n=>n.x), ys=def.nodes.map(n=>n.y);
   const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
@@ -290,6 +292,7 @@ export function highlightSockets(it) {
 }
 
 function openJewelPicker(node) {
+  if (!jewelsOpen(state)) return showLootBanner(`Jewel sockets open at level ${JEWEL_LEVEL}.`, 'text-amber-300');
   const d = treeDraft(), current = d.socketedJewels[node.id];
   const box = document.getElementById('masteryPicker');
   const locked = socketLocked(d,node.id);
@@ -317,7 +320,7 @@ function openJewelPicker(node) {
 
 export function socketJewel(id:number,index:number) {
   const d = treeDraft();
-  if (!d.allocatedNodes.includes(id) || (index>=0 && !d.inventory[index])) return;
+  if (!jewelsOpen(state) || !d.allocatedNodes.includes(id) || (index>=0 && !d.inventory[index])) return;
   if (!changeSocket(d,id,d.inventory[index])) return;
   closeMasteryPicker();
   treeView.hoverNode = null;
@@ -766,7 +769,7 @@ function updateTreeHoverBox(found: any): void {
     <div class="text-slate-200 whitespace-pre-line">${stats && stats!==found.stats ? fmtStats(stats) : found.desc}</div>
 
     ${jewelHint ? `<div class="text-emerald-300">${jewelHint}</div>` : ''}
-    ${found.type==='socket' && isAlloc ? '<div class="text-cyan-300 mt-1">Click to manage jewels</div>':''}
+    ${found.type==='socket' && isAlloc ? `<div class="text-cyan-300 mt-1">${jewelsOpen(state) ? 'Click to manage jewels' : 'Opens at level ' + JEWEL_LEVEL}</div>`:''}
     ${socketed ? `<div class="mt-1 font-arpg font-bold text-sm rarity-${socketed.rarity}">${socketed.name}</div><div class="text-[11px] text-blue-200">${jewelDetails(socketed)}</div>` : ''}
     ${imageHint(found, isAlloc)}
     ${statusNote}`;

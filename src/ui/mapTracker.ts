@@ -1,9 +1,10 @@
 // The slim strip under the zone header: monsters left, the boss and every league mechanic of this map.
 import { drawLeagueBadge, type LeagueArt } from '../render/leagueArt';
+import { objectiveText } from '../engine/campaign/objective';
 import { runtime } from '../state/store';
 
 /** `left` is how many of `total` are still to be done. */
-export interface Tracked { id: LeagueArt | 'arcana' | 'boss'; name: string; left: number; total: number }
+export interface Tracked { id: LeagueArt | 'arcana' | 'boss' | 'star'; name: string; left: number; total: number }
 
 const lists: [LeagueArt, string, string][] = [
   ['breach', 'Breach', 'breaches'], ['abyss', 'Abyss', 'abysses'], ['ritual', 'Ritual', 'rituals'], ['legion', 'Legion', 'legions'],
@@ -20,6 +21,7 @@ const isPlaceBoss = (e: Record<string, any>) => e.isBoss || runtime.inAbyssDepth
 export function readMap() {
   const { leagues, enemies } = runtime, found: Tracked[] = [];
   let mobs = 0, bosses = 0;
+  const star = runtime.campaign;
   for (const e of enemies) if (!e.dead) { mobs++; if (isPlaceBoss(e)) bosses++; }
   if (!seen.has(leagues)) seen.set(leagues, new Map());
   const most = seen.get(leagues);
@@ -29,6 +31,7 @@ export function readMap() {
     most.set(id, total);
     found.push({ id, name, left, total });
   };
+  if (star && !star.gatekeeper) found.push({ id: 'star', name: objectiveText(star), left: star.cleared ? 0 : Math.max(1, star.need - star.done), total: Math.max(1, star.need) });
   track('boss', bosses > 1 || most.get('boss') > 1 ? 'Bosses' : 'Boss', bosses);
   for (const [id, name, key] of lists) {
     const list: { state?: string }[] = leagues[key] || [];
@@ -49,6 +52,7 @@ export const mobLabel = (mobs: number) => mobs > MOBS_SHOWN ? '>' + MOBS_SHOWN :
 let mirageArt = '';
 function badge(id: Tracked['id']) {
   if (id === 'arcana') return '<img alt="" src="./assets/leagues/arcana-badge.svg">';
+  if (id === 'star') return '<i class="tracker-skull" aria-hidden="true">✦</i>';
   if (id === 'boss') return '<i class="tracker-skull" aria-hidden="true">\uE109</i>';
   if (id === 'mirage' && !mirageArt) {
     const canvas = document.createElement('canvas');

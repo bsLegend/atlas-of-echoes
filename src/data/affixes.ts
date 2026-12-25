@@ -4,6 +4,9 @@ import { wandFamily, wandTiers } from './wandAffixes';
 
 import { isTwoHanded } from './weapons';
 
+/** Item level at which T5, T4, T3, T2 and T1 can roll. Special modifiers keep their own, later levels. */
+export const AFFIX_LEVELS = [1,11,26,41,68];
+
 const res = 'fireRes coldRes lightRes chaosRes';
 const attributes = 'str dex int';
 // Each armor and shield base rolls only the defense it is built on.
@@ -59,12 +62,12 @@ const casterBounds = {
 export const hybridPhysTiers = [
   [20,24,21,46], [25,34,47,72], [45,54,98,124], [55,64,124,149], [75,79,175,200]
 ].map(([min,max,accuracyMin,accuracyMax],i)=>({
-  tier:5-i, minILvl:[1,20,40,60,78][i], weight:[100,70,42,19,6][i], min, max,
+  tier:5-i, minILvl:AFFIX_LEVELS[i], weight:[100,70,42,19,6][i], min, max,
   bonus:{stat:'accuracy',min:accuracyMin,max:accuracyMax}
 }));
 
 const blockTiers = (ranges:number[][]): EquipmentTier[] => ranges.map(([min,max],i)=>({
-  tier:5-i, minILvl:[1,22,44,64,82][i], min, max, weight:[100,85,65,45,25][i]
+  tier:5-i, minILvl:[1,13,30,45,72][i], min, max, weight:[100,85,65,45,25][i]
 }));
 // Scales only the shield's own Chance to Block.
 const localBlockTiers = blockTiers([[10,14],[15,19],[20,24],[25,29],[30,35]]);
@@ -78,7 +81,7 @@ function localDefenseTiers(stat:string, pool:string): EquipmentTier[] {
   const ranges = pct ? localDefensePct : stat === 'localEsFlat' ? localEsFlat : localDefenseFlat;
   const scale = pct ? 1 : flatDefenseScale[pool];
   return ranges.map(([min,max],i)=>({
-    tier:5-i, minILvl:[1,22,42,64,82][i],
+    tier:5-i, minILvl:[1,13,28,45,72][i],
     // Rounding small slots must not make neighboring tiers overlap.
     min:i ? Math.round(ranges[i-1][1]*scale)+1 : Math.round(min*scale), max:Math.round(max*scale), weight:[100,70,42,19,6][i]
   }));
@@ -103,12 +106,12 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
     if (stat.endsWith('SpellLevel')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
     if (casterDamage.has(stat)) {
       const b = [40,54,69,84,99,109];
-      return [1,20,40,60,78].map((minILvl,i)=>({
+      return AFFIX_LEVELS.map((minILvl,i)=>({
         tier:5-i,minILvl,min:b[i]+Number(i>0),max:b[i+1],weight:[1500,1500,500,19,6][i]
       }));
     }
     const b = casterBounds[stat];
-    if (b) return [40,stat==='dotMulti' ? 76 : 60,78].map((minILvl,i)=>({
+    if (b) return [26,stat==='dotMulti' ? 62 : 41,68].map((minILvl,i)=>({
       tier:3-i,minILvl,min:b[i]+Number(i>0),max:b[i+1],weight:[42,19,6][i],
       ...(stat==='hybridSpell' && {bonus:{stat:'mp',min:hybridMana[i]+Number(i>0),max:hybridMana[i+1]}})
     }));
@@ -130,7 +133,7 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
   const flatDamage = pool === 'attack' && localDamageTypes.has(stat);
   const damageScale = flatDamage && isTwoHanded(weapon) ? 2 : 1;
   const scale = (pool === 'chest' && stat === 'hp') || (pool === 'focus' && stat.startsWith('es')) ? 2 : 1;
-  return [1,20,40,60,78].map((minILvl,i)=>({
+  return AFFIX_LEVELS.map((minILvl,i)=>({
     tier:5-i, minILvl, min:(b[i]*scale+(i ? 1 : 0))*damageScale,
     max:b[i+1]*scale*damageScale, weight:[100,70,42,19,6][i]
   }));

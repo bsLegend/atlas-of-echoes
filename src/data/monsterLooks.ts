@@ -12,7 +12,8 @@ const bosses = {
   strand:'harbinger', atoll:'harbinger', shore:'harbinger', underground_sea:'harbinger',
   jungle_valley:'brood', toxic_sewer:'brood', beach:'brood', tropical_island:'brood',
   park:'brood', glacier:'brood', overrealm:'harbinger', echo_fog:'harbinger', echo_pinnacle:'harbinger',
-  glasswake_ovrin:'colossus', glasswake_facet:'brood', glasswake_last:'harbinger'
+  glasswake_ovrin:'colossus', glasswake_facet:'brood', glasswake_last:'harbinger',
+  gate_wanderer:'wanderer', gate_lantern:'lanternkeeper', gate_serpents:'twinserpent', gate_crown:'brokenking', gate_devourer:'stardevourer', gate_atlas:'atlaskeeper'
 } as const;
 
 const melee = ['champion','dreadlord','behemoth'] as const;
@@ -66,7 +67,8 @@ const bossGlow = {
   strand:0x58efe9, atoll:0x99dbff, shore:0x6cb3ff, underground_sea:0x52d3ff,
   jungle_valley:0xe7d652, toxic_sewer:0xbaff39, beach:0xffb981,
   tropical_island:0xff8653, park:0x65ef72, glacier:0x92edff, overrealm:0xb699ff, echo_fog:0xe9e4ff, echo_pinnacle:0xc4b5fd,
-  glasswake_ovrin:0xffb3a0, glasswake_facet:0x8dffe0, glasswake_last:0xf2fffb
+  glasswake_ovrin:0xffb3a0, glasswake_facet:0x8dffe0, glasswake_last:0xf2fffb,
+  gate_wanderer:0x8fd0ff, gate_lantern:0x7dffb0, gate_serpents:0xffd76a, gate_crown:0xff4a36, gate_devourer:0xc06bff, gate_atlas:0xffe39a
 };
 
 function accent(e: Enemy) {
@@ -92,7 +94,7 @@ export function monsterLook(e: Enemy) {
   const motif = e.isRealmBoss ? 0 : e.isBoss ? variation(e.biomeId)%4 : e.isLegion ? 1 : e.isBreach || e.isAbyss ? 2 :
     e.isDelirium ? 3 : e.rogueExile ? 4 : e.isExpedition || e.overrealmRole ? 5 :
     e.ritualWaveId != null || e.ritualGuardId != null ? 6 : 0;
-  const floating = ['cultist','weaver','soulweaver','archon','harbinger','ghoul'].includes(kind);
+  const floating = ['cultist','weaver','soulweaver','archon','harbinger','ghoul','wanderer','lanternkeeper','twinserpent','atlaskeeper'].includes(kind);
   return { kind, light, motif, floating, key:[kind,light,motif].join('/') };
 }
 export type MonsterLook = ReturnType<typeof monsterLook>;

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import data from '../src/data/approvedPassiveTree.json' with {type:'json'};
 import builds from './fixtures/approvedTreeBuilds.json' with {type:'json'};
 import {load,r,setup,enemy,getPlayerStats,applyDamage,castSkill} from './brandTotemFixture.mjs';
+import { endgame } from './endgameHero.mjs';
 
-const {createNewSave,migrateSave}=await load('state/save');
+const {createNewSave: freshSave,migrateSave}=await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const {setState}=await load('state/store');
 const {PASSIVE_NODES:nodes,getMasteryEffect}=await load('data/passiveTree');
 const {statKeys,conditions}=await load('data/passiveModifiers');

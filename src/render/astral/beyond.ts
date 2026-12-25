@@ -45,7 +45,7 @@ export const tallest = (north: number) => north * T * 1.08;
 export function readEdge(): Edge {
   const { grid, mapW: w } = runtime, n = (w + PAD * 2) * RES, dry = new Uint8Array(w * w);
   for (const f of runtime.mapFeatures) {
-    if (f.kind === 'pond' || f.kind === 'rotunda') continue;
+    if (f.kind === 'pond' || f.kind === 'rotunda' || f.kind === 'fissure') continue;
     const rx = f.w ? f.w / 2 : f.r + (f.kind === 'wreck' ? 4 : 0), rz = f.h ? f.h / 2 : rx;
     for (let z = max(0, floor(f.y - rz - 1)); z <= min(w - 1, f.y + rz + 1); z++) for (let x = max(0, floor(f.x - rx - 1)); x <= min(w - 1, f.x + rx + 1); x++) if (!grid[z * w + x]) dry[z * w + x] = 1;
   }

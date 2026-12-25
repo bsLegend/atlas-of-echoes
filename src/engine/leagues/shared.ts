@@ -1,3 +1,5 @@
+import { areaItemLevel } from '../campaign/area';
+import { creditMapClear } from '../ascendancy';
 import { DELIRIUM_BONUSES } from "../../data/leagues";
 import { dropExpeditionMedium } from './expedition';
 import { ATLAS_NODE_MAP, ATLAS_QUESTS } from '../../data/atlasTree';
@@ -174,6 +176,8 @@ export function recordAtlasMapCompletion({ tier = 1, biomeId = BIOMES[0].id, rar
   if (t >= 16 && BIOMES.some(b => b.id === biomeId) && !state.atlasT16Biomes.includes(biomeId)) {
     state.atlasT16Biomes.push(biomeId);
   }
+
+  creditMapClear(t);
 
   let ptsGainedTotal = 0;
   const completedNow = [];
@@ -363,7 +367,7 @@ export function onLeagueEnemyKilled(e) {
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:olCoin, x:e.x, y:e.y, tx:e.x+26, ty:e.y+18, t:0 });
       recordCurrencyDrop('expedition_coin', olCoin);
       recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:olCoin });
-      const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
+      const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', areaItemLevel() + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
       if (passesLootFilter({kind:'item', item:bossItem})) {
         if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
           audio?.playDrop?.(5, 0);
@@ -400,7 +404,7 @@ export function onLeagueEnemyKilled(e) {
         dropLootAt(e.x, e.y, 2.6, { source:'afterlight', rarity:'rare', tierBoost: 0.65 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult, afterlightMods: alMods });
       }
       dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false, alMods);
-      const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
+      const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', areaItemLevel() + 1, 0.55 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (gItem.rarity === 'unique' && passesLootFilter({kind:'item', item:gItem})) {
         audio?.playDrop?.((gItem.utier ?? 3) <= 1 ? 5 : 4, gItem.utier ?? null);
         if (gItem.utier === 0) showLootBanner(`\uE104 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
@@ -424,7 +428,7 @@ export function onLeagueEnemyKilled(e) {
       const bCurRolls = e.isTrueOldOne ? 2 : 1;
       for (let c = 0; c < bCurRolls; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true, alMods);
       const bossUniqOdds = Math.min(0.92, (e.isTrueOldOne ? 0.75 : 0.55) * (alMods.uniqueMult > 1 ? 1.2 : 1));
-      const bossLoot = makeItem(null, Math.random() < bossUniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
+      const bossLoot = makeItem(null, Math.random() < bossUniqOdds ? 'unique' : 'rare', areaItemLevel() + 2, 0.9 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (passesLootFilter({kind:'item', item:bossLoot})) {
         if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
           audio?.playDrop?.(5, 0);
@@ -453,7 +457,7 @@ export function onLeagueEnemyKilled(e) {
     for (let i = 0; i < hoardRolls; i++) {
       dropLootAt(e.x, e.y, 2.8, { source:'abyss', rarity:'rare', tierBoost:1.05, petIds: dPets, dropMult });
     }
-    const baseBossRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 1.0, { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0, allowFractured: true });
+    const baseBossRare = makeItem(null, 'rare', areaItemLevel() + 2, 1.0, { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0, allowFractured: true });
     if (passesLootFilter({kind:'item', item:baseBossRare})) {
       if (baseBossRare.lootTier === 5) audio?.playT1Drop?.();
       else audio?.playDrop?.(4);

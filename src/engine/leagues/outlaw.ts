@@ -1,3 +1,4 @@
+import { areaItemLevel } from '../campaign/area';
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { restoreParent, suspendParent } from './sideArea';
@@ -964,7 +965,7 @@ export function onOutlawEnemyKilled(e: any) {
       dropOutlawCurrency(rollExperimentalModId(), dup, e.x, e.y, 54);
     }
 
-    const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', (runtime.monsterLevel || 70) + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2 });
+    const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', areaItemLevel() + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2 });
     if (passesLootFilter({kind:'item', item:bossItem})) {
       if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
         audio?.playDrop?.(5, 0);

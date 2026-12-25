@@ -1,3 +1,5 @@
+import { atlasOpen } from '../campaign/progress';
+import { areaItemLevel } from '../campaign/area';
 import { getPlayerStats } from '../../state/stats';
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
@@ -166,7 +168,7 @@ function reward(at:Point, type:string, source?:string) {
   const slot=type==='Weapons'?'weapon':type==='Armor'?pick(['helm','gloves','chest','boots']):
     type==='Jewellery'?pick(['amulet','ring1','belt']):null;
   for (let i=0;i<d.dropMult;i++) {
-    const item=makeItem(slot,type==='Unique'?'unique':'rare',runtime.monsterLevel+1,d.lb.deliriumTierBoost,
+    const item=makeItem(slot,type==='Unique'?'unique':'rare',areaItemLevel()+1,d.lb.deliriumTierBoost,
       {source,lootTier:4,rarityBonus:2.5,allowFractured:true});
     runtime.groundLoot.push({kind:'item',item,...scatter(at)});
   }
@@ -211,7 +213,7 @@ export function onDeliriumEnemyKilled(e) {
   const voices = runtime.inSimulacrum && d.mode==='arena' && e.deliriumBoss && Math.random()<.025;
   if (voices || Math.random() < (e.deliriumBoss ? .25 : .003 + pct*.00005)) {
     const rarity = voices ? 'unique' : Math.random()<.35 ? 'rare' : 'magic';
-    const item = makeJewel(runtime.monsterLevel,rarity,true,!!voices,undefined,rollGroundTier(rarity,areaRarity()));
+    const item = makeJewel(areaItemLevel(),rarity,true,!!voices,undefined,rollGroundTier(rarity,areaRarity()));
     runtime.groundLoot.push({kind:'item',item,...scatter(e)});
     if (voices) showLootBanner(`Voices · ${item.cluster.count-3} small passives`, 'text-orange-300');
   }
@@ -363,7 +365,7 @@ function refreshArena() {
 }
 
 export function canEnterSimulacrum() {
-  return runtime.mode==='hideout' && !runtime.savedParentMap && !runtime.bossRealm && !runtime.inSimulacrum &&
+  return atlasOpen(state) && runtime.mode==='hideout' && !runtime.savedParentMap && !runtime.bossRealm && !runtime.inSimulacrum &&
     (state.currencies.simulacrum_splinter||0)>=SIMULACRUM.cost;
 }
 

@@ -7,14 +7,18 @@ const ready = new Map<string, Sculpture3D>();
 const pending = new Map<string, Promise<Sculpture3D | null>>();
 export const heroNames = ['berserker', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
 export const mobNames = ['husk', 'marksman', 'ravager', 'ghoul', 'brute', 'golem', 'behemoth', 'colossus', 'cultist',
-  'weaver', 'soulweaver', 'harbinger', 'archon', 'champion', 'dreadlord', 'imperator', 'spitter', 'brood'];
+  'weaver', 'soulweaver', 'harbinger', 'archon', 'champion', 'dreadlord', 'imperator', 'spitter', 'brood',
+  'wanderer', 'lanternkeeper', 'twinserpent', 'brokenking', 'stardevourer', 'atlaskeeper'];
 export const propNames = ['wall', 'arch', 'pillar', 'broken', 'rubble', 'candles', 'brazier', 'boulder', 'tree',
   'spikes', 'cliff', 'crystal', 'tomb', 'monolith', 'deadtree', 'palm', 'coral', 'crag', 'ledge', 'peak', 'icecliff', 'seastack',
   'stalagmite', 'wreck', 'mausoleum', 'graves', 'balustrade', 'quay', 'pipe', 'rampart',
   'rifthand', 'centurion', 'standard', 'arcade', 'mirrorshard', 'cogwheel',
-  'abyssrib', 'abyssskull', 'soulspire', 'vaultdoor', 'depositwall', 'vaultwall', 'vaultrail', 'bullion', 'coinheap', 'vaultlamp'];
+  'abyssrib', 'abyssskull', 'soulspire', 'vaultdoor', 'depositwall', 'vaultwall', 'vaultrail', 'bullion', 'coinheap', 'vaultlamp',
+  'elder', 'mossruin', 'mosspath', 'bloom', 'starstone', 'templebay', 'starbearer', 'staraltar', 'floatstone', 'templestair',
+  'basalt', 'minerig', 'forgewall', 'embercrystal', 'brokenbridge', 'frosthouse', 'icefall', 'frosttree', 'palisade',
+  'islet', 'riftring', 'armillary', 'voidspur', 'monument', 'greatpillar', 'cruciblerim', 'crucgate', 'starseal'];
 /** Split rock and ice, drawn with hard facets. */
-export const crispNames = new Set(['crag', 'ledge', 'peak', 'icecliff', 'seastack']);
+export const crispNames = new Set(['crag', 'ledge', 'peak', 'icecliff', 'seastack', 'basalt', 'embercrystal', 'icefall', 'frosttree', 'islet', 'voidspur', 'floatstone']);
 
 export const sculpture = (name: string) => ready.get(name);
 

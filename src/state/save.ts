@@ -49,6 +49,7 @@ import { audio } from '../render/audio';
 
 import { setCameraZoom } from '../render/canvas';
 import { restoreGraphics, storedGraphics } from '../render/astral/quality';
+import { restoreCursor, storedCursor } from '../ui/cursor';
 
 import { setMinimapZoom } from '../render/minimap';
 
@@ -882,6 +883,7 @@ export function savePrefs() {
       dockScale,
       minimapOpacity,
       graphics: storedGraphics(),
+      cursor: storedCursor(),
       camZoom: runtime?.cam?.targetZoom || 1,
       guidance: storedGuidance(),
       homeZoom: runtime?.cam?.homeZoom || .55,
@@ -894,6 +896,7 @@ export function applyPrefs(prefs) {
   restoreGuidance(prefs?.guidance);
   setDockScale(prefs?.dockScale ?? 100);
   setMinimapOpacity(prefs?.minimapOpacity ?? 100);
+  restoreCursor(prefs?.cursor);
   // Early versions stored only a preset name and one glow percentage.
   const glow = typeof prefs?.glow === 'number' ? prefs.glow / 100 : undefined;
   restoreGraphics(typeof prefs?.graphics === 'string' ? { mode: prefs.graphics, bloom: glow, lighting: glow } : prefs?.graphics);

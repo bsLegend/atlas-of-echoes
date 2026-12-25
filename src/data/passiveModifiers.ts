@@ -124,6 +124,7 @@ export const statKeys = {
   "Chance to gain a Power charge on crit": "powerOnCrit",
   "Spell area": "spellArea",
   "Chain #": "projChain",
+  "Additional projectiles #": "extraProj",
   "Movement skill cooldown recovery": "dashRecovery",
   "Physical damage reduction": "physDr",
   "Wand attack speed": "wandSpeed",

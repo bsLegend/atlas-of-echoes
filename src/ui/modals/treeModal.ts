@@ -429,7 +429,7 @@ export function closeMasteryPicker() {
 }
 
 export function canAllocatePassiveNode(n, allocSet = null, access = treeAccess(allocSet ?? undefined)) {
-  if (!n || !state) return false;
+  if (!n || !state || n.type === 'start') return false;
   if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet, access);
   const set = allocSet || new Set((treeDraft().allocatedNodes || []).map(Number));
   if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0) return false;
@@ -753,6 +753,8 @@ function updateTreeHoverBox(found: any): void {
   if (isAlloc && found.id!==CLASSES[treeDraft().classId].startNode) {
     const count = passiveRefundNodes(found.id, allocSet).size;
     statusNote = `<div class="text-rose-300 font-semibold mt-1">${count ? refundHint(count) : 'Connect or refund distant passives before disconnecting Impossible Escape.'}</div>`;
+  } else if (!isAlloc && found.type==='start') {
+    statusNote = '<div class="text-slate-400 mt-1">Starting point of another class. Cannot be allocated.</div>';
   } else if (!isAlloc) {
     const path = findShortestPassivePath(found.id, allocSet);
     if (path) {

@@ -365,9 +365,10 @@ export function handleLeech(value: number, strong: boolean, spareToEs = false) {
     return;
   }
   const instant = f.ravenousDoubt ? amount*0.35 : amount;
-  const spare = p.hp+instant-p.maxHp;
-  if (spare>0 && (spareToEs || wearing('soul_tether'))) p.es = Math.min(p.maxEs,p.es+Math.min(instant,spare));
-  p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+instant*(f.graspingWounds ? 1.2 : 1));
+  const recovery = instant*(f.graspingWounds ? 1.2 : 1);
+  const spare = recovery-Math.max(0,p.maxHp-p.hp);
+  if (spare>0 && (spareToEs || wearing('soul_tether'))) p.es = Math.min(p.maxEs,p.es+spare);
+  p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+recovery);
   if (f.sapOfNightmares) p.es = Math.min(p.maxEs,p.es+instant);
   if (f.ravenousDoubt) ascCombat().leech.push({ duration:2,dps:(amount-instant)/2 });
 }
@@ -603,7 +604,12 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
   }
   if (a.leech.length) {
     const amount = tickStacks(a.leech,dt);
-    p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+amount*st.lifeRecovery);
+    const recovery = amount*st.lifeRecovery;
+    if (st.uniques.has('soul_tether')) {
+      const spare = Math.max(0,recovery-Math.max(0,p.maxHp-p.hp));
+      p.es = Math.min(p.maxEs,p.es+spare);
+    }
+    p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+recovery);
     if (f.sapOfNightmares) p.es = Math.min(p.maxEs,p.es+amount);
   }
   if (f.enduringElixirs) {

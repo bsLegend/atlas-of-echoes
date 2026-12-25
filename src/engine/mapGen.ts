@@ -2,6 +2,7 @@ import { scatter } from './leagues/arcana';
 import { inOpenMap, portalText, suspendOpenMap } from './openMap';
 import { CHARTS } from '../data/campaign';
 import { atlasOpen } from './campaign/progress';
+import { collectReward } from './campaign/rewards';
 import { keyHints } from '../ui/keyHints';
 import type { Enemy, GeneratedLayout, MirageEncounters } from '../types';
 import { SECRET_REALM_BOSSES, SECRET_REALM_LOOT } from '../data/secretRealm';
@@ -52,6 +53,11 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 
 
 export function enterHideout() {
+  // A reward chest left closed is never lost, whether the player walked away, died or reloaded.
+  if (collectReward()) {
+    showLootBanner('Star rewards delivered to your backpack', 'text-amber-200');
+    saveGame();
+  }
   suspendOpenMap();
   runtime.realmDeath = null;
   runtime.portalGrace = 0;

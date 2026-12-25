@@ -21,8 +21,8 @@ export const LESSONS: Lesson[] = [
   { id: 'maps', title: 'Your own journey', text: 'Each star has one of five environments, drawn at random for this character. The choice stays fixed.', at: ['.star-title'], calm: true },
   { id: 'enter', title: 'Begin', text: 'Enter the star when you are ready. If you fail, you can try the same star again as often as you like.', at: ['#enterStar'], calm: true },
   { id: 'fight', title: 'Attack', text: 'Aim with the pointer and use {slot0}. {slot5} dashes away from danger and {hp} drinks a life flask.', at: ['[data-hotbar-slot="0"]'] },
-  { id: 'objective', title: 'Your objective', text: 'This strip shows what is left to do. Open the large map with {overlay} to find your way.', at: ['#mapTracker'] },
-  { id: 'leave', title: 'Star cleared', text: 'Your rewards are safe. Pick up what you want, then return through the portal.', at: ['#btnPortal'], calm: true },
+  { id: 'objective', title: 'Your objective', text: 'This panel shows what is left to do. Follow the marker on the map, or open the large one with {overlay}.', at: ['#starObjective'] },
+  { id: 'leave', title: 'Star cleared', text: 'Your guaranteed rewards are in the chest beside the portal. Open it, then click the portal or press {activate} to go home.', at: ['#starObjective'], calm: true },
   { id: 'route', title: 'One route only', text: 'Entering a star closes the other one for good. Compare the rewards and maps, then choose.', at: ['.star.available'], calm: true },
   { id: 'retry', title: 'Try again', text: 'Your star is still open and its map has not changed. Better gear or another skill may help.', at: ['#enterStar', MENU('map')], calm: true },
 

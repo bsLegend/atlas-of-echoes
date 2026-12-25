@@ -98,7 +98,7 @@ function waypoint(field, p) {
 const DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /** Fights the open encounter. Returns seconds, whether the hero died, and where the time went. */
 export function play({ limit = 420, dt = 1 / 24 } = {}) {
-  const s = store.state, c = s.controls, run = r.campaign ?? { cleared: false, seals: [], target: null, objective: 'cull' }, inCampaign = !!r.campaign, p = r.player, main = s.hotbar[0], skill = SKILLS[main];
+  const s = store.state, c = s.controls, run = r.campaign ?? { cleared: false, altar: null, target: null, objective: 'cull' }, inCampaign = !!r.campaign, p = r.player, main = s.hotbar[0], skill = SKILLS[main];
   const reach = /bow/.test(s.equipped.weapon.weaponType) ? 280 : Math.min(230, skill.range || 120) * .8;
   let field = null, fieldAt = -1, t = 0, low = 1, deaths = false, speed = 240, tick = 0;
   let aim = { x: 0, y: 0 };
@@ -109,22 +109,22 @@ export function play({ limit = 420, dt = 1 / 24 } = {}) {
     if (run.cleared) break;
     let foe = null, near = 1e9;
     for (const e of r.enemies) if (!e.dead && !e.inStasis) { const d = hypot(e.x - p.x, e.y - p.y); if (d < near) { near = d; foe = e; } }
-    const seal = run.seals.filter(q => !q.broken).sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y))[0];
-    const goal = seal && near > 330 ? seal : run.target && !run.target.dead && near > 380 ? run.target : foe && (near < 700 || run.objective === 'cull') ? foe : seal || run.target || foe;
-    const wanted = goal === foe || goal === run.target ? reach : 30, inRing = seal && hypot(seal.x - p.x, seal.y - p.y) < 90;
+    const altar = run.altar && !run.altar.lit ? run.altar : null;
+    const goal = altar && near > 330 ? altar : run.target && !run.target.dead && near > 380 ? run.target : foe && (near < 700 || run.objective === 'cull') ? foe : altar || run.target || foe;
+    const wanted = goal === foe || goal === run.target ? reach : 30, inRing = altar && hypot(altar.x - p.x, altar.y - p.y) < 90;
     if (goal && t - fieldAt > .25) {
       fieldAt = t;
       field = walkingDistance(r.grid, r.mapW, floor(goal.y / 64) * r.mapW + floor(goal.x / 64));
     }
     const far = goal ? hypot(goal.x - p.x, goal.y - p.y) : 0;
     if (tick++ % 30 === 0) speed = getPlayerStats().speed;
-    const clear = goal && far < 700 && sees(p, goal), to = !goal ? p : clear ? goal : waypoint(field, p), keep = clear && !(inRing || goal === seal) ? wanted : 0;
+    const clear = goal && far < 700 && sees(p, goal), to = !goal ? p : clear ? goal : waypoint(field, p), keep = clear && !(inRing || goal === altar) ? wanted : 0;
     const step = clear ? max(26, speed * .2) : max(8, speed * dt);
     let best = DIRS[0], score = 1e9;
     for (const d of DIRS) {
       const k = d[0] && d[1] ? Math.SQRT1_2 : 1, x = p.x + d[0] * k * step, y = p.y + d[1] * k * step;
       if (!isWalkable(x, y)) continue;
-      const v = danger(x, y, .25) * 4 + (inRing ? hypot(seal.x - x, seal.y - y) / 60 : abs(hypot(to.x - x, to.y - y) - keep) / 64) + (d[0] || d[1] ? 0 : .05);
+      const v = danger(x, y, .25) * 4 + (inRing ? hypot(altar.x - x, altar.y - y) / 60 : abs(hypot(to.x - x, to.y - y) - keep) / 64) + (d[0] || d[1] ? 0 : .05);
       if (v < score) { score = v; best = d; }
     }
     r.keys = { [c.left]: best[0] < 0, [c.right]: best[0] > 0, [c.up]: best[1] < 0, [c.down]: best[1] > 0 };

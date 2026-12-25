@@ -103,6 +103,13 @@ export function allRoutes(from: StarId = 'A'): StarId[][] {
   return EDGES[from].length ? EDGES[from].flatMap(n => allRoutes(n).map(r => [from, ...r])) : [[from]];
 }
 
+function restoreReward(raw: any): Pick<CampaignSave, 'reward'> {
+  if (!raw || typeof raw !== 'object') return {};
+  const list = (v: any) => Array.isArray(v) ? v.filter(e => e && typeof e === 'object') : [];
+  const orbs = Object.entries(raw.orbs ?? {}).filter(([, n]) => Number.isFinite(n) && (n as number) > 0) as [string, number][];
+  return { reward: { items: list(raw.items), gems: list(raw.gems), orbs: Object.fromEntries(orbs), notes: [] } };
+}
+
 /** Repairs a stored campaign without ever moving it backwards or handing out anything. */
 export function restoreCampaign(raw: any, random: () => number = Math.random): CampaignSave {
   if (!raw || typeof raw !== 'object') return legacyCampaign();
@@ -119,8 +126,10 @@ export function restoreCampaign(raw: any, random: () => number = Math.random): C
   const history: CampaignSave['history'] = (Array.isArray(raw.history) ? raw.history : []).slice(0, CHART_COUNT)
     .map(h => ({ route: legal(h?.route), maps: Array.isArray(h?.maps) ? h.maps.filter(known) : [] }));
   const claimed = Array.isArray(raw.claimed) ? [...new Set<string>(raw.claimed.filter(k => typeof k === 'string'))] : [];
-  if (raw.complete === true) return { ...legacyCampaign(), legacy: raw.legacy === true, history, claimed };
-  const c: CampaignSave = { complete: false, chart: Math.min(CHARTS.length - 1, history.length), route: [], committed: null, stars: {}, history, claimed };
+  // A chest that was still closed when the game ended.
+  const reward = restoreReward(raw.reward);
+  if (raw.complete === true) return { ...legacyCampaign(), legacy: raw.legacy === true, history, claimed, ...reward };
+  const c: CampaignSave = { complete: false, chart: Math.min(CHARTS.length - 1, history.length), route: [], committed: null, stars: {}, history, claimed, ...reward };
   const stored = raw.stars && typeof raw.stars === 'object' ? raw.stars : {};
   const whole = STARS.every(id => (id === 'I' ? stored.I?.map === 'crucible' : known(stored[id]?.map)) && Number.isInteger(stored[id]?.seed));
   if (!whole || raw.chart !== c.chart) createChart(c, c.chart, random);

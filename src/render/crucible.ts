@@ -1,7 +1,7 @@
 // The Celestial Crucible in motion: floor engravings, monuments that take light, the gate, and every attack of
-// the Gatekeepers. Star seals of the skirmishes share the same look. Drawn for both renderers.
+// the Gatekeepers. The altar of the trial shares the same look. Drawn for both renderers.
 import { CHART_COUNT, EDGES, STARS, STAR_AT } from '../data/campaign';
-import { SEAL_RADIUS } from '../engine/campaign/encounter';
+import { ALTAR_RADIUS } from '../engine/campaign/encounter';
 import { GAP, GATE_AT, litMonuments, type GatekeeperFight, type Strip } from '../engine/campaign/gatekeepers';
 import type { CampaignRun } from '../types';
 import { GATE_BACK, GATE_SIZE, MONUMENT_SIZE, monumentSpots } from './astral/campaign';
@@ -224,19 +224,18 @@ export function createCrucible(parent) {
   };
 }
 
-/** Star seals and the altar of the trial. */
-export function showSeals(run: CampaignRun, p: { x: number; y: number }, t: number, fx: Fx, ring: Rings) {
-  for (const s of run.seals) {
-    if (hypot(s.x - p.x, s.y - p.y) > 1500) continue;
-    const near = hypot(s.x - p.x, s.y - p.y) < SEAL_RADIUS, color = s.broken ? '#8b8aa8' : near ? '#fde68a' : '#93c5fd';
-    ring(s.x, 3, s.y, SEAL_RADIUS, color, s.broken ? .25 : near ? .95 : .6);
-    if (s.broken) continue;
-    fx.zone(s.x, 2.4, s.y, SEAL_RADIUS, color, near ? .3 : .18);
-    if (s.charge > 0) ring(s.x, 3.4, s.y, SEAL_RADIUS * s.charge, '#fff7d6', .95);
-    fx.sprite(Star, s.x, 62 + 6 * sin(t * 2), s.y, 34 + 26 * s.charge, glow(color), .9);
-    fx.sprite(Glow, s.x, 62, s.y, 90 + 70 * s.charge, glow(color), .5);
-    fx.light(s.x, s.y, 300, glow(color), .8 + s.charge);
-  }
+/** The altar of the trial. */
+export function showAltar(run: CampaignRun, p: { x: number; y: number }, t: number, fx: Fx, ring: Rings) {
+  const s = run.altar;
+  if (!s || hypot(s.x - p.x, s.y - p.y) > 1500) return;
+  const near = hypot(s.x - p.x, s.y - p.y) < ALTAR_RADIUS, color = s.lit ? '#8b8aa8' : near ? '#fde68a' : '#93c5fd';
+  ring(s.x, 3, s.y, ALTAR_RADIUS, color, s.lit ? .25 : near ? .95 : .6);
+  if (s.lit) return;
+  fx.zone(s.x, 2.4, s.y, ALTAR_RADIUS, color, near ? .3 : .18);
+  if (s.charge > 0) ring(s.x, 3.4, s.y, ALTAR_RADIUS * s.charge, '#fff7d6', .95);
+  fx.sprite(Star, s.x, 92 + 6 * sin(t * 2), s.y, 34 + 26 * s.charge, glow(color), .9);
+  fx.sprite(Glow, s.x, 92, s.y, 90 + 70 * s.charge, glow(color), .5);
+  fx.light(s.x, s.y, 300, glow(color), .8 + s.charge);
 }
 
 /** The same signs for the flat renderer, drawn below the actors. */
@@ -247,10 +246,11 @@ export function drawCampaign(ctx: CanvasRenderingContext2D, run: CampaignRun, p:
     ctx.globalAlpha = alpha; ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke();
   };
   ctx.save();
-  for (const s of run.seals) {
-    const near = hypot(s.x - p.x, s.y - p.y) < SEAL_RADIUS, color = s.broken ? '#6b6a88' : near ? '#fde68a' : '#93c5fd';
-    circle(s.x, s.y, SEAL_RADIUS, color, 3, s.broken ? .3 : .85, s.broken ? 0 : .1);
-    if (!s.broken) circle(s.x, s.y, SEAL_RADIUS * s.charge, '#fff7d6', 4, .9);
+  const s = run.altar;
+  if (s) {
+    const near = hypot(s.x - p.x, s.y - p.y) < ALTAR_RADIUS, color = s.lit ? '#6b6a88' : near ? '#fde68a' : '#93c5fd';
+    circle(s.x, s.y, ALTAR_RADIUS, color, 3, s.lit ? .3 : .85, s.lit ? 0 : .1);
+    if (!s.lit) circle(s.x, s.y, ALTAR_RADIUS * s.charge, '#fff7d6', 4, .9);
   }
   const f = run.gatekeeper;
   if (f) {

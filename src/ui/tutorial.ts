@@ -12,7 +12,7 @@ import { on } from '../events';
 import { finishLesson, lessonDone, setTutorials, tutorialsOn } from '../state/guidance';
 import { saveGame, savePrefs } from '../state/save';
 import { runtime, state } from '../state/store';
-import { treeDraft } from './modals/treeModal';
+import { treePreview } from './modals/treeModal';
 
 const heard = new Set<string>();
 let start: { x: number; y: number } = null, known: string[] = [], newSkill = '', failed = false;
@@ -73,12 +73,12 @@ const RULES: Record<string, Rule> = {
   'support-more': { due: () => state.level >= 11 && linked() && spareSupport() && (inMenu('skills') || atHome() && clear()), done: doubleLinked },
 
   'tree-open': { due: () => clear() && state.unspentPts > 0, done: () => state.allocatedNodes.length > 1 || inMenu('tree') },
-  'tree-node': { due: () => inMenu('tree') && state.unspentPts > 0, done: () => state.allocatedNodes.length > 1 || treeDraft().allocatedNodes.length > state.allocatedNodes.length },
-  'tree-save': { due: () => inMenu('tree') && treeDraft().allocatedNodes.length > state.allocatedNodes.length, done: () => state.allocatedNodes.length > 1 },
+  'tree-node': { due: () => inMenu('tree') && state.unspentPts > 0, done: () => state.allocatedNodes.length > 1 || treePreview().allocatedNodes.length > state.allocatedNodes.length },
+  'tree-save': { due: () => inMenu('tree') && treePreview().allocatedNodes.length > state.allocatedNodes.length, done: () => state.allocatedNodes.length > 1 },
   'asc-open': { due: () => clear() && getTotalAscendancyPoints() > 0, done: () => !!state.ascendancyId || getTotalAscendancyPoints() > 0 && inMenu('tree') },
-  'asc-nav': { due: () => inMenu('tree') && getTotalAscendancyPoints() > 0, done: () => !!treeDraft().ascendancyId || heard.has('modal:ascendancy') },
-  'asc-pick': { due: () => inMenu('ascendancy'), done: () => !!treeDraft().ascendancyId },
-  'asc-points': { due: () => inMenu('tree') && !!treeDraft().ascendancyId, done: () => spentAsc() >= 2 },
+  'asc-nav': { due: () => inMenu('tree') && getTotalAscendancyPoints() > 0, done: () => !!treePreview().ascendancyId || heard.has('modal:ascendancy') },
+  'asc-pick': { due: () => inMenu('ascendancy'), done: () => !!treePreview().ascendancyId },
+  'asc-points': { due: () => inMenu('tree') && !!treePreview().ascendancyId, done: () => spentAsc() >= 2 },
   'asc-trial2': point('trial2', 2), 'asc-map6': point('map6', 4), 'asc-map12': point('map12', 6),
 
   penalty: { due: () => clear() && atHome() && resistancePenalty(state) > 0 },

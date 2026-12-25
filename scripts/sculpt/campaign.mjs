@@ -150,7 +150,4 @@ export const campaign={
   crucgate:()=>{const M={...MASON,c:0x918c9e,c2:0x646077,pick:(x,y,z,n)=>1-abs(n-.5)*12,rough:.55};
     return S(BIG,...[-1,1].flatMap(s=>[[grit(blocks(U(1,box([s*62,58,0],[15,60,15],1),box([s*62,7,0],[22,9,22],1.2),box([s*62,112,0],[19,5,19],1)),20,15),.5),M,1.2],[grit(shaft(s*62,17,6,16,106,10),.3),M,.9],[shard(s*62,117,0,44,8,-s*.1,0,1),{...ICE,c:0xb9c6ff,emit:.25},.9],[ring([s*62,40,17],7,7,.8,1.6),GOLD,.7],[ring([s*62,84,17],7,7,.8,1.6),GOLD,.7]]),
       [grit(blocks(rot(cut(.8,cyl([0,96,0],66,12,1),cyl([0,96,0],48,20,.6),box([0,96,-60],[90,40,60],.1)),'x',-PI/2,[0,96,0]),20,15),.5),M,1.25],[star([0,150,14],20,3),{...GOLD,emit:.4},.8],[rot(ring([0,96,12.6],56,56,1.4,1.2),'x',PI/2,[0,96,12.6]),GOLD,.8]);},
-  // Iron seal over a crack in the stars. Players stand inside it.
-  starseal:()=>S(MID,[grit(fracture(U(.8,cyl([0,2,0],36,3,.8),cyl([0,5,0],30,2,.7)),22,20,.8,.4,.5,2),.35),{...MASON,c:0x7f7a88},.95],[ring([0,7,0],26,26,1.2,.9),GOLD,.6],[ring([0,7,0],15,15,.9,.9),GOLD,.6],...[0,1,2,3,4,5].map(i=>{const a=i*PI/3;return [U(.6,box([33*cos(a),9,33*sin(a)],[3.4,9,3.4],.8),{f:(x,y,z)=>max(abs(x-33*cos(a))+abs(z-33*sin(a))+(y-18)*.5-4,16-y)*.6,lo:[33*cos(a)-5,14,33*sin(a)-5],hi:[33*cos(a)+5,27,33*sin(a)+5]}),{...MASON,c:0x8a8593},.7];}),
-    ...[0,1,2,3,4,5].map(i=>{const a=i*PI/3+PI/6;return [cap([15*cos(a),7,15*sin(a)],[26*cos(a),7,26*sin(a)],.8),GOLD,.55];}),...[0,1,2].map(i=>[chain(.5,...Array.from({length:4},(_,j)=>{const a=i*2.1+j*.2;return [(4+j*4)*cos(a),6.8,(4+j*4)*sin(a),1.5-j*.35];})),lit(0xc8d8ff,.6),.55]))
 };

@@ -45,7 +45,7 @@ import { closeGemSelectMenu, closeSupportPicker, renderSkillsModal } from './ski
 
 import { renderStatsModal } from './statsModal';
 
-import { renderTreeCanvas, discardTreeChanges } from './treeModal';
+import { renderTreeCanvas, discardTreeChanges, resetTreeDraft } from './treeModal';
 
 import { renderCollection } from './divinationModal';
 import { renderStash } from './stashModal';
@@ -68,6 +68,7 @@ export function openModal(id) {
   }
   if (id === 'map') id = mapDeviceView();
   leavingTree(id);
+  if (id === 'tree' && runtime.modalOpen !== 'tree' && runtime.modalOpen !== 'ascendancy') resetTreeDraft();
   clearRift();
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
     if (hasUnsavedAtlasChanges()) {

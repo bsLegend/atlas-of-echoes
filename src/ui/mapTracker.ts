@@ -1,10 +1,12 @@
 // The slim strip under the zone header: monsters left, the boss and every league mechanic of this map.
 import { drawLeagueBadge, type LeagueArt } from '../render/leagueArt';
-import { objectiveText } from '../engine/campaign/objective';
+import { objectiveView } from '../engine/campaign/objective';
+import { keyHints } from './keyHints';
+import { payoutHtml } from './payout';
 import { runtime } from '../state/store';
 
 /** `left` is how many of `total` are still to be done. */
-export interface Tracked { id: LeagueArt | 'arcana' | 'boss' | 'star'; name: string; left: number; total: number }
+export interface Tracked { id: LeagueArt | 'arcana' | 'boss'; name: string; left: number; total: number }
 
 const lists: [LeagueArt, string, string][] = [
   ['breach', 'Breach', 'breaches'], ['abyss', 'Abyss', 'abysses'], ['ritual', 'Ritual', 'rituals'], ['legion', 'Legion', 'legions'],
@@ -21,7 +23,6 @@ const isPlaceBoss = (e: Record<string, any>) => e.isBoss || runtime.inAbyssDepth
 export function readMap() {
   const { leagues, enemies } = runtime, found: Tracked[] = [];
   let mobs = 0, bosses = 0;
-  const star = runtime.campaign;
   for (const e of enemies) if (!e.dead) { mobs++; if (isPlaceBoss(e)) bosses++; }
   if (!seen.has(leagues)) seen.set(leagues, new Map());
   const most = seen.get(leagues);
@@ -31,7 +32,6 @@ export function readMap() {
     most.set(id, total);
     found.push({ id, name, left, total });
   };
-  if (star && !star.gatekeeper) found.push({ id: 'star', name: objectiveText(star), left: star.cleared ? 0 : Math.max(1, star.need - star.done), total: Math.max(1, star.need) });
   track('boss', bosses > 1 || most.get('boss') > 1 ? 'Bosses' : 'Boss', bosses);
   for (const [id, name, key] of lists) {
     const list: { state?: string }[] = leagues[key] || [];
@@ -52,7 +52,6 @@ export const mobLabel = (mobs: number) => mobs > MOBS_SHOWN ? '>' + MOBS_SHOWN :
 let mirageArt = '';
 function badge(id: Tracked['id']) {
   if (id === 'arcana') return '<img alt="" src="./assets/leagues/arcana-badge.svg">';
-  if (id === 'star') return '<i class="tracker-skull" aria-hidden="true">✦</i>';
   if (id === 'boss') return '<i class="tracker-skull" aria-hidden="true">\uE109</i>';
   if (id === 'mirage' && !mirageArt) {
     const canvas = document.createElement('canvas');
@@ -70,8 +69,34 @@ function icon({ id, name, left, total }: Tracked) {
   return `<span class="tracker-icon${left ? '' : ' done'}${id === 'boss' ? ' boss' : ''}" role="img" title="${name}: ${status}" aria-label="${name}: ${status}">${badge(id)}${dots}</span>`;
 }
 
+/** Edits the text node in place. A new node would make the Tailwind runtime rescan the page, here on every hit. */
+function write(id: string, text: string) {
+  const el = document.getElementById(id), node = el.firstChild as Text;
+  if (node) node.data = text;
+  else el.textContent = text;
+}
+
+/** The objective of a star: what to do, how far it is, and what the reward chest held. */
+let objective = '';
+function updateObjective() {
+  const panel = document.getElementById('starObjective'), run = runtime.mode === 'map' ? runtime.campaign : null;
+  if (!panel) return;
+  if (panel.hidden !== !run) panel.hidden = !run;
+  if (!run) return;
+  const { title, text, count, share } = objectiveView(run), key = [title, keyHints(text), count, share, !!run.received].join('|');
+  if (key === objective) return;
+  objective = key;
+  panel.classList.toggle('done', run.cleared);
+  write('objectiveTitle', title);
+  write('objectiveCount', count);
+  write('objectiveText', keyHints(text));
+  document.getElementById('objectiveBar').style.width = 100 * share + '%';
+  document.getElementById('objectiveLoot').innerHTML = run.received ? payoutHtml(run.received) : '';
+}
+
 let shown = '';
 export function updateMapTracker() {
+  updateObjective();
   const strip = document.getElementById('mapTracker');
   if (!strip) return;
   const away = runtime.mode !== 'map' || !runtime.leagues;

@@ -13,14 +13,14 @@ function valid(key: string, value: unknown) {
 }
 
 /** Changes one setting. Invalid values are ignored and numbers are kept in range. */
-export function setCursor(key: keyof CursorSettings, value: unknown) {
+export function setCursor(key: keyof CursorSettings, value: unknown, target = cursor) {
   if (!valid(key, value)) return;
   if (key in cursorLimits) {
     const [min, max] = cursorLimits[key as CursorNumber];
     value = Math.min(max, Math.max(min, value as number));
   }
-  (cursor as any)[key] = value;
-  cursor.mode = 'custom';
+  (target as any)[key] = value;
+  target.mode = 'custom';
 }
 
 export function setCursorPreset(mode: string) {
@@ -30,12 +30,38 @@ export function setCursorPreset(mode: string) {
 
 export const storedCursor = () => ({ ...cursor });
 
-export function restoreCursor(saved: any) {
-  Object.assign(cursor, cursorPresets.astrolabe);
-  if (!saved || typeof saved !== 'object') return;
-  for (const key of Object.keys(cursorPresets.astrolabe) as (keyof CursorSettings)[]) setCursor(key, saved[key]);
-  cursor.mode = saved.mode === 'classic' || saved.mode === 'custom' || Object.hasOwn(cursorPresets, saved.mode) ? saved.mode : 'astrolabe';
+/** Turns stored data into safe settings. Anything damaged or missing falls back to the default. */
+function readCursor(saved: any): CursorSettings {
+  const look = { ...cursor, ...cursorPresets.astrolabe };
+  if (!saved || typeof saved !== 'object') return look;
+  for (const key of Object.keys(cursorPresets.astrolabe) as (keyof CursorSettings)[]) setCursor(key, saved[key], look);
+  look.mode = saved.mode === 'classic' || saved.mode === 'custom' || Object.hasOwn(cursorPresets, saved.mode) ? saved.mode : 'astrolabe';
+  return look;
 }
+
+export function restoreCursor(saved: any) { Object.assign(cursor, readCursor(saved)); }
+
+/** Three looks saved by the player. Stored as `cursorLoadouts` in the browser preferences, null is an empty slot. */
+export const cursorLoadouts: (CursorSettings | null)[] = [null, null, null];
+
+export function saveCursorLoadout(slot: number) {
+  if (slot in cursorLoadouts) cursorLoadouts[slot] = storedCursor();
+}
+
+export function loadCursorLoadout(slot: number) {
+  if (cursorLoadouts[slot]) Object.assign(cursor, cursorLoadouts[slot]);
+}
+
+export function restoreCursorLoadouts(saved: any) {
+  cursorLoadouts.forEach((_, slot) => {
+    const look = Array.isArray(saved) ? saved[slot] : null;
+    cursorLoadouts[slot] = look && typeof look === 'object' ? readCursor(look) : null;
+  });
+}
+
+/** The slot that matches the current cursor, or -1. */
+export const activeCursorLoadout = () => cursorLoadouts.findIndex(look =>
+  look && Object.keys(look).every(key => (look as any)[key] === (cursor as any)[key]));
 
 /** Draws the cursor as an SVG image. The dark edge under every line keeps it readable on bright and dark ground. */
 export function cursorSvg(c: CursorSettings, size = c.size, pressed = false) {
@@ -92,6 +118,7 @@ export function applyCursor() {
   while (dots.length > count) dots.pop().remove();
   while (dots.length < count) dots.push(layer.appendChild(Object.assign(document.createElement('i'), { className: 'cursor-dot' })));
   trail = dots.map(() => ({ x: mouseX, y: mouseY }));
+  if (!frame) layer.classList.add('still');
   const open = on && !!(cursor.halo || count || cursor.ripple || cursor.shake);
   if (layer.matches(':popover-open') !== open) layer.togglePopover(open);
 }

@@ -6,3 +6,4 @@
 - Images stay at or below 128px. A 32px copy follows in the list because Chrome drops larger cursors at the window edge.
 - Settings are saved as `cursor` in the browser preferences and checked on load. Changing one switches to Custom.
 - To add a shape, draw it on the 64 by 64 grid and leave about 7 units free at the border for outline and glow. Give it a `tip` if it does not click at its center.
+- Three loadouts are saved as `cursorLoadouts` in the browser preferences. Each is a full copy of the settings and passes the same checks on load. Null is an empty slot.

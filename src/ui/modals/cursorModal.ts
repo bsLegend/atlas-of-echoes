@@ -1,7 +1,7 @@
 import { cursorColors, cursorLimits, cursorPresetNames, cursorPresets, cursorShapeNames, cursorShapes, cursorSwatches,
   type CursorColor, type CursorNumber, type CursorPreset, type CursorSettings, type CursorShape, type CursorToggle } from '../../data/cursors';
 import { savePrefs } from '../../state/save';
-import { applyCursor, cursor, cursorImage, setCursor, setCursorPreset } from '../cursor';
+import { activeCursorLoadout, applyCursor, cursor, cursorImage, cursorLoadouts, loadCursorLoadout, saveCursorLoadout, setCursor, setCursorPreset } from '../cursor';
 
 type Row = [key: CursorNumber | CursorToggle | CursorColor, label: string, help: string, unit?: string];
 const sections: [string, Row[]][] = [
@@ -47,6 +47,21 @@ function sync() {
   const classic = cursor.mode === 'classic', pointer = !!cursorShapes[cursor.shape].tip;
   for (const button of body.querySelectorAll<HTMLElement>('[data-action=cursor-preset]'))
     button.setAttribute('aria-pressed', String(button.dataset.arg === cursor.mode));
+  const active = activeCursorLoadout();
+  cursorLoadouts.forEach((look, slot) => {
+    const load = body.querySelector<HTMLButtonElement>(`[data-action=cursor-load][data-idx="${slot}"]`), img = load.querySelector('img');
+    load.disabled = !look;
+    load.setAttribute('aria-pressed', String(slot === active));
+    img.hidden = !look || look.mode === 'classic';
+    if (!img.hidden) img.src = cursorImage(look, 52);
+    const mark = load.querySelector('b');
+    mark.hidden = !img.hidden;
+    mark.textContent = look ? '+' : '–';
+    load.querySelector('span').textContent = `Loadout ${slot + 1}${look ? '' : ' (empty)'}`;
+    const save = body.querySelector<HTMLButtonElement>(`[data-action=cursor-save][data-idx="${slot}"]`);
+    save.textContent = slot === active ? 'Saved' : look ? 'Overwrite' : 'Save here';
+    save.disabled = slot === active;
+  });
   for (const button of body.querySelectorAll<HTMLElement>('[data-action=cursor-shape]')) {
     const shape = button.dataset.arg as CursorShape;
     button.setAttribute('aria-pressed', String(!classic && shape === cursor.shape));
@@ -68,7 +83,8 @@ function sync() {
     }
     el.disabled = pointer && (key === 'gap' || key === 'dot' || key === 'rotation') || key === 'pulse' && !cursor.halo;
   }
-  document.getElementById('cursorStatus').textContent = classic ? 'Using the plain browser crosshair.'
+  document.getElementById('cursorStatus').textContent = active >= 0 ? `Using Loadout ${active + 1}.`
+    : classic ? 'Using the plain browser crosshair.'
     : cursor.mode === 'custom' ? 'Using your own cursor.' : `Using the ${cursorPresetNames[cursor.mode]} preset.`;
 }
 
@@ -79,6 +95,10 @@ export function renderCursorModal() {
     <h3 class="font-arpg">Preset</h3>
     <div class="cursor-presets">${presets.map(id => `<button class="arpg-btn" data-action="cursor-preset" data-arg="${id}"><img alt="" src="${cursorImage(cursorPresets[id], 52)}">${cursorPresetNames[id]}</button>`).join('')}
       <button class="arpg-btn" data-action="cursor-preset" data-arg="classic"><b aria-hidden="true">+</b>${cursorPresetNames.classic}</button></div>
+    <h3 class="font-arpg">Your loadouts</h3>
+    <div class="cursor-loadouts">${cursorLoadouts.map((_, slot) => `<div>
+      <button class="arpg-btn" data-action="cursor-load" data-idx="${slot}"><img alt=""><b aria-hidden="true"></b><span></span></button>
+      <button class="arpg-btn" data-action="cursor-save" data-idx="${slot}" aria-label="Save the current cursor to Loadout ${slot + 1}"></button></div>`).join('')}</div>
     <h3 class="font-arpg">Style</h3>
     <div class="cursor-shapes">${(Object.keys(cursorShapes) as CursorShape[]).map(id => `<button class="arpg-btn" data-action="cursor-shape" data-arg="${id}" aria-label="${cursorShapeNames[id]}" title="${cursorShapeNames[id]}"><img alt=""></button>`).join('')}</div>
     ${sections.map(([name, rows]) => `<h3 class="font-arpg">${name}</h3>${rows.map(row).join('')}`).join('')}`;
@@ -99,7 +119,9 @@ export function changeCursor(el: HTMLInputElement, save: boolean) {
 }
 
 export function cursorAction(action: string, el: HTMLElement) {
-  if (action === 'cursor-preset') setCursorPreset(el.dataset.arg);
+  if (action === 'cursor-load') loadCursorLoadout(Number(el.dataset.idx));
+  else if (action === 'cursor-save') saveCursorLoadout(Number(el.dataset.idx));
+  else if (action === 'cursor-preset') setCursorPreset(el.dataset.arg);
   else if (action === 'cursor-shape') setCursor('shape', el.dataset.arg);
   else setCursor(el.dataset.key as CursorColor, el.dataset.arg);
   commit();

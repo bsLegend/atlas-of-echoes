@@ -70,10 +70,9 @@ export const cursorShapes: Record<CursorShape, ShapeDef> = {
     return [{ d: circle(r), ink: 'main' }, { d: spokes(r + 3, r + 9, sides), ink: 'main' },
       { d: corners.map(a => `M${at(r - 3.5, a)}L${at(r, a + 14)}L${at(r + 5, a)}L${at(r, a - 14)}Z`).join(''), ink: 'accent', fill: true }];
   } },
-  riftfang: { tip: [9, 9], parts: () => [
-    { d: 'M34 34 56 43 46 46 43 56Z', ink: 'accent', fill: true },
-    { d: 'M9 9 49 24 32 32 24 49Z', ink: 'main', fill: true },
-    { d: 'M16 16 29 29', ink: 'accent', weight: .6 }] },
+  riftfang: { tip: [7, 7], parts: () => [
+    { d: 'M7 7 57 26Q42 30 36 36Q30 42 26 57Z', ink: 'main', fill: true },
+    { d: 'M14 14 32 25 34 34 25 32Z', ink: 'accent', fill: true }] },
   eye: { parts: gap => {
     const lid = 17 + gap * 2;
     return [{ d: `M8 32Q32 ${32 - lid} 56 32Q32 ${32 + lid} 8 32Z`, ink: 'main' }, { d: circle(6 + gap * .5), ink: 'accent' }];

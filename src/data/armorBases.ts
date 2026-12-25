@@ -4,9 +4,9 @@ const slots: Record<string,ArmorSlot> = { gloves:'gloves', boots:'boots', helm:'
 const defenses = { str:'armor', dex:'evasion', int:'es' } as const;
 
 // The ID names the slot and defense type. No base has attribute requirements.
-function base(id:string, name:string, minILvl:number, defense:number): ArmorBaseDef {
+function base(id:string, name:string, minILvl:number, defense:number, baseBlock?:number): ArmorBaseDef {
   const [slot,type] = id.split('_') as [string,DefenseBase];
-  return { id, name, slot:slots[slot], defenseBase:type, minILvl, armor:0, evasion:0, es:0, [defenses[type]]:defense,
+  return { id, name, slot:slots[slot], defenseBase:type, minILvl, armor:0, evasion:0, es:0, [defenses[type]]:defense, ...(baseBlock && { baseBlock }),
     tags:slot === 'shield' ? ['shield','offhand'] : [] };
 }
 
@@ -75,30 +75,31 @@ export const ARMOR_BASES: ArmorBaseDef[] = [
   base('body_int_4', 'Vaal Regalia', 68, 168),
   base('body_int_5', 'Twilight Regalia', 84, 246),
 
-  base('shield_str_1', 'Splintered Tower Shield', 1, 18),
-  base('shield_str_2', 'Bronze Tower Shield', 24, 112),
-  base('shield_str_3', 'Ebony Tower Shield', 47, 258),
-  base('shield_str_4', 'Colossal Tower Shield', 67, 476),
-  base('shield_str_5', 'Pinnacle Tower Shield', 84, 648),
-  base('shield_dex_1', 'Goathide Buckler', 1, 18),
-  base('shield_dex_2', 'Oak Buckler', 24, 112),
-  base('shield_dex_3', 'Painted Buckler', 46, 258),
-  base('shield_dex_4', 'Imperial Buckler', 66, 476),
-  base('shield_dex_5', 'Cold-Forged Buckler', 84, 648),
-  base('shield_int_1', 'Twig Spirit Shield', 1, 9),
-  base('shield_int_2', 'Brass Spirit Shield', 24, 32),
-  base('shield_int_3', 'Walnut Spirit Shield', 46, 68),
-  base('shield_int_4', 'Titanium Spirit Shield', 68, 114),
-  base('shield_int_5', 'Fossilised Spirit Shield', 84, 158)
+  base('shield_str_1', 'Splintered Tower Shield', 1, 18, 20),
+  base('shield_str_2', 'Bronze Tower Shield', 24, 112, 23),
+  base('shield_str_3', 'Ebony Tower Shield', 47, 258, 25),
+  base('shield_str_4', 'Colossal Tower Shield', 67, 476, 27),
+  base('shield_str_5', 'Pinnacle Tower Shield', 84, 648, 29),
+  base('shield_dex_1', 'Goathide Buckler', 1, 18, 19),
+  base('shield_dex_2', 'Oak Buckler', 24, 112, 21),
+  base('shield_dex_3', 'Painted Buckler', 46, 258, 23),
+  base('shield_dex_4', 'Imperial Buckler', 66, 476, 25),
+  base('shield_dex_5', 'Cold-Forged Buckler', 84, 648, 27),
+  base('shield_int_1', 'Twig Spirit Shield', 1, 9, 18),
+  base('shield_int_2', 'Brass Spirit Shield', 24, 32, 20),
+  base('shield_int_3', 'Walnut Spirit Shield', 46, 68, 22),
+  base('shield_int_4', 'Titanium Spirit Shield', 68, 114, 24),
+  base('shield_int_5', 'Fossilised Spirit Shield', 84, 158, 26)
 ];
 
-// Hybrid bases never drop on their own. Each defense is 55% of the fourth base of that type.
+// Hybrid bases never drop on their own. Each defense is 55% of the fourth base of that type, and shields average their Chance to Block.
 function hybrid(id:string, name:string): ArmorBaseDef {
   const [slot,...types] = id.split('_') as [string,DefenseBase,DefenseBase];
   const parts = types.map(type => ARMOR_BASES.find(b => b.id === [slot,type,4].join('_')));
   const half = (key:'armor'|'evasion'|'es') => Math.round(.55*(parts[0][key]+parts[1][key]));
   return { ...parts[0], id, name, defenseBase:undefined, minILvl:Math.max(...parts.map(b => b.minILvl)),
-    armor:half('armor'), evasion:half('evasion'), es:half('es') };
+    armor:half('armor'), evasion:half('evasion'), es:half('es'),
+    ...(slot === 'shield' && { baseBlock:Math.round((parts[0].baseBlock+parts[1].baseBlock)/2) }) };
 }
 
 const uniqueBases: ArmorBaseDef[] = [

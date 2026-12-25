@@ -36,7 +36,7 @@ function wear(id,{keep=false,slot,extra={},nodes=[]}={}) {
   if (id) {
     const it = real(id,slot);
     assert.equal(it.fx,UNIQUES.find(u=>u.id===id).fx);
-    if (!keep) Object.assign(it,{stats:{},implicits:[],baseArmor:0,baseEvasion:0,baseEs:0,armor:0,evasion:0,es:0,mods:[]});
+    if (!keep) Object.assign(it,{stats:{},implicits:[],baseArmor:0,baseEvasion:0,baseEs:0,baseBlock:0,blockChance:0,armor:0,evasion:0,es:0,mods:[]});
     hero.equipped[slot || (it.slot==='ring2' ? 'ring1' : it.slot)] = it;
   }
   return hero;

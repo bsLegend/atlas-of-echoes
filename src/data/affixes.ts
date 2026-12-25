@@ -10,7 +10,7 @@ const attributes = 'str dex int';
 const localDefenses = {
   str:'localArmorFlat localArmorPct', dex:'localEvasionFlat localEvasionPct', int:'localEsFlat localEsPct'
 };
-const localDefenseStats = new Set(Object.values(localDefenses).join(' ').split(' '));
+const localDefenseStats = new Set([...Object.values(localDefenses).join(' ').split(' '),'localBlockPct']);
 export function isLocalDefense(stat:string) { return localDefenseStats.has(stat); }
 const flat = 'physAttack fireAttack coldAttack lightAttack';
 const weaponFlat = flat+' chaosAttack';
@@ -30,7 +30,7 @@ const pools: Record<string,[string,string]> = {
   attack:['localPhys '+weaponFlat+' hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
   caster:['spellDamage fireSpellPct coldSpellPct lightSpellPct chaosSpellPct physSpellPct fireSpell coldSpell lightSpell mp elementalLevel chaosLevel minionLevel spellLevel',
     'castSpeed spellCrit critMulti manaRegenRate int extraElemental extraChaos'],
-  shield:['hp block',res+' elemRes maxRes physDr '+attributes],
+  shield:['hp block localBlockPct',res+' elemRes maxRes physDr '+attributes],
   quiver:['hp '+flat+' bowDamage projectileSpeed','attackSpeed bowCrit bowMulti dex accuracy extraProj pierce'],
   focus:['es esPct spellDamage mp spellLevel minionLevel','castSpeed spellCrit '+res+' manaRegenRate int']
 };
@@ -63,6 +63,10 @@ export const hybridPhysTiers = [
   bonus:{stat:'accuracy',min:accuracyMin,max:accuracyMax}
 }));
 
+// Scales only the shield's own Chance to Block.
+const localBlockTiers: EquipmentTier[] = [[10,14],[15,19],[20,24],[25,29],[30,35]].map(([min,max],i)=>({
+  tier:5-i, minILvl:[1,22,44,64,82][i], min, max, weight:[100,85,65,45,25][i]
+}));
 const localDefensePct = [[15,26],[27,42],[43,62],[63,85],[86,110]];
 const localDefenseFlat = [[10,25],[26,55],[56,95],[96,150],[151,220]];
 const localEsFlat = [[5,12],[13,26],[27,44],[45,68],[69,98]];
@@ -108,6 +112,7 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
     }));
   }
   if (stat === 'hybridPhys') return hybridPhysTiers;
+  if (stat === 'localBlockPct') return localBlockTiers;
   if (isLocalDefense(stat)) return localDefenseTiers(stat,pool);
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return [

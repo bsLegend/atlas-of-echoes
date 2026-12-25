@@ -64,6 +64,8 @@ export interface ArmorBaseDef {
   armor: number;
   evasion: number;
   es: number;
+  /** Innate Chance to Block (%). Only on shields. */
+  baseBlock?: number;
   tags: ItemTag[];
 }
 
@@ -131,10 +133,14 @@ export interface Item {
   baseArmor?: number;
   baseEvasion?: number;
   baseEs?: number;
+  /** Innate Chance to Block (%) of a shield before local modifiers. */
+  baseBlock?: number;
   /** Final defenses after local modifiers. rebuildItemStats copies them to stats as armor, eva and es. */
   armor?: number;
   evasion?: number;
   es?: number;
+  /** Final Chance to Block (%) of a shield after localBlockPct. rebuildItemStats adds it to stats.block. */
+  blockChance?: number;
   prefixes: RolledAffix[];
   suffixes: RolledAffix[];
   uid: string;

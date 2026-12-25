@@ -64,6 +64,7 @@ export const MOD_TAGS: Record<string, ModTag[]> = {
   localEvasionPct: ['defense'],
   localEsFlat: ['defense'],
   localEsPct: ['defense'],
+  localBlockPct: ['defense'],
   armorPct: ['defense'],
   eva: ['defense'],
   evaPct: ['defense'],

@@ -32,7 +32,7 @@ const signature = {
   'Oath of Summer':'sun','Oath of Spring':'bolt','Oath of Winter':'ice','Avatar of the Wilds':'paw',
   'Unstoppable':'wall','Aspect of Carnage':'axe','Headsman':'skull','Gathering Winds':'wind',
   'Endless Munitions':'rain','Warden':'leaf','Deadeye':'bow','Pathfinder':'flask',
-  'Templar':'staff','Witch':'wand','Berserker':'axe','Duelist':'swords','Shadow':'blade','Ranger':'bow'
+  'Templar':'staff','Witch':'wand','Marauder':'axe','Berserker':'axe','Duelist':'swords','Shadow':'blade','Ranger':'bow'
 };
 const sprites = new Map<string,HTMLCanvasElement>();
 const names = Object.keys(glyphs);

@@ -13,5 +13,5 @@
 - Saves without `campaign` are older Atlas characters. `restoreCampaign` marks them complete and `legacyMilestones` credits their points.
 - Tutorials start on only for the first character of a fresh profile. `guidance` in the preferences holds the master switch and first-run claim. `state.tutorial` holds each character's lessons. Texts are in `src/data/tutorials.ts`.
 - Gatekeeper attacks live in `src/engine/campaign/gatekeepers.ts` and are drawn by `src/render/crucible.ts`. Every attack warns before it hurts.
-- The Berserker starts with Ground Slam, because Cyclone relies on endgame attack speed.
+- The Marauder (class id `berserker`, which saves rely on) starts with Ground Slam, because Cyclone relies on endgame attack speed.
 - `node tests/perf/campaignPacing.mjs <class> <seed>` plays the whole path and reports the time of each star.

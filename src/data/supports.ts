@@ -751,7 +751,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   fcos: {
     manaCostMult:1.15,
     id: 'fcos', name: 'Frenzy on Shatter', short: 'FCOS', color: '#22c55e',
-    elemMore: { elem: 'cold', mult: 1.10 }, desc: '+55% Frenzy Charge when Shattering Chilled enemies & +25% Frenzy on Kill and 10% more Cold damage',
+    elemMore: { elem: 'cold', mult: 1.10 }, desc: '+55% Frenzy Charge when Shattering Frozen enemies & +25% Frenzy on Kill and 10% more Cold damage',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Channelling'],
     excludedTags: UTILITY_EXCLUDED_TAGS

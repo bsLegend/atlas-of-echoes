@@ -1774,7 +1774,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   // Snapshot pre-existing ailments so a single hit cannot simultaneously apply & detonate its own combo
-  const wasChilled = e.ailments?.chillEffect > 0;
+  const wasFrozen = !!e.ailments?.isFrozen;
   const wasShocked = e.ailments?.shockEffect > 0;
   const wasPoisoned = e.ailments?.poisonStacks > 0;
 
@@ -1932,7 +1932,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (isCrit && !spellsDisabled(st) && proc('choir_storm',UNIQUE_EFFECTS.choirCooldown)) castUniqueSkill('lightning_bolt',e,st);
 
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
-  if (canCombo && wasChilled && (hasPhys || hasCold)) {
+  // Only Frozen enemies can Shatter.
+  if (canCombo && wasFrozen && (hasPhys || hasCold)) {
     if (showCombo(e.x,e.y,false)) {
       spawnFloater(e.x, e.y - 34, '\uE10C SHATTER!', '#7dd3fc', true);
       runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });

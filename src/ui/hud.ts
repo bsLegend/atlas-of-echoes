@@ -868,7 +868,7 @@ function formatAuraBuffStats(au: Record<string, any>, sc: number): string[] {
   if (x.skillDurationPct) lines.push(`+${Math.min(40, Math.round(x.skillDurationPct * sc))}% Increased Skill Effect Duration`);
   if (x.moreSpellDmg) lines.push(`+${Math.min(40, Math.round(x.moreSpellDmg * sc))}% More Spell Damage`);
   if (x.spellCritPct) lines.push(`+${Math.min(80, Math.round(x.spellCritPct * sc))}% Increased Spell Critical Strike Chance`);
-  if (x.herald === 'ice') lines.push('Chilled enemies shatter in a Cold AoE on kill');
+  if (x.herald === 'ice') lines.push('Frozen enemies shatter in a Cold AoE on kill');
   if (x.herald === 'thunder') lines.push('Shocked enemies call lightning bolts on kill');
   if (x.herald === 'ash') lines.push('Direct overkill burns nearby foes for 4s (does not chain)');
   if (x.zealotryGround) lines.push('Creates Consecrated Ground when hitting Rares or Bosses');

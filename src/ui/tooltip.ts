@@ -652,7 +652,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   }
   if (sk.id === 'frostbolt') combos.push('\uE113 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
   if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('\uE107 Flame Wall grants +40% Fire to passing projectiles');
-  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Chilled foes trigger Shatter AoE');
+  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Frozen foes trigger Shatter AoE');
   if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload chain arcs');
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 

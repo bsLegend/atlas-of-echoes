@@ -1062,6 +1062,17 @@ export interface CharacterSlotMeta {
   characterName?: string;
 }
 
+/** The skill the player used last. The renderer times its swing by it. */
+export interface PlayerAction {
+  /** Goes up with every use, so repeated uses of one skill can be told apart. */
+  count: number;
+  skillId: string;
+  kind: 'attack' | 'slam' | 'spell';
+  melee: boolean;
+  /** Seconds between two uses at the current attack or cast speed. */
+  duration: number;
+}
+
 export interface CharacterSaveSlot {
   meta: CharacterSlotMeta;
   data: SaveState;

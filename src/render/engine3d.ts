@@ -1,3 +1,4 @@
+import { attackCycle } from './attackCycle';
 import { destinyCourt } from './destinyCourt';
 import { arcanaScene } from './arcanaScene';
 import { hiddenTarot } from '../engine/leagues/arcana';
@@ -33,7 +34,7 @@ import { awakeningDarkness, awakeningShake } from '../engine/leagues/deepEchoes'
 import { gazeView } from '../engine/leagues/pinnacleBoss';
 import { postPipeline, skylight } from './astral/pipeline';
 import { governor, graphics } from './astral/quality';
-import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
+import { heroModel, heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
 import { fieldSpan, initShared, rgb, shared } from './astral/shared';
 import { buildWorld, disposeWorld } from './astral/world';
 
@@ -83,7 +84,10 @@ function enemyGlow(e, actor) {
 }
 
 const instancedProps = ['hoard','charge','remnant','runic','cache','digSite','vault'] as const;
-const meleeClasses = new Set(['marauder', 'duelist', 'shadow', 'templar']);
+const slashColors = {
+  shadow: '#b98cff', templar: '#ffd87a', juggernaut: '#ff7a3c', chieftain: '#ff8a3c', warden: '#a8f0c0', assassin: '#8dff5a', trickster: '#6ff0ff',
+  slayer: '#ff6a5c', champion: '#ff8a7a', inquisitor: '#ffb04a', guardian: '#ffe08a', occultist: '#c07aff', elementalist: '#8fc8ff', necromancer: '#6affb4'
+};
 
 export const Engine3D = {
   actors: null as ReturnType<typeof actorStage>,
@@ -225,7 +229,7 @@ export const Engine3D = {
       });
       this.actors = actorStage(this.dynGroup);
       this.fx = effects(this.dynGroup, this.renderer);
-      this.hero = { ...newActor(), walk: 0, run: 0, strike: -1, rate: 3, left: false, swing: 0, swungAt: -9, spin: 0, turn: 0, x: 0, y: 0, shots: 0 };
+      this.hero = { ...newActor(), walk: 0, cycle: attackCycle(), spin: 0, turn: 0, x: 0, y: 0 };
       this._buildHeroRig();
       this.active = true;
       this._loadSculptures();
@@ -238,7 +242,7 @@ export const Engine3D = {
 
   /** Hero first, then scenery and monsters while the player is in the hideout. */
   async _loadSculptures() {
-    await loadSculpture(state?.classId || 'marauder');
+    await loadSculpture(heroModel(state));
     await Promise.all(propNames.map(loadSculpture));
     this.propsReady = true;
     if (runtime.mode === 'map') this.rebuildLevel();
@@ -498,39 +502,37 @@ export const Engine3D = {
     const p = runtime.player, hero = this.hero, fx = this.fx;
     this.heroRig.root.position.set(p.x, runtime.mode === 'hideout' ? stationStep(runtime.props, p.x, p.y) : 0, p.y);
     const heroScale3D = (1 + (p.eternityBuffs?.reign || 0) * 0.05) * (stC.shrineMassiveScale || 1);
-    const moved = Math.hypot(p.x-hero.x, p.y-hero.y);
+    const dx = p.x-hero.x, dz = p.y-hero.y, moved = Math.hypot(dx, dz);
     hero.x = p.x; hero.y = p.y;
     const jumped = moved > 120;
     if (jumped && runtime.mode === 'map') for (let i = fx.count(16); i > 0; i--) fx.emit(Spark, p.x, 20, p.y, Math.random()*300-150, Math.random()*160, Math.random()*300-150, 1.3, .5, [.4,.75,1], 1, -200, 2);
     hero.run += ((moved > .02 && !jumped ? 1 : 0) - hero.run) * Math.min(1, dt*12);
-    hero.walk += jumped ? 0 : Math.min(.12, moved*.0132);
+    // Walking away from the aim plays the steps backwards.
+    const ahead = dx*Math.cos(p.aimAng || 0) + dz*Math.sin(p.aimAng || 0);
+    hero.walk += jumped ? 0 : Math.min(.12, moved*.0132) * (ahead < -.3*moved ? -1 : 1);
     const spinning = p.cycloneT > 0;
     hero.spin += ((spinning ? 1 : 0) - hero.spin) * Math.min(1, dt*11);
     if (hero.spin < .02) hero.spin = 0;
-    hero.turn += dt*17*hero.spin;
-    if (p.swingT > hero.swing && !spinning) {
-      // Match the draw or swing to the real attack rate, however fast it gets.
-      hero.rate = Math.min(9, Math.max(2.6, 1 / Math.max(.05, t-hero.swungAt)));
-      hero.swungAt = t;
-      hero.strike = hero.rate > 4 ? .24 : .1;
-      hero.left = !hero.left;
+    const { cycle } = hero;
+    cycle.advance(dt);
+    // A whirlwind turns faster with attack speed.
+    hero.turn += dt*hero.spin*17*Math.min(1.7, Math.max(.75, .5/(cycle.action?.duration || .5)));
+    if (cycle.landed && !spinning) {
       fx.fade(graphics.attacks);
-      if (meleeClasses.has(state.classId) && runtime.projectiles.length <= hero.shots) fx.slash(p.x, 26, p.y, p.aimAng || 0, 62*heroScale3D, state.classId === 'shadow' ? '#b98cff' : state.classId === 'templar' ? '#ffd87a' : '#ff9a5c', hero.left ? 1 : -1);
+      if (cycle.action.melee) fx.slash(p.x, 26, p.y, p.aimAng || 0, 62*heroScale3D, slashColors[state.ascendancyId] || slashColors[state.classId] || '#ff9a5c', cycle.second ? 1 : -1);
       fx.fade();
     }
-    hero.shots = runtime.projectiles.length;
-    hero.swing = p.swingT;
-    if (hero.strike >= 0) { hero.strike += dt*hero.rate; if (hero.strike > 1) hero.strike = -1; }
-    const f = this.actors.family(state.classId);
+    const name = heroModel(state);
+    let f = this.actors.family(name);
+    if (!f) { loadSculpture(name); f = this.actors.family(state.classId); }
     if (f) {
-      const { row } = this.actors, base = hero.run > .5 ? row(f, 'run', hero.walk) : row(f, 'idle', t*.4);
-      hero.rowA = base;
-      if (hero.spin) { hero.rowB = row(f, 'spin', t*2); hero.blend = hero.spin; }
-      else if (hero.strike >= 0) { hero.rowB = row(f, hero.left ? 'strike2' : 'strike', hero.strike, false); hero.blend = Math.min(1, hero.strike*7, (1-hero.strike)*5); }
-      else { hero.rowA = row(f, 'idle', t*.4); hero.rowB = row(f, 'run', hero.walk); hero.blend = hero.run; }
+      const { row } = this.actors;
+      hero.idle = row(f, 'idle', t*.4); hero.step = row(f, 'run', hero.walk);
+      if (hero.spin) { hero.action = row(f, 'spin', t*2); hero.blend = hero.spin; }
+      else { hero.action = row(f, cycle.clip, cycle.phase, false); hero.blend = cycle.weight; }
       hero.aura = 1.1; hero.tint = [.55, .75, 1, 0];
       this.actors.draw(f, hero, p.x, 0, p.y, Math.PI/2 - (p.aimAng || 0) + hero.turn*Math.min(1,hero.spin*1.2), heroScale3D*1.06, pixelScale*52);
-    } else loadSculpture(state.classId || 'marauder');
+    }
     fx.fade(graphics.attacks);
     if (hero.spin > .05) fx.cyclone(p.x, p.y, 58*heroScale3D, hero.turn, '#8fb4ff', dt);
     fx.fade();

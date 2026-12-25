@@ -1,3 +1,4 @@
+import { attackCycle } from './attackCycle';
 import { destinyFloor } from './destinyFloor';
 import { drawArcana } from './arcana';
 import { hiddenTarot } from '../engine/leagues/arcana';
@@ -289,7 +290,8 @@ function drawMist() {
   ctx.restore();
 }
 
-let lastHeroWalk = 0, lastSwing = 0, leftSwing = true;
+let lastHeroWalk = 0, lastHeroT = 0;
+const swings = attackCycle();
 
 function strokeBoundary() {
   ctx.save();
@@ -1468,7 +1470,7 @@ export function render() {
     const bob = look.floating ? Math.sin(t*5.5+phase)*2-3 : Math.sin(t*4+phase)*.6;
     const attacking = (e.aiState==='attack' && e.atkCd<.18) || e.aiState==='lunge_dash';
     const moving = e.aiState==='chase' || e.aiState==='strafe' || look.floating;
-    const frame = e.inStasis ? 0 : attacking ? 3 : moving ? 1+(Math.floor(t*7+phase)%2) : 0;
+    const frame = e.inStasis ? 0 : attacking ? (e.aiState==='lunge_dash' ? 4+(Math.floor(t*11+phase)%2) : 3) : moving ? 1+(Math.floor(t*7+phase)%2) : 0;
     const sprite = e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : SpriteBank.enemySprite(look,frame);
     const drawSize = e.isLegionHoard ? 64 : 76 * monsterScale(e) * (1 + .3*(e.rogueExile?.giantStage || 0));
     const shrineScaleMob = e.shrineBuffId === 'shrine_massive' ? 1.2 : 1.0;
@@ -1567,11 +1569,11 @@ export function render() {
   const direction = (Math.round((Math.PI/2 - p.aimAng)/(Math.PI/4))+8)%8;
   const step = lastHeroWalk===p.walkT ? 0 : Math.sin(p.walkT);
   lastHeroWalk = p.walkT;
-  if (p.swingT > lastSwing) leftSwing = !leftSwing;
-  lastSwing = p.swingT;
-  const hand = dualWields(state.classId) && leftSwing ? 3 : 0;
-  const frame = p.swingT > 0 ? hand + (p.swingT > .14 ? 4 : p.swingT > .08 ? 3 : 5)
-    : Math.abs(step)<.4 ? 0 : step>0 ? 1 : 2;
+  swings.advance(Math.max(0, Math.min(.1, t - lastHeroT)));
+  lastHeroT = t;
+  const hand = dualWields(state.classId) && swings.second ? 3 : 0;
+  const foot = Math.abs(step)<.4 ? 0 : step>0 ? 1 : 2;
+  const frame = swings.weight > .3 ? hand + 9*foot + (swings.phase < .42 ? 4 : swings.phase < .72 ? 3 : 5) : foot;
   const heroSp = SpriteBank.getHero(state.classId,direction,frame);
 
   ctx.save(); ctx.translate(p.x, p.y);

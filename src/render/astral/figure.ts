@@ -2,7 +2,7 @@
 import { fieldGLSL, noiseGLSL, shared } from './shared';
 
 const skinGLSL = `
-uniform highp sampler2D uBones; attribute vec4 aJoint,aWeight; attribute vec4 iAnim;
+uniform highp sampler2D uBones; attribute vec4 aJoint,aWeight; attribute float aUpper; attribute vec4 iAnim; attribute vec2 iStep;
 mat4 boneAt(float joint,float row){int x=int(joint+.5)*3,y=int(row+.5);
  vec4 a=texelFetch(uBones,ivec2(x,y),0),b=texelFetch(uBones,ivec2(x+1,y),0),c=texelFetch(uBones,ivec2(x+2,y),0);
  return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
@@ -13,7 +13,23 @@ mat4 poseAt(float row){
   return boneAt(aJoint.x,row)*aWeight.x+boneAt(aJoint.y,row)*aWeight.y+boneAt(aJoint.z,row)*aWeight.z+boneAt(aJoint.w,row)*aWeight.w;
  #endif
 }
-mat4 posed(){mat4 m=poseAt(iAnim.z>.99?iAnim.y:iAnim.x);if(iAnim.z>=.01&&iAnim.z<=.99)m=m*(1.-iAnim.z)+poseAt(iAnim.y)*iAnim.z;return m;}
+// Idle and run mix by speed. An action takes the whole body at rest, and only the upper body on the move.
+mat4 posed(){
+ float run=iStep.y,act=iAnim.z;
+ mat4 m=poseAt(run>.99?iStep.x:iAnim.x);
+ if(run>=.01&&run<=.99)m=m*(1.-run)+poseAt(iStep.x)*run;
+ if(act<.01)return m;
+ mat4 a=poseAt(iAnim.y);
+ if(run<.01)return m*(1.-act)+a*act;
+ float legs=act*(1.-run);
+ mat4 low=m*(1.-legs)+a*legs;
+ if(aUpper<.01)return low;
+ // Carry the action's torso on the hips that are actually walking.
+ mat4 hip=boneAt(0.,iAnim.y),seat=(boneAt(0.,iAnim.x)*(1.-run)+boneAt(0.,iStep.x)*run)*run+hip*(1.-run);
+ mat3 turn=transpose(mat3(hip));
+ mat4 back=mat4(turn);back[3]=vec4(-(turn*hip[3].xyz),1.);
+ return low*(1.-aUpper)+(m*(1.-act)+seat*back*a*act)*aUpper;
+}
 `;
 
 export function figureMaterial(options: { bones?: any; far?: boolean; crisp?: boolean } = {}) {

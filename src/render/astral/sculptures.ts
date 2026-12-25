@@ -6,6 +6,8 @@ export interface Sculpture3D { name: string; bones: Bone[]; lods: any[]; height:
 const ready = new Map<string, Sculpture3D>();
 const pending = new Map<string, Promise<Sculpture3D | null>>();
 export const heroNames = ['marauder', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
+/** The model of a character: its ascendancy once chosen, otherwise its class. */
+export const heroModel = (save?: { classId?: string; ascendancyId?: string }) => save?.ascendancyId ? 'asc_' + save.ascendancyId : save?.classId || 'marauder';
 export const mobNames = ['husk', 'marksman', 'ravager', 'ghoul', 'brute', 'golem', 'behemoth', 'colossus', 'cultist',
   'weaver', 'soulweaver', 'harbinger', 'archon', 'champion', 'dreadlord', 'imperator', 'spitter', 'brood',
   'wanderer', 'lanternkeeper', 'twinserpent', 'brokenking', 'stardevourer', 'atlaskeeper'];

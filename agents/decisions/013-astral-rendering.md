@@ -30,3 +30,11 @@
   the Tailwind runtime rescan the page.
 - Target: over 160 FPS on average, without stutters, on a fully modded T16 map at full
   zoom-out. Measure a dense fight before and after renderer changes.
+- A chosen ascendancy uses its own model, `asc_<id>`, loaded on demand. The class model stands in
+  until it arrives, and always in the Canvas fallback. Shared armor and gear shapes are in `scripts/sculpt/gear.mjs`.
+- An actor mixes three poses: idle, run and one action. On the move the action only takes the bones
+  above the hips, so the legs keep walking. Name leg bones so that `lowerBody` in `actors.ts` finds them.
+- `castSkill` writes `player.action` with the real time between two uses, and `attackCycle.ts` stretches
+  one swing over it. Hits land when a skill is used, so clips are raised at .36 and land at .55.
+- Heroes have separate attack, spell and slam clips per fighting style in `poses.ts`. A new hero
+  model needs a style there.

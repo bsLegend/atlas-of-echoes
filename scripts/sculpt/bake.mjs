@@ -4,7 +4,8 @@
 import {Worker,isMainThread,workerData} from 'node:worker_threads';
 import fs from 'node:fs';import os from 'node:os';import {gzipSync} from 'node:zlib';import {fileURLToPath} from 'node:url';
 import {bake} from './sdf.mjs';import {simplify} from './simplify.mjs';
-import * as heroes from './heroes.mjs';import * as figures from './mobs.mjs';import * as gatekeepers from './gatekeepers.mjs';import {kit as scenery} from './props.mjs';import {stations} from './stations.mjs';import {surroundings} from './surroundings.mjs';import {realms} from './realms.mjs';import {campaign} from './campaign.mjs';
+import * as classes from './heroes.mjs';import {ascendancies} from './ascendancies/index.mjs';import * as figures from './mobs.mjs';import * as gatekeepers from './gatekeepers.mjs';import {kit as scenery} from './props.mjs';import {stations} from './stations.mjs';import {surroundings} from './surroundings.mjs';import {realms} from './realms.mjs';import {campaign} from './campaign.mjs';
+const heroes={...classes,...ascendancies};
 const helpers=['lit','gem','crystal','wing','robed','warlord','crawler'],mobs=Object.fromEntries(Object.entries({...figures,...gatekeepers}).filter(([n])=>!helpers.includes(n)));
 const kit={...scenery,...stations,...surroundings,...realms,...campaign};
 const dir=fileURLToPath(new URL('../../public/assets/models/',import.meta.url));

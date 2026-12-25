@@ -294,6 +294,7 @@ export function update(dt) {
           fromShrineEcho: !!ec.fromShrineEcho,
           keepSupps: !!ec.keepSupps,
           isRepeat: !!ec.keepSupps,
+          fromQueue: true,
           isRuthless: !!ec.isRuthless,
           autoTargetMelee: !!ec.autoTargetMelee,
           ...(ec.cascadeOrigin ? { cascadeOrigin: ec.cascadeOrigin } : {})
@@ -508,12 +509,14 @@ export function update(dt) {
     }
   }
 
+  p.actionHeld = false;
   if (!helpless) {
     const heldSkills = state.hotbar.filter((id, i) => {
       const code = state.skillKeys[i];
       return id && (code === 'RMB' ? runtime.mouse.right : runtime.keys[code]);
     });
     if (!heldSkills.includes(runtime.manaWaiting)) runtime.manaWaiting = null;
+    p.actionHeld = heldSkills.includes(p.action?.skillId);
     for (const id of heldSkills) castSkill(id, runtime.mouse.wx, runtime.mouse.wy, false, null, 1, { held:true });
   }
 

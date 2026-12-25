@@ -1,8 +1,8 @@
-import { circle, cursorColors, cursorLimits, cursorPresets, cursorShapes, cursorToggles,
+import { circle, cursorColors, cursorLimits, cursorPresets, cursorShapes, cursorToggles, defaultCursor,
   type CursorNumber, type CursorPreset, type CursorSettings } from '../data/cursors';
 
 /** The current cursor. Saved as `cursor` in the browser preferences. */
-export const cursor: CursorSettings = { ...cursorPresets.astrolabe };
+export const cursor: CursorSettings = { ...cursorPresets[defaultCursor] };
 
 function valid(key: string, value: unknown) {
   if (key in cursorLimits) return typeof value === 'number' && Number.isFinite(value);
@@ -32,10 +32,10 @@ export const storedCursor = () => ({ ...cursor });
 
 /** Turns stored data into safe settings. Anything damaged or missing falls back to the default. */
 function readCursor(saved: any): CursorSettings {
-  const look = { ...cursor, ...cursorPresets.astrolabe };
+  const look = { ...cursor, ...cursorPresets[defaultCursor] };
   if (!saved || typeof saved !== 'object') return look;
-  for (const key of Object.keys(cursorPresets.astrolabe) as (keyof CursorSettings)[]) setCursor(key, saved[key], look);
-  look.mode = saved.mode === 'classic' || saved.mode === 'custom' || Object.hasOwn(cursorPresets, saved.mode) ? saved.mode : 'astrolabe';
+  for (const key of Object.keys(cursorPresets[defaultCursor]) as (keyof CursorSettings)[]) setCursor(key, saved[key], look);
+  look.mode = saved.mode === 'classic' || saved.mode === 'custom' || Object.hasOwn(cursorPresets, saved.mode) ? saved.mode : defaultCursor;
   return look;
 }
 

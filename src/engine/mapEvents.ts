@@ -502,7 +502,7 @@ export function updateStrongboxesAndShrines(dt: number) {
                 vx: Math.cos(a) * 290, vy: Math.sin(a) * 290,
                 r: 7, life: 2.2, maxLife: 2.2,
                 dmg: ev.dmg || 95, dmgType: 'chaos', color: '#c084fc',
-                source: 'Strongbox Chaos Barrage', poison: true
+                spell: true, source: 'Strongbox Chaos Barrage', poison: true
               });
             }
             spawnFloater(box.x, box.y - 52, 'CHAOS BARRAGE!', '#c084fc', false);

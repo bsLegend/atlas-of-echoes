@@ -171,7 +171,7 @@ test('Aegis Aurora, The Surrender and Saffell\'s Frame react to hits and blocks'
   const gear = {belt:rare('belt',{armor:2000,es:4000})};
   let [a,b] = pair('aegis',()=>{ roll=.999; const st = getPlayerStats(); Object.assign(r.player,{hp:1000,maxHp:1000,es:0,maxEs:st.maxEs}); damagePlayer(10); return [r.player.es,Math.min(st.armor*.02,st.maxEs*.1)]; },{extra:gear});
   assert.equal(a[0],0); near(b[0],b[1],'aegis');
-  const block = {belt:rare('belt',{block:60})};
+  const block = {belt:rare('belt',{block:60,spellBlock:60})};
   [a,b] = pair('surrender',()=>{ r.player.hp = 100; roll=.3; damagePlayer(50); return r.player.hp; },{extra:block}); assert.deepEqual([a,b],[100,350]);
   const hit = spell => ()=>{ r.player.hp = 400; roll=.3; damagePlayer(50,false,{spell}); return r.player.hp===400; };
   assert.deepEqual(pair('saffell_frame',hit(false),{extra:block}),[true,false]);

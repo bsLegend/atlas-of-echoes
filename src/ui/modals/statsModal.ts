@@ -358,7 +358,9 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
 
   const combPdrRef = Math.min(st.maxPhysDr, armorPdr + st.physDr + st.jadeDr);
   const lucky = st.uniques.has('svallin');
-  const blockChance = lucky ? 100 * (1 - (1 - st.blockChance/100)**2) : st.blockChance;
+  const luckyBlock = (chance:number) => lucky ? 100 * (1 - (1 - chance/100)**2) : chance;
+  const blockChance = luckyBlock(st.blockChance), spellBlockChance = luckyBlock(st.spellBlockChance);
+  const blockNote = (chance:number) => lucky ? 'Lucky, rolled twice at '+chance+'% (65% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage';
   const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100 * (st.asc.turtleCharm ? 0.85 : 1))) * 100;
 
   const momActive = st.manaShare > 0;
@@ -417,8 +419,9 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
         ${statRow('Dodge Chance', `${effDodge}%`, rawDodge > maxDodge ? `Raw ${rawDodge}% (Hard Cap ${maxDodge}% vs hits)` : `Avoids incoming hits completely (not DoT • Hard Cap ${maxDodge}%)`, 'text-sky-300')}
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
-        ${statRow('Attack / Hit Block Chance', blockChance.toFixed(2)+'%', lucky ? 'Lucky, rolled twice at '+st.blockChance+'% (65% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
-        ${statRow('Combined Hit Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for any non-DoT hit to deal 0 damage', 'text-cyan-300')}
+        ${statRow('Attack Block Chance', blockChance.toFixed(2)+'%', blockNote(st.blockChance), blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Spell Block Chance', spellBlockChance.toFixed(2)+'%', blockNote(st.spellBlockChance), spellBlockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Combined Attack Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for an attack to deal 0 damage', 'text-cyan-300')}
       `, `${effDodge}% Dodge`)}
 
       ${statCard('Pools & Effective Hit Pool (EHP)', '\uE133', 'text-rose-300', `

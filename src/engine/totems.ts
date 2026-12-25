@@ -77,12 +77,13 @@ export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
   audio.playTotem();
 }
 
-export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isEnemy?:boolean;chill?:number;freeze?:boolean}={}) {
+export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isEnemy?:boolean;spell?:boolean;chill?:number;freeze?:boolean}={}) {
   if (t.hp<=0) return;
   const st=getPlayerStats(),a=defenses(t,st);
   const c=targetMemory(t);
   if(st.tree.has(23540)&&c.endUntil>simulation.time) raw*=1-.04*c.end;
-  if(opts.isEnemy!==false&&st.transferred.block&&Math.random()*100<st.transferred.block) return;
+  const block=opts.spell ? st.transferred.spellBlock : st.transferred.block;
+  if(opts.isEnemy!==false&&block&&Math.random()*100<block) return;
   const enemy = opts.isEnemy!==false;
   const type = opts.dmgType || 'phys';
   if (enemy && type==='chaos') raw *= ENEMY_CHAOS_HIT_MULT;

@@ -806,7 +806,7 @@ export function update(dt) {
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
         for (let k=0; k<5; k++) {
           const a = (k / 5) * Math.PI * 2;
-          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*outgoing*1.1, life:1.4, color:'#ea580c', r:6, dmgType:'fire', attacker:e, source:`${e.name} (Magma Barrier)` });
+          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*outgoing*1.1, life:1.4, color:'#ea580c', r:6, dmgType:'fire', spell:true, attacker:e, source:`${e.name} (Magma Barrier)` });
         }
       }
       if (modIds.has('bombardier')) {
@@ -884,7 +884,7 @@ export function update(dt) {
           const vId = ++runtime._volleySeq;
           for (let k = 0; k < 5; k++) {
             const a = baseA + (k - 2) * 0.28;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*outgoing*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId, dmgType:'chaos', attacker:e, source:`${e.name} (Stygian Barrage)` });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*outgoing*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId, dmgType:'chaos', spell:true, attacker:e, source:`${e.name} (Stygian Barrage)` });
           }
         }
       }
@@ -1030,7 +1030,7 @@ export function update(dt) {
       e.specialCd -= actionDt;
       if (canAttack && e.specialCd <= 0) {
         e.specialCd = 3.8;
-        runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*outgoing*1.75, color:'#b91c1c', dmgType:inferEnemyDmgType(e, 'slam'), attacker:e, source:`${e.name} (Boss Slam)` });
+        runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*outgoing*1.75, color:'#b91c1c', dmgType:inferEnemyDmgType(e, 'slam'), spell:false, attacker:e, source:`${e.name} (Boss Slam)` });
       }
     }
   }
@@ -1054,7 +1054,7 @@ export function update(dt) {
     if (ep.life <= 0 || !isWalkable(ep.x, ep.y)) { runtime.enemyProjs.splice(i, 1); continue; }
     const totem = runtime.totems.find(t=>Math.hypot(t.x-ep.x,t.y-ep.y)<t.r+ep.r);
     if (totem) {
-      damageTotem(totem,ep.dmg,{dmgType:ep.dmgType});
+      damageTotem(totem,ep.dmg,{dmgType:ep.dmgType,spell:!!ep.spell});
       runtime.enemyProjs.splice(i,1);
       continue;
     }
@@ -1067,7 +1067,7 @@ export function update(dt) {
         if (p.hitVolleys.size > 48) p.hitVolleys.clear();
         p.hitVolleys.add(ep.volleyId);
       }
-      damagePlayer(ep.dmg, false, { projectile:true, dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile' });
+      damagePlayer(ep.dmg, false, { projectile:true, spell:!!ep.spell, dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile' });
       if (ep.poison) { p.exilePoison = 3; p.poisonScale = ep.poisonScale ?? 1; }
       if (ep.hinder && !avoidsSlow(st)) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
@@ -1487,14 +1487,14 @@ export function update(dt) {
       if (ef.type==='burstingToad') curseBlast('bursting_toad',ef,ef.level,ef.links);
       if (ef.type === 'telegraph') {
         for (const t of [...runtime.totems]) if (Math.hypot(t.x-ef.x,t.y-ef.y)<=ef.r)
-          damageTotem(t,ef.dmg,{dmgType:ef.dmgType,chill:ef.chillPlayer ? 0.3 : 0});
+          damageTotem(t,ef.dmg,{dmgType:ef.dmgType,spell:ef.spell !== false,chill:ef.chillPlayer ? 0.3 : 0});
         if (ef.dashEnemy && !ef.dashEnemy.dead && fits(ef.x,ef.y,ef.dashEnemy.r)) {
           ef.dashEnemy.x=ef.x; ef.dashEnemy.y=ef.y;
         }
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
-          damagePlayer(ef.dmg, false, { spell:true, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam' });
+          damagePlayer(ef.dmg, false, { spell:ef.spell !== false, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam' });
           if (runtime.mode!=='map') break;
           if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '\uE107 SCORCHED!', '#fb923c', false);

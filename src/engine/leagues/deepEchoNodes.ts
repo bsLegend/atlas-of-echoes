@@ -264,7 +264,7 @@ function tickSpiral(boss: Enemy, dt: number) {
   s.cd = .11;
   s.angle += s.turn;
   for (let i = 0; i < 5; i++) fireEnemyProjectile(boss.x, boss.y, s.angle + i / 5 * 2 * PI, 300, boss.dmg * .8,
-    { life: 4, color: '#e9e4ff', r: 9, dmgType: 'cold', attacker: boss, source: 'Spiral of Whispers' });
+    { life: 4, color: '#e9e4ff', r: 9, dmgType: 'cold', spell: true, attacker: boss, source: 'Spiral of Whispers' });
   if (!--s.left) data.spiral = null;
 }
 

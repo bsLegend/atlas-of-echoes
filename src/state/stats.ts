@@ -810,7 +810,10 @@ export function getPlayerStats(): Record<string, any> {
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   if (uniques.has('eternal_damnation')) elemDr += Math.max(0,chaosRes)*UNIQUE_EFFECTS.eternalChaosResShare;
   const maxBlock = uniques.has('svallin') ? 65 : 75;
-  const blockChance = Math.min(maxBlock,(gear.block || 0)*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
+  // Attack block never stops spells, and spell block never stops attacks.
+  const blockTotal = (chance = 0) => Math.min(maxBlock,chance*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
+  const blockChance = uniques.has('saffell') ? 0 : blockTotal(gear.block);
+  const spellBlockChance = blockTotal(gear.spellBlock);
   const esRechargeDelay = 3 / (1 + Number(keystones.has('wicked_ward')) + (gear.esRecharge || 0)/100);
   const manaShare = (a(922)?.3:0)+(keystones.has('mom') ? 0.5 : 0)+(asc.forceOfWill ? 0.2 : 0);
   const evasionDr = asc.sustainablePractices ? Math.min(40,50*eva/(eva+320+(runtime.monsterLevel || 1)*18)) : 0;
@@ -862,7 +865,7 @@ export function getPlayerStats(): Record<string, any> {
     tree, transferred, ...ailments, elementalCanShock:uniques.has('yoke'),
     physCanShock:uniques.has('starforge'), crimsonDance:keystones.has('crimson_dance'),
     perfectAgony:keystones.has('perfect_agony'), elementalOverload:keystones.has('eo'),
-    asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
+    asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, spellBlockChance, manaShare, evasionDr,
     physicalExplosion:uniques.has('asenaths') ? state.equipped.gloves?.stats?.explodePct || 0 : 0,
     deathWalk:uniques.has('bubonic_trail') ? state.equipped.boots?.stats?.explodePct || 0 : 0,
     ...curses, curseLimit:Math.max(1,1+Math.floor(curses.extraCurses)),

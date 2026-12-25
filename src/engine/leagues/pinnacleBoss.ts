@@ -100,9 +100,9 @@ export function crossesBarrier(from: Point, x: number, y: number) {
   return blocked(from.x - b.arena.x, x - b.arena.x) || blocked(from.y - b.arena.y, y - b.arena.y);
 }
 
-function hurt(mult: number, dmgType: string, source: string) {
+function hurt(mult: number, dmgType: string, source: string, spell = true) {
   const { being } = runtime.deepEcho.data;
-  damagePlayer(being.dmg * mult, false, { dmgType, attacker: being, source });
+  damagePlayer(being.dmg * mult, false, { spell, dmgType, attacker: being, source });
 }
 
 /** The beam gathers on the far side of the player. */
@@ -166,7 +166,7 @@ function tickLasers(dt: number) {
   // Crossing lasers of one volley count once.
   if (!hit || data.laserCd > 0) return;
   data.laserCd = LASER_SECONDS;
-  hurt(1.2, 'phys', 'Slash from Beyond');
+  hurt(1.2, 'phys', 'Slash from Beyond', false);
 }
 
 // ---- Phase 1: the gaze ----

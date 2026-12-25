@@ -1,11 +1,13 @@
 import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
+import { RITUAL_EXCEPTIONAL_SUPPORTS, SUPPORT_GEMS } from '../../data/supports';
 import { identifyBase, uniqueOffhands, weapons } from '../../data/weapons';
 import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_RANGES, UNIQUE_IMPLICITS, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { attachUniqueArmorBase, normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { gearBases } from '../gearBases';
+import { gemArt } from '../gemArt';
 import { showTooltip } from '../tooltip';
 
 const catalog = [...UNIQUES,...jewelEntries];
@@ -32,7 +34,7 @@ const SLOT_FILTERS = [
   { id: 'jewel', label: 'Jewel' }
 ];
 
-const CODEX_TABS = { unique:'Unique', gear:'Gear' };
+const CODEX_TABS = { unique:'Unique', gear:'Gear', gems:'Gems' };
 
 let codexTab: keyof typeof CODEX_TABS = 'unique';
 let codexFamilyFilter = 'all';
@@ -143,7 +145,7 @@ export function setCodexSlotFilter(slot: string): void {
 }
 
 export function setCodexTab(tab: string): void {
-  codexTab = tab === 'gear' ? 'gear' : 'unique';
+  codexTab = Object.hasOwn(CODEX_TABS, tab) ? tab as keyof typeof CODEX_TABS : 'unique';
   renderCodexModal();
   document.getElementById('codexGrid').scrollTop = 0;
   document.querySelector<HTMLElement>('#codexTabs [aria-pressed=true]')?.focus({ preventScroll:true });
@@ -192,6 +194,27 @@ function renderGearTab(gridEl: HTMLElement, filterEl: HTMLElement | null): void 
     </div>`).join('') || '<div class="col-span-full text-xs text-slate-500 italic py-8 text-center">No item bases match the current filters.</div>';
 }
 
+function renderGemsTab(gridEl: HTMLElement): void {
+  const totalWeight = RITUAL_EXCEPTIONAL_SUPPORTS.reduce((sum, g) => sum + g.weight, 0);
+  const filtered = RITUAL_EXCEPTIONAL_SUPPORTS
+    .map(entry => ({ ...entry, gem: SUPPORT_GEMS[entry.id] }))
+    .filter(({ gem }) => [gem.name, gem.short, gem.desc, ...gem.tags].join(' ').toLowerCase().includes(codexSearch))
+    .sort((a, b) => a.gem.name.localeCompare(b.gem.name));
+  showCount(filtered.length, RITUAL_EXCEPTIONAL_SUPPORTS.length, 'Ritual gems', 'Offered as Ritual favors for Tribute or dropped by Ritual bosses.');
+  gridEl.innerHTML = filtered.map(({ id, weight, baseTribute, gem }) => `<div data-tip="support" data-gid="${id}" class="gem-card rounded-lg p-2.5 flex items-start gap-2.5">
+      ${gemArt(id, gem.color, 'support', 44)}
+      <div class="min-w-0 flex-1 text-[10.5px] text-slate-300">
+        <div class="text-[9px] uppercase tracking-wider text-violet-200">${gem.tags.includes('Awakened') ? 'Awakened' : 'Exceptional'} Support</div>
+        <div class="font-arpg font-bold text-xs" style="color:${gem.color}">${gem.name}</div>
+        <div>${gem.desc}</div>
+        <div class="mt-1 pt-1 border-t border-slate-800 flex justify-between gap-2">
+          <span class="text-rose-200">Base cost: ${baseTribute} Tribute</span>
+          <span class="text-slate-400">${(weight / totalWeight * 100).toFixed(1)}% of gem rolls</span>
+        </div>
+      </div>
+    </div>`).join('') || '<div class="col-span-full text-xs text-slate-500 italic py-8 text-center">No gems match the current search.</div>';
+}
+
 export function initCodexInput(): void {
   document.getElementById('codexSearch')?.addEventListener('input', e => {
     codexSearch = ((e.target as HTMLInputElement).value || '').trim().toLowerCase();
@@ -210,6 +233,12 @@ export function renderCodexModal(): void {
     tabsEl.innerHTML = Object.entries(CODEX_TABS).map(([id,label]) =>
       `<button data-action="set-codex-tab" data-arg="${id}" aria-pressed="${codexTab === id}" class="tl-tab ${codexTab === id ? 'tl-tab-active' : ''} rounded px-4 py-1.5 text-xs font-bold">${label}</button>`
     ).join('');
+  }
+
+  if (codexTab === 'gems') {
+    if (tierEl) tierEl.innerHTML = '';
+    if (slotEl) slotEl.innerHTML = '';
+    return renderGemsTab(gridEl);
   }
 
   if (tierEl && codexTab === 'unique') {

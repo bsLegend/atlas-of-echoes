@@ -431,3 +431,8 @@ test('removed Trial of the Faith and skipped wheel minors refund once',()=>{
   assert.equal(result.unspentPts,1);
   assert.ok(!result.allocatedNodes.includes(20832));
 });
+
+test('Deadeye volley route grants projectile damage',()=>{
+  const list=data.asc.find(a=>a.name==='Deadeye').list;
+  for(const id of [62136,1729]) assert.deepEqual(list.find(n=>n.id===id).stats,{'Projectile damage':18});
+});

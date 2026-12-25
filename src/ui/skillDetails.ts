@@ -64,7 +64,7 @@ function impactStats(m:Metrics) {
   const {sk,projectiles:p}=m;
   if (!sk.proj || m.lob || sk.type==='winter_orb') return null;
   const all = ['ball_lightning','freezing_pulse','frostbolt','soulrend','frost_orb','scourge_arrow'].includes(sk.id);
-  const innate = sk.id==='lightning_strike' && p.supportChains ? 0 : sk.pierces || 0;
+  const innate = sk.id==='lightning_strike' && p.replacesPierce ? 0 : sk.pierces || 0;
   return {pierce:all ? 'All' : innate+p.extraPierce, chains:all ? 0 : p.extraChains, fork:!all && p.fork};
 }
 

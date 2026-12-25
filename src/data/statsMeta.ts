@@ -136,7 +136,8 @@ const gearLabels = {
   extraElemental:'%Damage as Extra Elemental Damage', extraChaos:'%Damage as Extra Chaos Damage',
   flaskRecovery:'%Life and Mana Flask Recovery', flaskDuration:'%Flask Effect Duration',
   flaskSaving:'%Chance to Save a Flask Charge', flaskGain:'%Increased Flask Charges Gained',
-  stunChance:'%Chance to Stun', poisonChance:'%Chance to Poison', bleedChance:'%Chance to Bleed', pierce:'Pierce'
+  stunChance:'%Chance to Stun', scorchChance:'%Chance to Scorch', brittleChance:'%Chance to inflict Brittle', sapChance:'%Chance to Sap',
+  poisonChance:'%Chance to Poison', bleedChance:'%Chance to Bleed', pierce:'Pierce'
 };
 for (const k of ['spell','projectile','melee','minion','elemental','chaos'])
   gearLabels[k+'Level'] = 'Level of all '+k[0].toUpperCase()+k.slice(1)+' Skills';

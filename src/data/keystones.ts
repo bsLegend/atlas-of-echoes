@@ -51,3 +51,13 @@ export const keystones = {
 };
 
 export const KEYSTONE_IDS = Object.keys(keystones).map(Number);
+
+const names:Record<string,string> = {
+  melee_rt:'Resolute Technique', zealots_oath:"Zealot's Oath", avatar_fire:'Avatar of Fire', call_to_arms:'Call to Arms',
+  arsenal_of_vengeance:'Arsenal of Vengeance', eo:'Elemental Overload', mom:'Mind Over Matter', no_evade:'Unwavering Stance',
+  strength_spells:'Iron Will', ci:'Chaos Inoculation'
+};
+export function keystoneName(id:number) {
+  const key = keystones[id];
+  return key && (names[key] ?? key.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' '));
+}

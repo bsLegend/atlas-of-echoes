@@ -1,5 +1,6 @@
 import { skillAtLevel } from './skillLevels';
 import { CURSE_SKILLS } from './curses';
+import { UNIQUE_EFFECTS } from './uniqueEffects';
 import type { SkillDef } from '../types';
 
 export { DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, validSkillKeys } from './controls';
@@ -157,7 +158,7 @@ const definitions = {
     desc:"Wide forward arc strike. Each hit grants 1 Reave Stage (max 4, +50% more AoE per stage, resets after 3s without hitting)." },
   lightning_strike: { id:'lightning_strike', name:'Lightning Strike', icon:'\uE102', cls:'shadow', kind:'attack', type:'proj', elem:'light', range:580, color:'#60a5fa',
     tags:['Attack','Melee','Strike','Projectile','Lightning'], cd:1, attackSpeedMult:100, proj:3, projSpeedMps:22, speed:1100, ailmentStats:{shockChance:25}, pierces:99,
-    desc:"Strikes with your weapon and fires a lightning fan (25% Shock chance). Melee and projectiles can both hit. Each extra strike fires its own fan. Projectile speed scales range. Chain supports replace innate pierce." },
+    desc:"Strikes with your weapon and fires a lightning fan (25% Shock chance). Melee and projectiles can both hit. Each extra strike fires its own fan. Projectile speed scales range. Chain and Fork supports replace innate pierce." },
   molten_strike: { id:'molten_strike', name:'Molten Strike', icon:'\uE107', cls:'berserker', kind:'attack', type:'slam', elem:'fire', range:105, color:'#fb923c',
     tags:['Attack','Melee','Strike','Projectile','AoE','Fire'], cd:1, attackSpeedMult:100, proj:4, projSpeedMps:16, speed:800, ailmentStats:{igniteChance:25},
     desc:"Heavy melee strike that ejects 4 bouncing magma balls landing around the target and exploding in small Fire AoEs (25% Ignite chance)." },
@@ -254,7 +255,7 @@ const definitions = {
   brand_recall: { id:'brand_recall', name:'Brand Recall', icon:'◎', cls:'duelist', kind:'spell', isSpell:true, type:'brand_recall', elem:'light', tags:['Spell','Brand'], cd:4, range:180, color:'#fde047', desc:'Instantly recall brands and spend 20% of each cost to activate them.' },
   cleave:          { id:'cleave',          name:'Cleave',          icon:'\uE101', cls:'berserker',    kind:'attack', type:'slam',  elem:'phys',    cd:1.25, range:100, color:'#e2e8f0', tags:['Attack','Melee','AoE'], desc:'Sweeps both weapons in a wide arc and gains Rage on hit.' },
   ground_slam:     { id:'ground_slam',     name:'Ground Slam',     icon:'\uE10F', cls:'berserker',    kind:'attack', type:'slam',  elem:'phys',   cd:1/.9, range:185, color:'#f97316', tags:['Attack','Melee','Slam','AoE'], desc:'Earth-shattering slam. Shatters Frozen.' },
-  whirlwind:       { id:'whirlwind',       name:'Cyclone',         icon:'\uE10E', cls:'berserker',    kind:'attack', type:'aoe',   elem:'phys',    cd:0, range:80, color:'#ef4444', tags:['Attack','Melee','AoE','Channelling','Movement'], desc:'Rapid spinning blades. Top CoC trigger!' },
+  whirlwind:       { id:'whirlwind',       name:'Cyclone',         icon:'\uE10E', cls:'berserker',    kind:'attack', type:'aoe',   elem:'phys',    cd:0, range:80, color:'#ef4444', tags:['Attack','Melee','AoE','Channelling','Movement'], desc:'Rapid spinning blades. Take 10% less damage from hits while channelling. Top CoC trigger!' },
   sunder:          { id:'sunder',          name:'Sunder',          icon:'\uE12F', cls:'berserker',    kind:'attack', type:'wave',  elem:'phys',   aoeRadius:60, cd:1/.75, range:460, color:'#fb923c', tags:['Attack','Melee','Slam','AoE'], desc:'A sequence of ground impacts travels forward.' },
   split_arrow:     { id:'split_arrow',     name:'Split Arrow',     icon:'\uE116', cls:'ranger',       kind:'attack', type:'proj',  elem:'phys',    cd:1/1.1, range:560, proj:5, speed:1630, color:'#e2e8f0', tags:['Attack','Bow','Projectile'], desc:'Fires a fan of 5–9 arrows.' },
   lightning_arrow: { id:'lightning_arrow', name:'Lightning Arrow', icon:'\uE102', cls:'ranger',       kind:'attack', type:'proj',  elem:'light',  cd:1, range:580, proj:1, speed:1630, color:'#facc15', tags:['Attack','Bow','AoE','Projectile','Chaining'], desc:'Shocks & arcs lightning on hit.' },
@@ -273,7 +274,7 @@ const definitions = {
   meteor:          { id:'meteor',          name:'Meteor',          icon:'\uE124', cls:'duelist', kind:'spell',  isSpell:true, type:'nova',  elem:'fire',   baseCrit:6, cd:0.75, range:130, color:'#ef4444', tags:['Spell','AoE','Nova'], desc:'Massive fiery impact at target!' },
   flicker_leap:    { id:'flicker_leap',    name:'Flicker Leap',    icon:'\uE102', cls:'shadow',     kind:'attack', type:'flicker', elem:'phys',   cd:0, range:440, color:'#c084fc', tags:['Attack','Melee','Strike','AoE','Movement','Travel'], desc:'Instantly leaps to the closest enemy for swift damage. Top CoC / Flicker skill!' },
   mana_siphon:     { id:'mana_siphon',     name:'Mana Siphon',     icon:'\uE10A', cls:'duelist', kind:'spell',  isSpell:true, type:'siphon', elem:'light', baseCrit:6,  cd:0.6, range:230, color:'#38bdf8', tags:['Spell','Arcane','AoE','Nova','Duration'], desc:'Expanding arcane ring that Shocks foes and siphons +12 + 5% Max Mana per enemy hit (+regen burst).' },
-  righteous_fire:  { id:'righteous_fire',  name:'Righteous Fire',  icon:'\uE11F', cls:'berserker',    kind:'spell',  isSpell:true, type:'rf',     elem:'fire',  cd:0.3,  range:195, color:'#fb923c', tags:['Spell','AoE','Aura','Duration'], desc:'Burn for 90% of maximum Life and 70% of maximum ES per second. Deal 70% of both as Fire DPS and gain more Spell Damage.' },
+  righteous_fire:  { id:'righteous_fire',  name:'Righteous Fire',  icon:'\uE11F', cls:'berserker',    kind:'spell',  isSpell:true, type:'rf',     elem:'fire',  cd:0.3,  range:195, color:'#fb923c', tags:['Spell','AoE','Aura','Duration'], desc:'Burn for 75% of maximum Life and 70% of maximum ES per second. Deal 80% of both as Fire DPS and gain more Spell Damage.' },
   bone_shatter:    { id:'bone_shatter',    name:'Boneshatter',     icon:'\uE111', cls:'berserker',    kind:'attack', type:'trauma', elem:'phys',   cd:1/.85, range:165, color:'#f59e0b', tags:['Attack','Melee','Strike','Slam','AoE','Duration'], desc:'Gain Trauma for 6s, taking physical damage per stack. Stuns trigger a pulse.' },
   toxic_rain:      { id:'toxic_rain',      name:'Toxic Rain',      icon:'\uE109', cls:'ranger',       kind:'attack', type:'toxic',  elem:'chaos', cd:1, range:90, color:'#4ade80', tags:['Attack','Bow','Projectile','AoE','Duration'], desc:'Fires Chaos spore pods at cursor that can Poison and deal Chaos damage over time scaling with DoT Multi & Extra Proj.' },
   spark:           { id:'spark',           name:'Spark',           icon:'\uE102', cls:'duelist', kind:'spell', isSpell:true, type:'spark', elem:'light', baseCrit:6, cd:0.6, range:640, proj:4, speed:210, color:'#fde047', tags:['Spell','Projectile','Duration'], desc:'Erratic lightning sparks that bounce off dungeon walls up to 3 times.' },
@@ -285,7 +286,7 @@ const definitions = {
   ethereal_knives: { id:'ethereal_knives', name:'Ethereal Knives', icon:'\uE11D', cls:'shadow',     kind:'spell', isSpell:true, type:'ethereal_knives', elem:'phys', tags:['Spell','Projectile','Physical'], baseCrit:10, cd:0.6, range:420, proj:10, speed:680, color:'#cbd5e1', desc:'Fires 10–15 physical blades. Each enemy can be hit once per cast.' },
   winter_orb:      { id:'winter_orb',      name:'Winter Orb',      icon:'\uE10C', cls:'duelist', kind:'spell', isSpell:true, type:'winter_orb', elem:'cold', tags:['Spell','Projectile','Orb','AoE','Channelling','Duration'], baseCrit:7.5, cd:0.25, range:574.6, proj:2, speed:640, color:'#38bdf8', desc:'Channel up to 8 stages. Fires two bolts with 20% increased frequency per stage and 80% more while channelling.' },
   tornado_shot:    { id:'tornado_shot',    name:'Tornado Shot',    icon:'\uE10E', cls:'ranger',       kind:'attack', type:'tornado_shot', elem:'phys', tags:['Attack','Bow','Projectile'], cd:1.25, range:520, proj:1, speed:1086.5, color:'#e2e8f0', desc:'Piercing arrows burst into 3 secondary arrows whose reach scales with projectile speed.' },
-  ball_lightning:  { id:'ball_lightning',  name:'Ball Lightning',  icon:'\uE102', cls:'duelist', kind:'spell', isSpell:true, type:'ball_lightning', elem:'light', tags:['Spell','Projectile','Orb','AoE'], baseCrit:5, aoeRadius:100, cd:0.6, range:560, proj:1, speed:240, color:'#60a5fa', desc:'Slow infinitely-piercing lightning orb that zaps all enemies within radius every 0.15s.' },
+  ball_lightning:  { id:'ball_lightning',  name:'Ball Lightning',  icon:'\uE102', cls:'duelist', kind:'spell', isSpell:true, type:'ball_lightning', elem:'light', tags:['Spell','Projectile','Orb','AoE'], baseCrit:5, aoeRadius:100, cd:0.6, range:560, proj:1, speed:240, color:'#60a5fa', desc:'Slow infinitely-piercing lightning orb that zaps all enemies within radius every 0.15s. Hits on Shocked enemies Overload onto 5 other enemies.' },
   freezing_pulse:  { id:'freezing_pulse',  name:'Freezing Pulse',  icon:'\uE10C', cls:'duelist', kind:'spell', isSpell:true, type:'freezing_pulse', elem:'cold', tags:['Spell','Projectile'], baseCrit:7.5, cd:0.65, range:480, proj:1, speed:540, color:'#7dd3fc', desc:'Wide piercing wave of freezing cold. Deals 100% damage up close, falling off to 50% at max range.' },
   frostbolt:       { id:'frostbolt',       name:'Frostbolt',       icon:'\uE113', cls:'duelist', kind:'spell', isSpell:true, type:'frostbolt', elem:'cold', tags:['Spell','Projectile','Orb'], baseCrit:7.5, cd:0.75, range:620, proj:1, speed:187.5, color:'#0ea5e9', desc:'Slow infinitely-piercing frost orb that can Chill. Casting Ice Nova near Frostbolts casts it from up to 2 orbs!' },
   flame_dash:      { id:'flame_dash',      name:'Flame Dash',      icon:'\uE107', cls:'duelist', kind:'spell', isSpell:true, type:'dash_flame', elem:'fire', baseCrit:5, cd:0.5, castTimeSec:0.05, range:275, color:'#f97316', tags:['Spell','Movement','Travel','Blink','Duration','AoE'], desc:'Teleports toward cursor, leaving a burning Flame Wall trail behind you.' },
@@ -340,8 +341,8 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 export const ARC_DAMAGE_PER_CHAIN = 0.2;
-export const OVERLOAD_TARGETS = 2;
-export const ARC_OVERLOAD_TARGETS = 5;
+const OVERLOAD_TARGETS:Record<string,number> = { arc:5, ball_lightning:5 };
+export const overloadTargets = (skillId?:string) => OVERLOAD_TARGETS[skillId] ?? 2;
 export const ESSENCE_DRAIN_RECOVERY = 0.008;
 export const CONTAGION_MIN_SPREAD_SECONDS = 2;
 
@@ -368,5 +369,7 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.id==='power_siphon_of_the_archmage') level += g.lightLevel || 0;
   if (sk.type==='herald' && sk.elem!=='chaos') level += g[sk.elem+'Level'] || 0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
+  if (sk.tags.includes('Movement') && st.uniques?.has('bronns_lithe')) level += UNIQUE_EFFECTS.bronnLevels;
+  if (sk.tags.includes('Bow') && st.uniques?.has('silverbranch')) level++;
   return level;
 }

@@ -1,5 +1,6 @@
-import { remaining } from '../engine/passiveEvents';
+import { recent, remaining } from '../engine/passiveEvents';
 import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
+import { alternatingForm, grantedKeystones, necromanticAegis, uniqueModifiers } from './uniqueModifiers';
 import { passiveEffects } from '../engine/passiveEffects';
 import type { GemItem } from '../types';
 import { skillAtLevel } from '../data/skillLevels';
@@ -163,9 +164,10 @@ export function getPlayerStats(): Record<string, any> {
   };
 
   const transferred:Record<string,number>={};
+  const aegisToTotems = necromanticAegis();
   EQUIP_SLOTS.forEach(s => {
     const it = state.equipped[s]; if (!it || it.bricked) return;
-    if(s==='offhand'&&it.offhandType==='shield'&&state.allocatedNodes.includes(45175)){
+    if(s==='offhand'&&it.offhandType==='shield'&&aegisToTotems){
       Object.assign(transferred,gearStats(it));
       for(const imp of it.implicits||[]) transferred[imp.stat]=(transferred[imp.stat]||0)+imp.val;
       return;
@@ -200,6 +202,8 @@ export function getPlayerStats(): Record<string, any> {
           impStats[imp.stat] = (impStats[imp.stat] || 0) + imp.val;
         }
       });
+      const implicitMult = it.fx === 'eye_greatwolf' ? 2 : it.fx === 'string_servitude' ? 3 : 1;
+      for (const key in impStats) impStats[key] *= implicitMult;
       addItemStatMap(impStats,true);
       if (s === "chest" && asc.crimsonPower) hp += impStats.es || 0;
       if (s === 'chest' && asc.stoneSkin) armor += (impStats.armor || 0)*0.5;
@@ -272,7 +276,8 @@ export function getPlayerStats(): Record<string, any> {
   }
   const hasRalakesh = uniques.has('ralakesh');
   const tree=passiveEffects(jewels,allocSet,{end:maxEnd,frenzy:maxFrenzy,power:maxPower},uniques.has('badge'),
-    hasRalakesh,asc.avidity ? asc.thrillingChase ? 6 : 4 : undefined);
+    hasRalakesh,asc.avidity ? asc.thrillingChase ? 6 : 4 : undefined,
+    grantedKeystones(uniques));
   const {v,has,a,m}=tree;
   tree.flags.forEach(flag=>masteryFlags.add(flag));
   tree.keys.forEach(key=>keystones.add(key));
@@ -326,6 +331,11 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('skirmish')) proxies.maxTotems += UNIQUE_EFFECTS.uniqueTotems;
   if (uniques.has('geofri_crest')) skillLvl += UNIQUE_EFFECTS.geofriSkillLevel;
   if (uniques.has('windscream')) curses.extraCurses += UNIQUE_EFFECTS.windscreamCurses;
+  if (uniques.has('cospri_will')) curses.extraCurses++;
+  if (uniques.has('vulconus') && alternatingForm()) globalCritPct += UNIQUE_EFFECTS.vulconusCritChance;
+  if (uniques.has('beast_fur')) esRechargeMult += UNIQUE_EFFECTS.beastFurRecovery;
+  if (uniques.has('victario_infl')) seqAuraEffPct += UNIQUE_EFFECTS.victarioAuraEffect;
+  if (uniques.has('ichimonji')) seqAuraEffPct += UNIQUE_EFFECTS.ichimonjiAuraEffect;
   const harmony = uniques.has('ungil_harmony');
   if (harmony) globalCritPct += UNIQUE_EFFECTS.ungilCritChance;
 
@@ -345,9 +355,10 @@ export function getPlayerStats(): Record<string, any> {
   if (state.hotbar.some(id=>SKILLS[id]?.type==='hex' &&
       state.equippedGems[id]?.supports.slice(0,state.skillSockets[id] || 1).some(g=>g?.gemId==='awakened_hextouch' && g.level===5)
       && isSupportCompatible(SKILLS[id],'awakened_hextouch',state.skillSupports[id]))) curses.extraCurses++;
-  const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct, freeAura } =
+  const freeAura = uniques.has('auls_uprising') ? state.equipped.amulet.freeAuraId ?? normalizeItem(state.equipped.amulet).freeAuraId : null;
+  const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
     resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal,
-      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless,free:uniques.has('auls_uprising')},
+      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless,free:freeAura},
       unityRing ? {id:unityRing.grantedAuraId,level:unityRing.grantedAuraLvl} : null);
   for (const mod of jewels.auraMods) if (activeAuras.has(mod.aura)) applyJewelStats({[mod.stat]:mod.val});
   if(has(21330)&&activeAuras.size) lifeRegenPct+=2;
@@ -582,22 +593,35 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('badge')) maxFrenzy = maxPower;
   const warlord = runtime.player.warlordT > 0;
   if (warlord) dmgPct += 15;
-  const adrenaline = uniques.has('death_rush') && runtime.player.adrenalineT > 0;
+  const adrenaline = (uniques.has('death_rush') || uniques.has('tanu_ahi')) && runtime.player.adrenalineT > 0;
   if (adrenaline) { dmgPct += 25; physDr += 5; }
   const haste = (adrenaline ? 15 : 0) + (uniques.has('perseverance') ? 15 : 0);
   atkSpd += haste;
   const slowImmune = keepsActionSpeed({uniques}) || gear.avoidSlow >= 100;
   if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !keystones.has('unwavering') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (asc.runningAssault && runtime.player.swingT>0 ? 0.85 : 0.70)); }
+  /** Effect of curses on the player, 1 is normal. */
+  const curseTakenEffect = uniques.has('kikazaru') ? UNIQUE_EFFECTS.kikazaruCurseEffect : 1;
   const activeBoxCurse = !purityImmune && !shrineImpenetrable ? runtime.player.strongboxCurse : null;
   if (activeBoxCurse?.kind === 'enfeeble') {
-    speed = Math.round(speed * 0.85);
-    dmg = Math.round(dmg * 0.85);
+    speed = Math.round(speed * (1-0.15*curseTakenEffect));
+    dmg = Math.round(dmg * (1-0.15*curseTakenEffect));
   }
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
   const allAttributes = gear.allAttributes || 0;
   const attribute = (key:string) => Math.floor((cls[key]+(gear[key]||0)+allAttributes)*(100+(gear[key+'Pct']||0))/100);
   const str = attribute('str'), dex = attribute('dex'), int = attribute('int');
+  const held = runtime.player.charges;
+  const conditional = uniqueModifiers(uniques,{
+    str,dex,int,accuracy:(gear.accuracy || 0)+(uniques.has('omni') ? 0 : dex*5),
+    end:hasRalakesh ? maxEnd : Math.min(maxEnd,held?.end || 0),
+    frenzy:hasRalakesh ? maxFrenzy : Math.min(maxFrenzy,held?.frenzy || 0),
+    power:hasRalakesh ? maxPower : Math.min(maxPower,held?.power || 0),
+    maxFrenzy,leeching:tree.leech,castSpeed:gear.castSpeed || 0
+  });
+  // These two fix the critical multiplier.
+  if (keystones.has('eo') || uniques.has('maligaro')) delete conditional.critMulti;
+  addItemStatMap(conditional);
   if (uniques.has('fractal_thoughts')) {
     const elemental = Math.max(0,Math.floor(str/10))*UNIQUE_EFFECTS.fractalElementalPer10Str;
     elemDmgPct += elemental; fireDmgPct += elemental; coldDmgPct += elemental; lightDmgPct += elemental;
@@ -614,6 +638,18 @@ export function getPlayerStats(): Record<string, any> {
     const steps = Math.floor(int/10);
     heraldFlat.addedSpellLightMin = (heraldFlat.addedSpellLightMin||0)+steps*gear.lightSpellPer10IntMin;
     heraldFlat.addedSpellLightMax = (heraldFlat.addedSpellLightMax||0)+steps*gear.lightSpellPer10IntMax;
+  }
+  const addedLight = (kind:string,min:number,max:number) => {
+    heraldFlat['added'+kind+'LightMin'] = (heraldFlat['added'+kind+'LightMin'] || 0)+min;
+    heraldFlat['added'+kind+'LightMax'] = (heraldFlat['added'+kind+'LightMax'] || 0)+max;
+  };
+  if (uniques.has('howa')) {
+    const steps = Math.floor(int/10), [min,max] = UNIQUE_EFFECTS.howaPer10Int;
+    addedLight('Attack',steps*min,steps*max);
+  }
+  if (uniques.has('esh_mirror')) {
+    const kills = Math.min(UNIQUE_EFFECTS.eshMax,recent('shockedKill',4));
+    for (const kind of ['Attack','Spell']) if (kills) addedLight(kind,kills,kills*10);
   }
   const omni = uniques.has('omni') ? str + dex + int : 0;
   const omniSteps = Math.floor(omni / 15);
@@ -651,7 +687,10 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('gluttony')) armor = eva = 0;
   if(a(44297)) gear.attackSpeed=(gear.attackSpeed||0)+Math.min(35,Math.floor(armor/100));
   if (uniques.has('kaoms_roots')) eva = 0;
-  const attackIncrease = (gear.attackDamage || 0) + (uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0);
+  const attackIncrease = (gear.attackDamage || 0) + (uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0)
+    + (uniques.has('dreamfeather') ? Math.floor(eva/UNIQUE_EFFECTS.dreamfeatherRating) : 0)
+    + (uniques.has('replica_dream') ? Math.floor(armor/UNIQUE_EFFECTS.dreamfeatherRating) : 0);
+  if (uniques.has('qotf')) gear.moveSpeed = (gear.moveSpeed || 0)+Math.min(UNIQUE_EFFECTS.qotfMaxSpeed,Math.floor(eva/450));
   if (masteryFlags.has('res_dmg_per_aura')) dmgPct += activeAuras.size * 10;
   if (masteryFlags.has('es_full_dr') && runtime.player.maxEs > 0 && runtime.player.es >= runtime.player.maxEs * 0.5) physDr += 10;
 
@@ -663,7 +702,7 @@ export function getPlayerStats(): Record<string, any> {
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
   if (elemWeakPenalty) res -= elemWeakPenalty;
-  if (activeBoxCurse?.kind === 'elem_weak') res -= 20;
+  if (activeBoxCurse?.kind === 'elem_weak') res -= 20*curseTakenEffect;
   if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res + omniSteps + (gear.elemRes || 0)) / 2);
 
   // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
@@ -726,7 +765,9 @@ export function getPlayerStats(): Record<string, any> {
   mp = Math.max(1, mp);
   es = Math.max(0, es);
   speed = Math.max(Math.round(cls.speed * (asc.relentlessPursuit ? 1 : 0.35)), bonuses.move ? Math.round(speed) : speed);
-  const maxChaosRes = Math.min(90, 75 + (asc.ravenousDoubt ? 5 : 0));
+  const machination = uniques.has('mahuxotl');
+  const maxChaosRes = Math.min(90, 75 + (asc.ravenousDoubt ? 5 : 0) + (machination ? UNIQUE_EFFECTS.divineFleshChaosRes : 0)
+    + (machination && remaining('everlastingSacrifice') ? UNIQUE_EFFECTS.sacrificeMaxRes : 0));
   const rawMaxRes = Math.floor(maxRes + (gear.maxRes || 0) + 1e-6);
   maxRes = uniques.has('loreweave') ? 78 : Math.min(90, Math.max(20, rawMaxRes));
   let fullLife = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100) * (asc.mysteriousLineage ? 1.15 : 1) * (manaless ? 1.1 : 1)));
@@ -740,6 +781,7 @@ export function getPlayerStats(): Record<string, any> {
   if (asc.goreSpike && !keystones.has('eo')) critMulti += Math.floor(fullLife/40);
   if (uniques.has('ivory_tower')) es += Math.floor(fullLife*reservedLifePct/100/100)*UNIQUE_EFFECTS.ivoryEsPer100ReservedLife;
   if (harmony) critMulti = 100;
+  else if (uniques.has('maligaro') && !keystones.has('eo')) critMulti = 300;
   let maxEs = convertedLife + Math.max(0, Math.round(es * Math.max(0.1, 1 + esPct / 100)));
   const maxMp = manaless ? 0 : Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
   if(a(29026)) maxEs+=Math.floor(.2*maxMp);
@@ -768,6 +810,11 @@ export function getPlayerStats(): Record<string, any> {
   };
   const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,value]) =>
     [k, Math.min(maxElementRes[k], value)]));
+  if (uniques.has('nebulis')) {
+    const bonus = (elem:string) => UNIQUE_EFFECTS.nebulisPerRes*Math.max(0,Math.floor(elementRes[elem]-UNIQUE_EFFECTS.nebulisRes));
+    coldDmgPct += bonus('cold');
+    lightDmgPct += bonus('light');
+  }
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   if (uniques.has('eternal_damnation')) elemDr += Math.max(0,chaosRes)*UNIQUE_EFFECTS.eternalChaosResShare;
   const maxBlock = uniques.has('svallin') ? 65 : 75;
@@ -800,7 +847,8 @@ export function getPlayerStats(): Record<string, any> {
     light: computeTypedDmg('light', lightDmgPct),
     chaos: computeTypedDmg('chaos', chaosDmgPct)
   };
-  const chilled = !slowImmune && !purityImmune && !shrineImpenetrable && !keystones.has('unwavering') && !masteryFlags.has('prot_immune_slow')
+  const chillImmune = uniques.has('dream_fragments');
+  const chilled = !slowImmune && !chillImmune && !purityImmune && !shrineImpenetrable && !keystones.has('unwavering') && !masteryFlags.has('prot_immune_slow')
     && runtime.hazards?.some(h=>h.type==='chill' && Math.hypot(runtime.player.x-h.x,runtime.player.y-h.y)<h.r);
   const actionOnlySpeed = bonuses.tailwind + (bonuses.haste ? 35 : 0)
     + (activeShrines.shrine_accel?.t > 0 ? Math.round(50*shrineEffectMult) : 0) + (shrineEcho ? Math.round(45*shrineEffectMult) : 0);
@@ -826,6 +874,8 @@ export function getPlayerStats(): Record<string, any> {
     physicalExplosion:uniques.has('asenaths') ? state.equipped.gloves?.stats?.explodePct || 0 : 0,
     deathWalk:uniques.has('bubonic_trail') ? state.equipped.boots?.stats?.explodePct || 0 : 0,
     ...curses, curseLimit:Math.max(1,1+Math.floor(curses.extraCurses)),
+    chillImmune, curseTakenEffect,
+    critChanceMult:uniques.has('marylene') ? UNIQUE_EFFECTS.maryleneCritMult : 1,
     ringOfBlades:jewels.ringOfBlades,
     gear, weapon, globalCritPct, attackCritPct, dual, oblitCount, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
@@ -843,7 +893,7 @@ export function getPlayerStats(): Record<string, any> {
     fullLife, season:bonuses.season, lifeRecovery:recovery*(asc.graspingWounds ? 1.2 : 1)*(1+(gear.lifeRecoveryRate||0)/100),
     spellIncrease:rathpith*2+voidbatCount*effPower*25+(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
-    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, freeAura, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
+    maxHp, maxEs, startingEs:machination ? 0 : maxEs, noEsRegen:machination, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, freeAura, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, brutal, absorption, affliction, enduranceDr, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
@@ -927,6 +977,11 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   }
 
   const medium = rawSupps === undefined ? linkedMedium(skillId) : linkedMedium(skillId, rawSupps, preview);
+  // Greater Spell Echo needs no gem, but only repeats what Spell Echo could.
+  if (isSpell && st.uniques?.has('pledge_hands') && !defs.some(g=>g.totemKind) && isSupportCompatible(sk,'spell_echo',[...list,'spell_echo'])) {
+    repeatCount++;
+    moreSpdMult *= UNIQUE_EFFECTS.echoSpeed;
+  }
   if (medium?.mediumId === 'still_attack') bonusSpdPct += medium.stillAtkSpeed;
   const tree=st.tree;
   if(tree){
@@ -1167,6 +1222,7 @@ export function keepsActionSpeed(st) {
 export function avoidsSlow(st) {
   return !!(
     keepsActionSpeed(st) ||
+    st.chillImmune ||
     st.masteryFlags?.has('prot_immune_slow') ||
     st.keystones?.has('unwavering') ||
     (st.gear?.avoidSlow && Math.random() * 100 < st.gear.avoidSlow)

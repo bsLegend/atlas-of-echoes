@@ -63,6 +63,7 @@ import { panTabMap } from '../render/minimap';
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
 import { tickUniqueEffects } from './uniqueEffects';
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
 import { avoidsSlow, keepsActionSpeed, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state, usesHomeCamera } from '../state/store';
@@ -108,27 +109,32 @@ export function update(dt) {
   if (p.rfActive && (spellsDisabled(st) || weaponError(SKILLS.righteous_fire,state.equipped))) p.rfActive = false;
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
-  p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * st.mpRegenMult * dt);
-  if (p.adrenalineT > 0) p.adrenalineT = Math.max(0, p.adrenalineT - dt);
-  if (st.absorption) p.es = Math.min(p.maxEs, p.es + st.absorption * 4 * dt);
+  const shavRight = state.equipped.ring2?.fx==='shav_rev' && !state.equipped.ring2.bricked;
+  const shavLeft = state.equipped.ring1?.fx==='shav_rev' && !state.equipped.ring1.bricked;
+  // Solstice Vigil: buffs and charges expire slower.
+  const buffDt = dt*(st.uniques.has('solstice_vigil') ? UNIQUE_EFFECTS.vigilExpiry : 1);
+  p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * (shavRight ? 0 : st.mpRegenMult) * dt);
+  if (p.adrenalineT > 0) p.adrenalineT = Math.max(0, p.adrenalineT - buffDt);
+  const regenEs = (amount:number) => { if (p.maxEs > 0 && !st.noEsRegen) p.es = Math.min(p.maxEs, p.es + amount); };
+  if (st.absorption) regenEs(st.absorption * 4 * dt);
   const hpRegenRate = p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
-    if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);
+    regenEs((hpRegenRate + 8)*dt);
   } else if (!st.keystones.has('vaal_pact')) {
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * hpRegenRate*dt);
   }
-  if(st.tree.a(32816)&&!st.tree.has(63425)&&!st.tree.has(10808)) p.es=Math.min(p.maxEs,p.es+hpRegenRate*dt);
+  if(st.tree.a(32816)&&!st.tree.has(63425)&&!st.tree.has(10808)) regenEs(hpRegenRate*dt);
   tickPassives(dt,st,gainCharge);
   if (p.esDelay > 0) p.esDelay -= dt;
   else if(st.tree.has(21650)) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.18*st.esRechargeMult*dt);
-  else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
-  if (p.maxEs > 0 && st.masteryFlags?.has('es_regen_3')) p.es = Math.min(p.maxEs, p.es + p.maxEs * 0.03 * dt);
-  if (p.maxEs > 0 && (st.seqEsRegenPct || 0) > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * (st.seqEsRegenPct / 100) * dt);
-  if ((p.arcaneSurgeT || 0) > 0) p.arcaneSurgeT = Math.max(0, p.arcaneSurgeT - dt);
-  if ((p.arcaneSurgeBuffT || 0) > 0) p.arcaneSurgeBuffT = Math.max(0, p.arcaneSurgeBuffT - dt);
-  if ((p.lifetapT || 0) > 0) p.lifetapT = Math.max(0, p.lifetapT - dt);
-  if ((p.infusionT || 0) > 0) p.infusionT = Math.max(0, p.infusionT - dt);
-  if ((p.combatRushT || 0) > 0) p.combatRushT = Math.max(0, p.combatRushT - dt);
+  else if (!shavLeft) regenEs(p.maxEs*0.18*st.esRechargeMult*dt);
+  if (st.masteryFlags?.has('es_regen_3')) regenEs(p.maxEs * 0.03 * dt);
+  if ((st.seqEsRegenPct || 0) > 0) regenEs(p.maxEs * (st.seqEsRegenPct / 100) * dt);
+  if ((p.arcaneSurgeT || 0) > 0) p.arcaneSurgeT = Math.max(0, p.arcaneSurgeT - buffDt);
+  if ((p.arcaneSurgeBuffT || 0) > 0) p.arcaneSurgeBuffT = Math.max(0, p.arcaneSurgeBuffT - buffDt);
+  if ((p.lifetapT || 0) > 0) p.lifetapT = Math.max(0, p.lifetapT - buffDt);
+  if ((p.infusionT || 0) > 0) p.infusionT = Math.max(0, p.infusionT - buffDt);
+  if ((p.combatRushT || 0) > 0) p.combatRushT = Math.max(0, p.combatRushT - buffDt);
   if ((p.fistOfWarCd || 0) > 0) p.fistOfWarCd = Math.max(0, p.fistOfWarCd - dt);
   if ((p.shockwaveIcd || 0) > 0) p.shockwaveIcd = Math.max(0, p.shockwaveIcd - dt);
   if ((p.shockwaveCharges ?? 3) < 3) {
@@ -143,7 +149,7 @@ export function update(dt) {
   if ((p.prolifFxCd || 0) > 0) p.prolifFxCd = Math.max(0, p.prolifFxCd - dt);
   if ((p.rageGenCd || 0) > 0) p.rageGenCd = Math.max(0, p.rageGenCd - dt);
   if ((p.fortifyT || 0) > 0) {
-    p.fortifyT = Math.max(0, p.fortifyT - dt);
+    p.fortifyT = Math.max(0, p.fortifyT - buffDt);
     if (p.fortifyT <= 0) p.fortifyStacks = 0;
   }
   if ((p.channelDecayT || 0) > 0) {
@@ -156,7 +162,7 @@ export function update(dt) {
     p.rage = Math.max(0, p.rage - 5 * dt);
   }
   if ((p.elusiveT || 0) > 0) {
-    p.elusiveT = Math.max(0, p.elusiveT - dt);
+    p.elusiveT = Math.max(0, p.elusiveT - buffDt);
     p.elusiveEffect = p.elusiveT > 0 ? Math.max(0, (p.elusiveT / 5.0) * 100) : 0;
   } else {
     p.elusiveEffect = 0;
@@ -168,42 +174,42 @@ export function update(dt) {
   }
   if (p.cycloneT>0) p.cycloneT -= dt;
   if ((p.phaseMeleeT || 0) > 0) p.phaseMeleeT = Math.max(0, p.phaseMeleeT - dt);
-  if ((p.phaseDashT || 0) > 0) p.phaseDashT = Math.max(0, p.phaseDashT - dt);
-  if ((p.phaseRunT || 0) > 0) p.phaseRunT = Math.max(0, p.phaseRunT - dt);
+  if ((p.phaseDashT || 0) > 0) p.phaseDashT = Math.max(0, p.phaseDashT - buffDt);
+  if ((p.phaseRunT || 0) > 0) p.phaseRunT = Math.max(0, p.phaseRunT - buffDt);
   if ((p.momentumTimer || 0) > 0) {
-    p.momentumTimer = Math.max(0, p.momentumTimer - dt);
+    p.momentumTimer = Math.max(0, p.momentumTimer - buffDt);
     if (p.momentumTimer <= 0) p.momentumStacks = 0;
   }
   if (p.poetCd > 0) p.poetCd = Math.max(0, p.poetCd - dt);
   if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - dt);
-  if (p.buffShrine > 0) p.buffShrine = Math.max(0, p.buffShrine - dt);
+  if (p.buffShrine > 0) p.buffShrine = Math.max(0, p.buffShrine - buffDt);
   for (const id in p.eoSkills) if ((p.eoSkills[id]-=dt)<=0) delete p.eoSkills[id];
   if (p.eoTimer > 0) p.eoTimer = Math.max(0, p.eoTimer - dt);
-  if (p.siphonBuffT > 0) p.siphonBuffT = Math.max(0, p.siphonBuffT - dt);
-  if (p.trinityTimer > 0) p.trinityTimer = Math.max(0, p.trinityTimer - dt);
+  if (p.siphonBuffT > 0) p.siphonBuffT = Math.max(0, p.siphonBuffT - buffDt);
+  if (p.trinityTimer > 0) p.trinityTimer = Math.max(0, p.trinityTimer - buffDt);
   if (p.traumaTimer > 0) {
     p.traumaTimer -= dt;
     if (p.traumaTimer <= 0) p.traumaStacks = 0;
   }
   if (p.recentHitTimer > 0) p.recentHitTimer = Math.max(0, p.recentHitTimer - dt);
-  if (p.windBurstT > 0) p.windBurstT = Math.max(0, p.windBurstT - dt);
+  if (p.windBurstT > 0) p.windBurstT = Math.max(0, p.windBurstT - buffDt);
   if ((p.unleashSeals || 0) < 3) {
     p.unleashCd = (p.unleashCd || 0) - dt;
     if (p.unleashCd <= 0) { p.unleashSeals = (p.unleashSeals || 0) + 1; p.unleashCd = 1.0; }
   }
   if (p.soulChargeT > 0) {
-    p.soulChargeT -= dt;
+    p.soulChargeT -= buffDt;
     if (p.soulChargeT <= 0) p.soulCharges = 0;
   }
   if (p.soulHarvT > 0) {
-    p.soulHarvT -= dt;
+    p.soulHarvT -= buffDt;
     if (p.soulHarvT <= 0) p.soulHarvStacks = 0;
   }
   if ((p.chargeGenCd || 0) > 0) p.chargeGenCd = Math.max(0, p.chargeGenCd - dt);
   if (p.charges) {
     ['end', 'frenzy', 'power'].forEach(ck => {
       if (p.charges[ck] > 0) {
-        p.charges[ck + 'T'] -= dt;
+        p.charges[ck + 'T'] -= buffDt;
         if (p.charges[ck + 'T'] <= 0) { p.charges[ck] = 0; p.charges[ck + 'T'] = 0; }
       }
     });
@@ -211,7 +217,7 @@ export function update(dt) {
   p.consecratedActive = runtime.effects.some(ef => ef.type === 'consecrated' && Math.hypot(p.x - ef.x, p.y - ef.y) <= ef.r);
   if (p.consecratedActive) {
     const cgHeal = p.maxHp * 0.06 * dt;
-    if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + cgHeal);
+    if (st.keystones.has('zealots_oath') && p.maxEs > 0) regenEs(cgHeal);
     else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * cgHeal);
   }
   if ((runtime.zealotryGroundCd || 0) > 0) runtime.zealotryGroundCd = Math.max(0, runtime.zealotryGroundCd - dt);
@@ -228,13 +234,13 @@ export function update(dt) {
     }
     if (inZealotryZone) {
       const zHeal = p.maxHp * 0.04 * dt;
-      if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + zHeal);
+      if (st.keystones.has('zealots_oath') && p.maxEs > 0) regenEs(zHeal);
       else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * zHeal);
     }
   }
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || keepsActionSpeed(st) || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || st.chillImmune || keepsActionSpeed(st) || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune) p.strongboxIgniteT = 0;
     else {
@@ -253,7 +259,7 @@ export function update(dt) {
     const repFrac = (st.shrineReplenishPct / 100) * dt;
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * p.maxHp * repFrac);
     p.mp = Math.min(st.effectiveMaxMp, p.mp + st.effectiveMaxMp * repFrac);
-    if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * repFrac);
+    regenEs(p.maxEs * repFrac);
   }
   if (Array.isArray(runtime.pendingEchoCasts) && runtime.pendingEchoCasts.length) {
     for (let ei = runtime.pendingEchoCasts.length - 1; ei >= 0; ei--) {
@@ -351,7 +357,7 @@ export function update(dt) {
     }
   }
   if (p.rfActive && runtime.mode === 'map') {
-    const selfBurn = (.9*p.maxHp+.7*p.maxEs) * (1 - st.elementRes.fire / 100) * dt;
+    const selfBurn = (.75*p.maxHp+.7*p.maxEs) * (1 - st.elementRes.fire / 100) * dt;
     const absorbed = Math.min(p.es,selfBurn);
     p.es -= absorbed;
     p.hp -= selfBurn-absorbed;
@@ -360,7 +366,7 @@ export function update(dt) {
       spawnFloater(p.x, p.y - 36, 'RF EXTINGUISHED', '#fb923c', false);
     }
   }
-  if (st.purityImmune) p.bleedT = 0;
+  if (st.purityImmune || st.uniques.has('deaths_door')) p.bleedT = 0;
   else if (p.bleedT > 0) { p.bleedT -= ailmentDt; damagePlayer(p.maxHp * 0.03 * dt * (p.bleedScale ?? 1), true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
   p.exileVulnerability = Math.max(0,(p.exileVulnerability || 0)-dt);
   if (p.exilePoison > 0) {
@@ -371,7 +377,7 @@ export function update(dt) {
 
   // Headhunter buff timers
   for (let i=p.hhBuffs.length-1; i>=0; i--) {
-    p.hhBuffs[i].timer -= dt;
+    p.hhBuffs[i].timer -= buffDt;
     if (p.hhBuffs[i].timer <= 0) p.hhBuffs.splice(i, 1);
   }
   // Eternity stacking buff timers
@@ -380,7 +386,7 @@ export function update(dt) {
   } else if (p.eternityBuffs) {
     ['morale', 'nightmare', 'shadow', 'guard', 'reign'].forEach(k => {
       if (p.eternityBuffs[k] > 0) {
-        p.eternityBuffs[k + 'T'] -= dt;
+        p.eternityBuffs[k + 'T'] -= buffDt;
         if (p.eternityBuffs[k + 'T'] <= 0) {
           p.eternityBuffs[k] = 0;
           p.eternityBuffs[k + 'T'] = 0;
@@ -411,7 +417,8 @@ export function update(dt) {
         if (cur < maxCh) {
           runtime.skillCharges[k] = cur + 1;
           if (runtime.skillCharges[k] < maxCh) {
-            runtime.skillCds[k] = runtime.skillCdMax?.[k] || 1;
+            // Carry the time left over from this step into the next recharge.
+            runtime.skillCds[k] = (runtime.skillCdMax?.[k] || 1) + Math.min(0,remaining);
           }
         }
       }
@@ -446,7 +453,7 @@ export function update(dt) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
       if (hz.type === 'caustic' && !st.keystones.has('ci')) damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType:'chaos', source:'Caustic Ground' });
-      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
+      if (hz.type === 'chill' && !st.chillImmune && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }
 
@@ -548,7 +555,7 @@ export function update(dt) {
 
   rebuildSpatial();
   updateHeralds(dt,st);
-  tickUniqueEffects(st,mx!==0||my!==0);
+  tickUniqueEffects(st,mx!==0||my!==0,dt);
   updateCurseSupports(dt,st);
   if (p.bvBlades.length) updateBladeVortex(dt, st);
   if (runtime.totems.length) updateTotems(dt,st);
@@ -566,7 +573,7 @@ export function update(dt) {
       p.rfRadius = skillAtLevel(SKILLS.righteous_fire,rfLvl).range*rfParams.aoeMult;
       p.rfMore = (19+rfLvl)/100;
       const rfDps = computeSkillDamageBreakdown('righteous_fire',st,rfParams.supps,rfLvl).totalDmg;
-      hitEnemiesInRadius(p.x,p.y,p.rfRadius,rfDps*.25,'fire',[],'righteous_fire',false,true);
+      hitEnemiesInRadius(p.x,p.y,p.rfRadius,rfDps*.25,'fire',[],'righteous_fire',false,true,null,{killSupports:rfParams.supps});
     }
   }
 
@@ -718,6 +725,8 @@ export function update(dt) {
     }
 
     const beforeDots = e.hp;
+    // The killing tick can also be the last one of the ignite.
+    const killExplosion = e.ailments?.killExplosion;
     legacyScorch(e,st,playerDistanceSq<=200**2);
     const a = e.ailments;
     if (a) {
@@ -747,13 +756,16 @@ export function update(dt) {
     if (e.curse) e.curse.stored += (beforeDots-e.hp)*0.15;
     if (state.ascendancyId) tickAscendancyTarget(e,decay);
     if ((e.maimT || 0) > 0) e.maimT = Math.max(0, e.maimT - decay);
+    if (e.intimidatedT > 0) e.intimidatedT -= decay;
+    if (e.ashCoverT > 0) e.ashCoverT -= decay;
+    if (e.frostCoverT > 0) e.frostCoverT -= decay;
     if (e.impulse) tickImpulse(e,dt);
     if (e.blindT>0) e.blindT=Math.max(0,e.blindT-decay);
     if ((e.stunT || 0) > 0) e.stunT = Math.max(0, e.stunT - decay);
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) {
       e._lastOverkill = 0;
-      killEnemy(e, dotKills ??= createHitBatch([]),{isDot:true});
+      killEnemy(e, dotKills ??= createHitBatch([]),{isDot:true,killExplosion});
       if (runtime.enemies.length === 0) break;
       continue;
     }
@@ -1235,7 +1247,7 @@ export function update(dt) {
             Math.abs(dx*Math.sin(ef.ang)-dy*Math.cos(ef.ang))<=32) {
           pr.ignited = true;
           const extraFire = ef.added*(3+Math.random()*2);
-          pr.wallBurn = {secondary:ef.secondary,duration:ef.duration};
+          pr.wallBurn = {secondary:ef.secondary,duration:ef.duration,killSupports:ef.supps};
           if (!pr.dmgMap) pr.dmgMap = { phys:0, fire:0, cold:0, light:0, chaos:0, [pr.elem || 'phys']: pr.dmg };
           pr.dmgMap = { ...pr.dmgMap, fire: (pr.dmgMap.fire || 0) + extraFire };
           const base = (pr.dmgMap as Record<PropertyKey, any>)[AILMENT_BASE];
@@ -1435,7 +1447,9 @@ export function update(dt) {
   // Overlapping zones share stat lookups for this tick, but each still deals its own damage.
   let groundHits: ReturnType<typeof createHitBatch>;
   for (let i=runtime.effects.length-1; i>=0; i--) {
-    const ef = runtime.effects[i]; ef.life -= dt;
+    const ef = runtime.effects[i];
+    const decay = ef.type==='skill_dot' ? getEnemyCurseModifiers(ef.target,st).ailmentDecayMult : 1;
+    ef.life -= dt*decay;
     if (ef.sweep && sweepHitsPlayer(ef)) {
       damagePlayer(ef.dmg,false,{dmgType:'light',attacker:ef.attacker, source:ef.source});
       if (runtime.mode!=='map') break;
@@ -1443,18 +1457,18 @@ export function update(dt) {
     if (ef.type==='gem_channel') tickChannel(ef);
     if (ef.type==='gem_ground') tickGround(ef,dt,groundHits ??= createHitBatch([]));
     if (ef.type==='skill_dot' || ef.type==='wall' || ef.type==='toxic_pod') {
-      ef.tick += Math.min(dt,Math.max(0,ef.life+dt));
+      ef.tick += Math.min(dt,Math.max(0,ef.life/decay+dt));
       if (ef.tick>=.2 || ef.life<=0) {
         const amount = ef.dmg*ef.tick;
         ef.tick = 0;
-        const opts = {...ef.proxyHit,isDot:true};
+        const opts = {...(ef.type==='wall' && {killSupports:ef.supps}),...ef.proxyHit,isDot:true};
         if (ef.target) {
           if (ef.target.dead) ef.life = 0;
           else {
             applyDamage(ef.target,amount,ef.elem,[],ef.skillId,false,true,null,opts);
             if (ef.skillId==='essence_drain' && ef.proxyHit?.fromTotemId==null && !st.keystones.has('vaal_pact')) {
               const recovery=ESSENCE_DRAIN_RECOVERY*amount*st.lifeRecovery;
-              if (st.keystones.has('zealots_oath')) p.es=Math.min(p.maxEs,p.es+recovery);
+              if (st.keystones.has('zealots_oath')) regenEs(recovery);
               else p.hp=Math.min(Math.max(p.hp,p.maxHp),p.hp+recovery);
             }
           }

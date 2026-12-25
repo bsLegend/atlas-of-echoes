@@ -607,7 +607,7 @@ function renderAuraLoadout() {
   const links = state.equippedAuraGems[selected]?.supports || [];
   const costOf = (id: string) => {
     const cost = auraCost(state, id, st.resEff, id === st.grantedAuraId);
-    if (id === st.freeAura) cost.mana = 0;
+    if (id === st.freeAura) cost.mana = cost.life = 0;
     return st.manaless ? { ...cost, mana:0, life:cost.mana + cost.life } : cost;
   };
   const price = (id: string) => {
@@ -633,13 +633,7 @@ function renderAuraLoadout() {
     const cost = costOf(selected);
     const enabled = state.activeAuras.includes(selected);
     const granted = st.grantedAuraId === selected;
-    // Aul's Uprising can move its free slot to the new aura, so only a trial shows whether it fits.
-    const fits = () => {
-      state.activeAuras.push(selected);
-      try { return getPlayerStats().activeAuras.has(selected); }
-      finally { state.activeAuras.pop(); }
-    };
-    const blocked = !enabled && st.uniques.has('auls_uprising') ? (fits() ? '' : 'Insufficient reservation') : st.reservedMpPct + cost.mana > 90 ? 'Insufficient mana' :
+    const blocked = st.reservedMpPct + cost.mana > 90 ? 'Insufficient mana' :
       cost.life && st.reservedLifePct + cost.life > 90 ? 'Insufficient life' : '';
     inspector = `<div class="flex flex-wrap gap-2 items-center">
       <b class="text-sm" style="color:${au.color}">${gemArt(selected,au.color,'aura',32)} ${au.name} Lv.${st.effectiveAuraLevels[selected] || state.unlockedAuras[selected]}</b>

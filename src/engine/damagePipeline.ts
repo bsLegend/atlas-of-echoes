@@ -3,9 +3,10 @@ import { SKILLS } from '../data/skills';
 import { isSupportCompatible } from '../data/supports';
 import { runtime, state } from '../state/store';
 import type { Enemy } from '../types';
-import { ailmentRevision, tickEnemyAilments } from './ailments';
+import { ailmentRevision, takenDebuffs, tickEnemyAilments } from './ailments';
 import type { calculateDamage, DamageInput, Cast } from './damageJobs';
 import { WorkerQueue } from './jobs';
+import { chaosBonuses } from './passiveCombat';
 import { INCREASE_RATIO, AILMENT_BASE, calculateSkillDamage, scaleDmgMap } from './skillDamage';
 
 type Output = ReturnType<typeof calculateDamage>;
@@ -50,7 +51,7 @@ let pending = false;
 let generation = 0;
 const preparedDots = new WeakMap<Enemy, {
   generation:number; dt:number; yoke:boolean; moving:boolean; revision:number;
-  original:Enemy['ailments']; wither:number; vulnerability:number; physDr:number;
+  original:Enemy['ailments']; wither:number; vulnerability:number; physDr:number; debuffs:number;
   mods:Enemy['mods']; expMods:Enemy['expMods']; result:Output['dots'][number];
 }>();
 
@@ -86,10 +87,10 @@ export function prepareDamage(st, dt:number) {
     remaining -= a.instances.length;
     const moving = a.lastX !== e.x || a.lastY !== e.y;
     const { wither, vulnerability, physDr } = e;
-    const enemy = { ailments:a, wither, vulnerability, physDr, mods:e.mods?.map(m=>({id:m.id})),
+    const enemy = { ailments:a, wither, vulnerability, physDr, intimidatedT:e.intimidatedT, ashCoverT:e.ashCoverT, mods:e.mods?.map(m=>({id:m.id})),
       expMods:e.expMods?.map(m=>({danger:m.danger})) };
     input.dots.push({enemy, moving});
-    targets.push({ e, original:a, revision:ailmentRevision(a), moving, wither, vulnerability, physDr,
+    targets.push({ e, original:a, revision:ailmentRevision(a), moving, wither, vulnerability, physDr, debuffs:takenDebuffs(e),
       mods:e.mods, expMods:e.expMods });
   }
   if (!changed && !targets.length) return;
@@ -107,20 +108,22 @@ export function prepareDamage(st, dt:number) {
 
 export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
   const next = preparedDots.get(e);
-  if (next && !st.tree?.a(61355) && !st.tree?.a(15616)) {
+  const chaos = st.tree && e.ailments?.instances.some(i=>i.type==='poison' || i.type==='decay') ? chaosBonuses(st,e) : undefined;
+  // Prepared ticks know nothing about the player's bonuses.
+  if (next && !chaos?.res && !st.tree?.a(61355) && !st.tree?.a(15616)) {
     preparedDots.delete(e);
     if (!e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
         next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&
         next.mods === e.mods && next.expMods === e.expMods &&
         next.wither === e.wither && next.vulnerability === e.vulnerability &&
-        next.physDr === e.physDr && next.yoke === st.uniques.has('yoke')) {
+        next.physDr === e.physDr && next.debuffs === takenDebuffs(e) && next.yoke === st.uniques.has('yoke')) {
       e.ailments = next.result.ailments;
       e.ailments.lastX = e.x;
       e.ailments.lastY = e.y;
       return next.result.damage;
     }
   }
-  return tickEnemyAilments(e,dt,moving,st);
+  return tickEnemyAilments(e,dt,moving,st,chaos);
 }
 
 export function castDamage(id:string, st, supports:string[], level:number, dmgScale=1, baseScale=dmgScale) {

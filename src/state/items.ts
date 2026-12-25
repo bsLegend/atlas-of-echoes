@@ -3,7 +3,7 @@ import { affixTierLimit, capLootTier, LOOT_TIERS } from '../data/lootTiers';
 import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
 import { baseNames, offhandBases } from '../data/gearBases';
-import { KEYSTONE_IDS } from '../data/keystones';
+import { KEYSTONE_IDS, keystoneName } from '../data/keystones';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { ArmorBaseDef, Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
@@ -13,6 +13,7 @@ import { armorById, armorDropPool, hasArmorBase } from '../data/armorBases';
 import { uniqueArmorBase, uniqueLocalKey } from '../data/uniqueArmorBases';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
+import { UNIQUE_EFFECTS, UNIQUE_STAT_CHANGES } from '../data/uniqueEffects';
 import { rollShrines } from '../data/mirage';
 import { SHRINES } from '../data/mapEvents';
 import { FRACTURED_DROP_CHANCE, VAAL_IMPLICIT_POOL } from '../data/currencies';
@@ -25,6 +26,9 @@ import { rollAuraMods, validAuraMods } from '../data/watchersEye';
 import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_RANGES, UNIQUE_IMPLICITS, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
 
 import { nextItemUid, state } from './store';
+
+/** Auras that Aul's Uprising can free from their reservation. */
+export const AUL_AURAS = Object.keys(AURAS).filter(id => AURAS[id].res === UNIQUE_EFFECTS.aulReservation && AURAS[id].type !== 'herald' && !AURAS[id].itemOnly);
 
 export function rollLoneWalkerAura(it) {
   if (!it) return it;
@@ -152,7 +156,12 @@ export function uniqueAffixes(it): { lines: string[], notes: string[] } {
   if (it?.fx === 'djinn_sash' && it.shrines?.length) {
     return { lines: it.shrines.map(id => 'You have ' + SHRINES[id].name + '.'), notes };
   }
-  const lines = def?.affixLines ?? (it?.affix ? [it.affix] : []);
+  let lines:string[] = def?.affixLines ?? (it?.affix ? [it.affix] : []);
+  if (it?.fx === 'skin_lords' && it.grantedKeystone) {
+    const name = keystoneName(it.grantedKeystone);
+    if (name) lines = lines.map(line => line.startsWith('Grants a random') ? 'Grants '+name : line);
+  }
+  if (it?.fx === 'auls_uprising' && AURAS[it.freeAuraId]) lines = [AURAS[it.freeAuraId].name+' has no Reservation'];
   if (it?.volatileCorrupted && it.slot === 'weapon') {
     const fixed = lines.filter(line => !/^(?:\d+% Increased (?:Physical Damage|Attack Speed|Critical Strike Chance)|Added \d+ to \d+ \w+ Damage)$/.test(line));
     return { lines:[...uniqueWeaponLines(it), ...fixed], notes };
@@ -656,6 +665,28 @@ export function normalizeItem(it) {
         }
       }
       it.rollRanges = { ...(it.rollRanges || {}), hp: [minHp, maxHp] };
+    }
+    const changes = UNIQUE_STAT_CHANGES[it.fx];
+    if (changes) {
+      const u = UNIQUES.find(u => u.fx === it.fx);
+      it.stats ??= {};
+      for (const key of changes.removed || []) {
+        delete it.stats[key];
+        if (it.rollRanges) delete it.rollRanges[key];
+      }
+      for (const key of changes.added || []) it.stats[key] ??= u[key];
+      for (const [key,old] of Object.entries(changes.raised || {})) {
+        // Every new roll is above the highest old one, even after a volatile corruption.
+        if (!(it.stats[key] < u[key]*0.6)) continue;
+        it.stats[key] = Math.round(it.stats[key]*u[key]/old);
+        if (it.rollRanges) delete it.rollRanges[key];
+      }
+    }
+    if (it.fx === 'skin_lords' && !KEYSTONE_IDS.includes(it.grantedKeystone)) {
+      it.grantedKeystone = KEYSTONE_IDS[Math.floor(Math.random()*KEYSTONE_IDS.length)];
+    }
+    if (it.fx === 'auls_uprising' && !AUL_AURAS.includes(it.freeAuraId)) {
+      it.freeAuraId = AUL_AURAS[Math.floor(Math.random()*AUL_AURAS.length)];
     }
     if (it.fx === 'lost_unity') {
       for (const mod of it.implicits) {

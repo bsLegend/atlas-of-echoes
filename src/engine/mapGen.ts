@@ -93,7 +93,8 @@ export function enterHideout() {
   runtime.player.x = runtime.player.y = hideoutCenter;
   runtime.cam.zoom = runtime.cam.homeZoom;
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
-  runtime.player.es = runtime.player.maxEs = st.maxEs;
+  runtime.player.maxEs = st.maxEs;
+  runtime.player.es = st.startingEs;
   runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;
   runtime.player.flasks = { hp:5, mp:5 };
 
@@ -235,7 +236,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
 
   const st = getPlayerStats();
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
-  runtime.player.es = runtime.player.maxEs = st.maxEs;
+  runtime.player.maxEs = st.maxEs;
+  runtime.player.es = st.startingEs;
   runtime.player.mp = runtime.player.maxMp = st.maxMp;
   resetSupportEffects();
   runtime.player.rfActive = false; runtime.player.traumaStacks = 0;

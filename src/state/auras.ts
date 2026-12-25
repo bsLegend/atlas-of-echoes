@@ -31,7 +31,7 @@ export function auraCost(save: SaveState, id: string, efficiency: number, grante
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };
 }
 
-export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, rules:{single?:boolean;first?:boolean;less?:boolean;life?:boolean;free?:boolean}={}, reserved: {id:string;level:number} | null = null) {
+export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, rules:{single?:boolean;first?:boolean;less?:boolean;life?:boolean;free?:string|null}={}, reserved: {id:string;level:number} | null = null) {
   const activeAuras = new Set<string>();
   const effectiveAuraLevels: Record<string, number> = {};
   const auraCosts: Record<string, ReturnType<typeof auraCost>> = {};
@@ -46,22 +46,12 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     .map(id => ({ id, level:save.unlockedAuras[id] }));
   // Equipment can also grant an aura that still reserves. It needs no slot and comes first.
   const reserving = reserved ? [reserved,...slotted] : slotted;
-  let freeAura: string | null = null;
-  if (rules.free && !(rules.single && granted)) {
-    // Only the first aura runs under the single-aura rule.
-    const choices = reserving.filter(o=>!activeAuras.has(o.id)).slice(0,rules.single ? 1 : undefined);
-    let highest = 0;
-    for (const { id } of choices) {
-      const { mana } = auraCost(save, id, efficiency);
-      if (mana>highest) { highest = mana; freeAura = id; }
-    }
-  }
   for (const { id, level } of reserving) {
     if (activeAuras.has(id)) continue;
     if(rules.single&&activeAuras.size) break;
     const cost = auraCost(save, id, efficiency);
     cost.mana=Math.round(cost.mana*(rules.less?.75:1)*(rules.first&&!activeAuras.size?.85:1));
-    if (id===freeAura) cost.mana = 0;
+    if (id===rules.free) cost.mana = cost.life = 0;
     if(rules.life){ cost.life+=cost.mana; cost.mana=0; }
     if (reservedMpPct + cost.mana > 90 || (cost.life && reservedLifePct + cost.life > 90)) continue;
     activeAuras.add(id);
@@ -84,5 +74,5 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     effectiveAuraLevels[id] = save.unlockedSkills[id] || 1;
     auraCosts[id] = rules.life ? {mana:0,life:mana,multiplier:1} : {mana,life:0,multiplier:1};
   }
-  return { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct, freeAura };
+  return { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct };
 }

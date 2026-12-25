@@ -62,7 +62,7 @@ test('chain and fork supports are rejected only by Ball Lightning',()=>{
   assert.equal(isSupportCompatible(SKILLS.ball_lightning,'gmp'),true);
 });
 
-test('Arc deals 20% more per remaining chain and Overloads onto five others, other skills onto two',t=>{
+test('Arc deals 20% more per remaining chain and Overloads onto five others like Ball Lightning, other skills onto two',t=>{
   t.mock.method(Math,'random',()=>.5);
   setup();
   const arc=(chains,id='arc')=>{
@@ -83,6 +83,7 @@ test('Arc deals 20% more per remaining chain and Overloads onto five others, oth
     return near.filter(n=>n.hp<n.maxHp).length;
   };
   assert.equal(overloaded('arc'),5);
+  assert.equal(overloaded('ball_lightning'),5);
   assert.equal(overloaded('fireball'),2);
 });
 
@@ -183,6 +184,108 @@ test('Brutality kills explode for 3% of maximum life, without chaining or Shatte
   const frozen=run(['brutality'],{},(a,b)=>{ spreadAilments(b,[{type:'freeze',magnitude:1,remaining:2,maxDuration:2}]); assert.ok(b.ailments.isFrozen); });
   assert.ok(lost(frozen.b)>0);
   assert.equal(lost(frozen.far),0);
+});
+
+test('Burning Damage explodes burning kills for 3% of maximum life as Fire, but never hits',async t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const {update}=await load('engine/update');
+  // Damage over time may tick for a frame, so allow a small tolerance.
+  const boom=e=>lost(e)>=3000*.85&&lost(e)<=3000*1.15;
+  const pack=()=>{
+    const hero=setup(); r.keys={};
+    const a=enemy(400), b=enemy(460), far=enemy(540);
+    a.hp=1; b.maxHp=b.hp=1e6;
+    return {hero,a,b,far};
+  };
+  const hit=(links,elem)=>{
+    const {a,b}=pack();
+    applyDamage(a,1000,elem,links,'fireball',true,true,{[elem]:1000});
+    assert.ok(a.dead);
+    return lost(b);
+  };
+  assert.equal(hit(['burning_damage'],'fire'),0,'hits');
+  assert.equal(hit(['burning_damage'],'phys'),0,'physical hits');
+
+  const ignite=links=>{
+    const {a,b,far}=pack();
+    a.hp=a.maxHp;
+    applyDamage(a,1000,'fire',links,'fireball',false,true,{fire:1000},{});
+    spreadAilments(a,[{type:'bleed',magnitude:0,remaining:1,maxDuration:1}]);
+    if(!a.ailments.isIgnited) return {a,b,far};
+    a.hp=.01;
+    update(1/60);
+    return {a,b,far};
+  };
+  const igniteChance=SUPPORT_GEMS.burning_damage.igniteChancePct;
+  SUPPORT_GEMS.burning_damage.igniteChancePct=100;
+  try {
+    const {a,b,far}=ignite(['burning_damage']);
+    assert.ok(a.dead,'ignite kills');
+    assert.ok(boom(b),'explosion '+lost(b));
+    assert.equal(lost(far),0,'outside the 110 radius');
+  } finally { SUPPORT_GEMS.burning_damage.igniteChancePct=igniteChance; }
+
+  const burn=links=>{
+    const {hero,a,b}=pack();
+    a.x=300; b.x=390;
+    hero.unlockedSkills.righteous_fire=1;
+    hero.skillSockets.righteous_fire=2; hero.skillSupports.righteous_fire=links;
+    Object.assign(r.player,{rfActive:true,rfTick:0});
+    update(1/60);
+    r.player.rfActive=false;
+    assert.ok(a.dead,'burn kills');
+    return {b};
+  };
+  const plain=lost(burn([]).b), brutal=lost(burn(['brutality']).b), burning=lost(burn(['burning_damage']).b);
+  assert.ok(brutal<=plain,'Brutality stays a hit effect');
+  assert.ok(burning-plain>=3000*.85,'Righteous Fire '+burning);
+});
+
+test('a weaker supported ignite does not explode, the ignite that kills does',()=>{
+  setup();
+  const e=enemy(400), killExplosion=SUPPORT_GEMS.burning_damage.killExplosion;
+  const ignite=(magnitude,boom)=>spreadAilments(e,[{type:'ignite',magnitude,remaining:4,maxDuration:4,combustion:0,...(boom&&{killExplosion})}]);
+  ignite(10,true); assert.equal(e.ailments.killExplosion,killExplosion);
+  ignite(20,false); assert.equal(e.ailments.killExplosion,undefined);
+  ignite(5,true); assert.equal(e.ailments.killExplosion,undefined);
+  ignite(30,true); assert.equal(e.ailments.killExplosion,killExplosion);
+});
+
+test('Righteous Fire burns 75% of maximum Life and 70% of maximum Energy Shield per second',async()=>{
+  const {update}=await load('engine/update');
+  const lossOf=active=>{
+    setup(); r.keys={};
+    update(1/60);
+    const p=r.player;
+    p.hp=p.maxHp; p.es=0; p.rfActive=active; p.rfTick=9;
+    const before=p.hp;
+    update(1/60);
+    p.rfActive=false;
+    return [before-p.hp,p,getPlayerStats()];
+  };
+  const [burn,p,st]=lossOf(true);
+  const expected=(.75*p.maxHp+.7*p.maxEs)*(1-st.elementRes.fire/100)/60;
+  // Life regeneration is applied in the same frame.
+  assert.ok(burn<=expected+1e-6&&burn>expected*.5,burn+' vs '+expected);
+});
+
+test('Cyclone takes 10% less damage from hits, not from damage over time',async t=>{
+  t.mock.method(Math,'random',()=>.999);
+  const {damagePlayer}=await load('engine/combat');
+  const taken=(cycloneT,dot)=>{
+    setup();
+    Object.assign(r.player,{hp:5000,maxHp:5000,es:0,maxEs:0,recentHitTimer:0,cycloneT});
+    damagePlayer(100,dot,{dmgType:'fire'});
+    r.player.cycloneT=0;
+    return 5000-r.player.hp;
+  };
+  close(taken(.1,false),taken(0,false)*.9);
+  close(taken(.1,true),taken(0,true));
+});
+
+test('Spell Totem deals 40% less damage',()=>{
+  assert.equal(SUPPORT_GEMS.spell_totem.moreDmg,.6);
+  assert.match(SUPPORT_GEMS.spell_totem.desc,/40% less damage/);
 });
 
 test('CoC spells gain 25% area and a 20% single repeat, uniques gain neither',async t=>{

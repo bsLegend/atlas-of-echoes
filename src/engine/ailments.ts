@@ -1,6 +1,8 @@
 import { SUPPORT_GEMS } from '../data/supports';
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
+import { simulation } from './clock';
 import { witherMultiplier, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
-import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, StatsMap, SupportDef } from '../types';
+import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, KillExplosion, StatsMap, SupportDef } from '../types';
 export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
 
 export interface HitAilmentContext {
@@ -43,14 +45,21 @@ function refresh(a: EnemyAilmentState, start = 0) {
     a.shockEffect = a.chillEffect = a.scorchEffect = a.brittleEffect = a.sapEffect = 0;
     a.poisonStacks = a.bleedStacks = a.combustion = 0;
     a.bonechill = false;
+    a.killExplosion = undefined;
     a.isIgnited = a.isFrozen = false;
   }
-  let secondShock = 0, secondChill = 0;
+  let secondShock = 0, secondChill = 0, strongestIgnite = 0;
+  // An earlier ignite can still be the strongest one.
+  for (let index = 0; index < start; index++) {
+    if (a.instances[index].type==='ignite') strongestIgnite = Math.max(strongestIgnite,a.instances[index].magnitude);
+  }
   for (let index = start; index < a.instances.length; index++) {
     const i = a.instances[index];
     const m = i.magnitude;
     switch (i.type) {
-      case 'ignite': a.isIgnited = true; a.combustion = Math.max(a.combustion,i.combustion || 0); break;
+      case 'ignite': a.isIgnited = true; a.combustion = Math.max(a.combustion,i.combustion || 0);
+        if (m>strongestIgnite) { strongestIgnite = m; a.killExplosion = i.killExplosion; }
+        break;
       case 'poison': a.poisonStacks++; break;
       case 'bleed': a.bleedStacks = Math.min(a.crimsonDance ? 8 : 1, a.bleedStacks+1); break;
       case 'freeze': a.isFrozen = true; break;
@@ -80,7 +89,7 @@ function stateFor(e: Enemy) {
 // also need the original ignite, so compare only like-for-like ignites.
 function covers(x:AilmentInstance, y:AilmentInstance) {
   return x.type===y.type && x.bonechill===y.bonechill && !x.aura && x.remaining>=y.remaining &&
-    x.magnitude>=y.magnitude && x.combustion===y.combustion;
+    x.magnitude>=y.magnitude && x.combustion===y.combustion && x.killExplosion===y.killExplosion;
 }
 
 function storeApplications(e: Enemy, instances: AilmentInstance[], copy:boolean, rulesChanged=false) {
@@ -123,18 +132,25 @@ export function elementalCount(a?: EnemyAilmentState) {
 export type DotTarget = Pick<Enemy, 'ailments' | 'mods'> & {
   ruptureStacks?:number; ruptureT?:number;
   wither?: number; vulnerability?: number; physDr?: number;
+  intimidatedT?: number; ashCoverT?: number;
   expMods?: { danger?: { drPct?:number; drElem?:string } }[];
 };
+
+/** Which timed debuffs that raise damage over time are active, as one comparable number. */
+export const takenDebuffs = (e: DotTarget) => Number(e.intimidatedT>0)+2*Number(e.ashCoverT>0);
 
 export function taken(e: DotTarget, yoke = false) {
   const a = e.ailments;
   const count = yoke && a ? elementalCount(a) + Number(!!a.poisonStacks) + Number(!!a.bleedStacks) : 0;
-  return 1 + (a?.shockEffect || 0) + count*0.05 + (e.vulnerability>0 ? 0.2 : 0);
+  return 1 + (a?.shockEffect || 0) + count*0.05 + (e.vulnerability>0 ? 0.2 : 0) + (e.intimidatedT>0 ? 0.1 : 0);
 }
 
 // coefficient, minimum, cap, seconds, non-hit default
 // Weakest shock with Shaper of Storms (27038), as a fraction of damage taken.
 const SHAPER_OF_STORMS_SHOCK = 0.25;
+const MIN_FREEZE_SECONDS = 0.3, MAX_FREEZE_SECONDS = 3;
+// Small cold hits freeze together when they land within the window.
+const FREEZE_BUILD_UP_WINDOW = 1, FREEZE_BUILD_UP_COOLDOWN = 3;
 const effects = {
   shock:[0.5,0.05,0.5,2,0.15], chill:[0.5,0.05,0.3,2,0.1],
   scorch:[0.5,0.02,0.3,4,0.1], brittle:[0.1,0.01,0.06,4,0.02], sap:[1/3,0.02,0.2,4,0.06]
@@ -155,12 +171,21 @@ export function legacyScorch(e: Enemy, st: StatsMap, nearby: boolean) {
   refresh(a);
 }
 
+/** Remembers the hit and returns the damage of all such hits within the window. */
+function buildUpFreeze(e:Enemy, damage:number) {
+  const state = e.freezeBuildUp ??= {hits:[],readyAt:0};
+  const since = simulation.time-FREEZE_BUILD_UP_WINDOW+1e-9;
+  state.hits = state.hits.filter(h=>h.time>since);
+  state.hits.push({time:simulation.time,damage});
+  return state.hits.reduce((sum,h)=>sum+h.damage,0);
+}
+
 export function applyHitAilments(ctx: HitAilmentContext) {
   const {enemy:e, base, hit, stats:s={}, supports=[], isCrit=false, random=Math.random} = ctx;
   const a = stateFor(e);
   const added: AilmentInstance[] = [];
   const mods: StatsMap = {};
-  let more = 1+(ctx.crueltyPct||0)/100, overcharge = 1, combustion = 0, blocked = false;
+  let more = 1+(ctx.crueltyPct||0)/100, overcharge = 1, combustion = 0, blocked = false, killExplosion:KillExplosion;
   for (const g of supports) {
     for (const [k,v] of Object.entries(g.ailmentStats || {})) mods[k] = (mods[k]||0)+v;
     mods.igniteChance = (mods.igniteChance||0)+(g.igniteChancePct||0);
@@ -179,6 +204,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     }
     overcharge *= g.shockDamageMultiplier || 1;
     combustion = Math.max(combustion,g.combustionFireResPen || 0);
+    if (g.killExplosion?.burning) killExplosion = g.killExplosion;
     blocked ||= !!g.cannotInflictElemAilments;
   }
   const stat = (k:string) => (s[k]||0)+(mods[k]||0);
@@ -198,14 +224,16 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     magnitude *= 1-(e.ailmentResistance||0);
     if (remaining>0 && magnitude>0) added.push({type,magnitude,remaining,maxDuration:remaining,sourceCrit:isCrit,
       bonechill:type==='chill' && supports.some(g=>g.bonechill),
-      combustion:type==='ignite' ? combustion/100 : 0, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
+      combustion:type==='ignite' ? combustion/100 : 0, killExplosion:type==='ignite' ? killExplosion : undefined, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
   }
   const elemental = (d:StatsMap) => (d.fire||0)+(d.cold||0)+(d.light||0);
   const total = (d:StatsMap) => elemental(d)+(d.phys||0)+(d.chaos||0);
   const t = getAilmentThreshold(e);
+  const nonDamagingMult = s.uniques?.has('painseeker') ? UNIQUE_EFFECTS.painseekerDamage : 1;
   function effect(type:keyof typeof effects, damage:number, guaranteed=false) {
     if (!(damage>0 && t>0) || !can(type,guaranteed)) return;
     const [coef,min,cap,seconds] = effects[type];
+    damage *= nonDamagingMult;
     let m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
     if(type==='shock'&&s.tree?.a(27038)) m=Math.max(SHAPER_OF_STORMS_SHOCK,m);
     if(type==='chill'&&s.tree?.a(40810)) m=Math.max(.1,m);
@@ -213,14 +241,22 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     if (siphon || m+1e-12>=min) add(type,Math.min(siphon ? .6 : cap,Math.max(min,m)),seconds*duration(type));
   }
   if (!blocked) {
-    const shock = s.allDamageCanShock ? total(hit) : (s.elementalCanShock ? elemental(hit) : hit.light||0)+(s.physCanShock ? hit.phys||0 : 0);
+    const shock = s.allDamageCanShock ? total(hit) : (s.elementalCanShock ? elemental(hit) : hit.light||0)+(s.physCanShock ? hit.phys||0 : 0)
+      +(!s.allDamageCanShock && s.uniques?.has('voltaxic_rift') ? hit.chaos||0 : 0);
     if (!ctx.cannotShock) effect('shock',shock*overcharge,isCrit);
     effect('chill',s.allDamageCanChill ? total(hit) : hit.cold,true);
     if (s.guaranteedChill && hit.cold>0 && !added.some(i=>i.type==='chill')) add('chill',0.1,2);
-    const freezing = s.keystones?.has('roiling_tempest')?0:s.allDamageCanFreeze ? total(hit) : hit.cold;
+    const freezing = s.keystones?.has('roiling_tempest')?0:(s.allDamageCanFreeze ? total(hit) : hit.cold)*nonDamagingMult;
     if (freezing>0 && t>0 && can('freeze',isCrit)) {
       const seconds = 6*freezing/t*duration('freeze');
-      if (seconds>=0.3) add('freeze',1,Math.min(3,seconds));
+      if (seconds>=MIN_FREEZE_SECONDS) add('freeze',1,Math.min(MAX_FREEZE_SECONDS,seconds));
+      else {
+        const total = 6*buildUpFreeze(e,freezing)/t*duration('freeze');
+        if (total+1e-9>=MIN_FREEZE_SECONDS && simulation.time>=e.freezeBuildUp.readyAt) {
+          add('freeze',1,Math.min(MAX_FREEZE_SECONDS,total));
+          e.freezeBuildUp = {hits:[],readyAt:simulation.time+FREEZE_BUILD_UP_COOLDOWN};
+        }
+      }
     }
     effect('scorch',hit.fire);
     effect('brittle',hit.cold);
@@ -278,7 +314,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
 }
 
 // Split at expirations so a weaker application takes over even within a long frame.
-export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}) {
+export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}, chaos={res:0,more:1}) {
   const a = e.ailments;
   if (!a?.instances.length) {
     if (e.ruptureT>0 && (e.ruptureT-=dt)<=0) e.ruptureStacks=0;
@@ -306,7 +342,7 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
     ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? (st.tree?.a(61355)?.7:.6) : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
     poison += decay;
     bleed *= 1+rupture.moreBleedPct*stacks/100;
-    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e);
+    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100+chaos.res)*chaos.more*witherMultiplier(e);
     bleed *= (1-((e.physDr||0)-cm.physDrDelta)/100)*curseTaken(e,cm,'phys',true);
     ignite *= curseTaken(e,cm,'fire',true);
     poison *= curseTaken(e,cm,'chaos',true);

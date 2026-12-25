@@ -43,6 +43,7 @@ import { UNIQUE_TIERS } from '../data/uniques';
 import { LOOT_FILTERS, passesLootFilter } from '../engine/loot';
 
 import { spawnFloater } from '../engine/update';
+import { mark } from '../engine/passiveEvents';
 
 import { audio } from '../render/audio';
 
@@ -313,6 +314,9 @@ function ascendancyDebuffs(e: Record<string,any>) {
   }
   if (e.withered?.length) tags.push('Withered x'+e.withered.length);
   if (e.malignantMadness>0) tags.push('Malignant Madness');
+  if (e.intimidatedT>0) tags.push('Intimidated');
+  if (e.ashCoverT>0) tags.push('Covered in Ash');
+  if (e.frostCoverT>0) tags.push('Covered in Frost');
   if (e.wither>0) tags.push('Wither');
   if (e.foresight>0) tags.push('Foresight');
   if (e.bloodCurse>0) tags.push('Blood Curse');
@@ -827,6 +831,7 @@ export function useFlask(type) {
   if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,duration:4*(1+(stats.gear.flaskDuration || 0)/100),damage:stats.dmgByElem.chaos});
   if (type === 'hp') { p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + p.maxHp*0.45*mbBoost*stats.lifeRecovery); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
   else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
+  mark('flask');
   audio.playDash();
 }
 
@@ -1541,7 +1546,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const duration = p.adrenalineT.toFixed(1) + 's';
     buffs.push({
       key:'death_rush', label:'Adrenaline ' + duration, title:'Adrenaline', icon:'DR',
-      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Death Rush',
+      pillClass:'buff-pill pointer-events-auto text-rose-200', category:st.uniques.has('death_rush') ? 'Death Rush' : 'Tanu Ahi',
       accentColor:'#fb7185', duration,
       stats:['+15% Attack, Cast and Movement Speed', '+25% Damage', '+5% Physical Damage Reduction']
     });

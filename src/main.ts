@@ -177,7 +177,7 @@ export function boot() {
   on('character-loaded', showCharacter);
   window.addEventListener('pagehide', saveCurrentSlot);
   document.addEventListener('visibilitychange', () => { lastTime = undefined; });
-  setState(loadGame() ?? createNewSave('berserker'));
+  setState(loadGame() ?? createNewSave('marauder'));
   showCharacter();
   requestAnimationFrame(gameLoop);
 }

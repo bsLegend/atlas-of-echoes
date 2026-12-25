@@ -84,7 +84,7 @@ export function renderStatsModal() {
   if (!modalEl) return;
   const st = getPlayerStats();
   const p = runtime.player;
-  const cls = CLASSES[state.classId] || CLASSES.berserker;
+  const cls = CLASSES[state.classId] || CLASSES.marauder;
   const tab = (runtime.activeStatsTab === 'defense' || runtime.activeStatsTab === 'other' || runtime.activeStatsTab === 'tracker') ? runtime.activeStatsTab : 'offence';
   runtime.activeStatsTab = tab;
 

@@ -69,7 +69,7 @@ for (const b of BIOMES) test(b.name+' has reproducible, connected floor with roo
 test('league encounters, shrines and strongboxes never overlap', async () => {
   const {runtime,setState}=await server.ssrLoadModule('/src/state/store.ts');
   const {generateEndgameMap}=await server.ssrLoadModule('/src/engine/mapGen.ts');
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   for (const b of BIOMES) for (const seed of [1,2]) {
     generateEndgameMap(b,16,[],{mapSeed:seed});
     const {leagues:l}=runtime, held=[];
@@ -92,7 +92,7 @@ test('endgame maps hold more monsters while sealed places keep their number', as
 });
 
 test('migration retires biome selection and preserves conquest and T16 credit', () => {
-  const save=createNewSave('berserker');
+  const save=createNewSave('marauder');
   delete save.maps;
   save.craftedMap={tier:2,rarity:'normal',mods:[],biomeId:'sunken_crypt'};
   save.atlasT16Biomes=['crypt','frozen_tundra','marsh','foundry','astral_citadel','citadel'];
@@ -110,7 +110,7 @@ test('migration retires biome selection and preserves conquest and T16 credit', 
 test('repeat layouts advance only eligible milestones and retain progress on reload', async () => {
   const {setState}=await server.ssrLoadModule('/src/state/store.ts');
   const {recordAtlasMapCompletion}=await server.ssrLoadModule('/src/engine/leagues/shared.ts');
-  const save=createNewSave('berserker');
+  const save=createNewSave('marauder');
   setState(save);
   for (let i=0;i<5;i++) recordAtlasMapCompletion({tier:16,biomeId:'dunes',rarity:'rare',corrupted:i<2});
   clearTimeout(el._t);
@@ -126,7 +126,7 @@ test('codex highlights override strict filters only for the chosen unique', asyn
   const {UNIQUES}=await server.ssrLoadModule('/src/data/uniques.ts');
   const {passesLootFilter}=await server.ssrLoadModule('/src/engine/loot.ts');
   const {toggleUniqueHighlight}=await server.ssrLoadModule('/src/ui/modals/codexModal.ts');
-  const save=createNewSave('berserker');
+  const save=createNewSave('marauder');
   setState(save);
   assert.equal(new Set(UNIQUES.map(u=>u.fx)).size,UNIQUES.length);
   const [a,b]=UNIQUES.filter(u=>u.utier===3);
@@ -145,7 +145,7 @@ test('codex highlights override strict filters only for the chosen unique', asyn
 test('tier 16 maps fit full packs, league encounters and Abyss hops', async () => {
   const {runtime,setState}=await server.ssrLoadModule('/src/state/store.ts');
   const {generateEndgameMap,isWalkable}=await server.ssrLoadModule('/src/engine/mapGen.ts');
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   for (const b of BIOMES) {
     generateEndgameMap(b,16,[{pack:200}],{mapSeed:42});
     assert.equal(runtime.mapSeed,42);
@@ -177,7 +177,7 @@ test('strongboxes add a rare guard and the faster convoy pays out on captain dea
   const {generateEndgameMap}=await server.ssrLoadModule('/src/engine/mapGen.ts');
   const {openStrongbox}=await server.ssrLoadModule('/src/engine/mapEvents.ts');
   const outlaw=await server.ssrLoadModule('/src/engine/leagues/outlaw.ts');
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   generateEndgameMap(BIOMES[0],1,[],{mapSeed:42});
   const {x,y}=runtime.player;
   const box={id:'test',state:'closed',x,y,mods:[],rarity:'normal'};
@@ -209,4 +209,11 @@ test('strongboxes add a rare guard and the faster convoy pays out on captain dea
   outlaw.onOutlawEnemyKilled(captain);
   assert.equal(cv.state,'reward');
   assert.ok(cv.chests.length>=3);
+});
+
+test('a character saved as Berserker becomes a Marauder and keeps the Berserker Ascendancy',()=>{
+  const save=createNewSave('marauder');
+  Object.assign(save,{classId:'berserker',level:100,ascendancyId:'berserker',ascendancyMilestones:['trial1','trial2','map6','map12']});
+  const p=migrateSave(JSON.parse(JSON.stringify(save)));
+  assert.deepEqual([p.classId,p.ascendancyId],['marauder','berserker']);
 });

@@ -98,7 +98,7 @@ test('rarity is three times higher after every cap', () => {
   const uniques = rarityScale => withRandom(seeded(5), () => {
     let count = 0;
     for (let i = 0; i < 40000; i++) {
-      const drop = rollDrop({ rarityBonus: 1, rarityScale, level: 80, classId: 'berserker', dropMult: 1, opts: {}, pb: { currencyMult: -99 } });
+      const drop = rollDrop({ rarityBonus: 1, rarityScale, level: 80, classId: 'marauder', dropMult: 1, opts: {}, pb: { currencyMult: -99 } });
       count += drop.kind === 'item' && drop.item.rarity === 'unique';
     }
     return count;

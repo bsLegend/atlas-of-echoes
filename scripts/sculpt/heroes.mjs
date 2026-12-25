@@ -4,7 +4,7 @@ import {humanoid} from './skeleton.mjs';
 import {cape,plateLegs,plateArms,face,lames,torsoOf} from './armor.mjs';
 const {sin,cos,atan2,hypot,abs,PI,max,min,sqrt}=Math;
 
-export function berserker(){
+export function marauder(){
   const B=humanoid({}),P=[],add=(s,m,b,h)=>P.push({s,m,b,h});
   const SKIN={c:0xb87a5c,rough:.55,wear:.12,vary:.28}, RED={c:0x7e1518,rough:.88,wear:.35,vary:.55,c2:0x3d0a10,pick:(x,y)=>(14-y)*.07};
   const torso=U(2.4,ell([0,40.5,.2],[8.2,6,5.2]),ell([0,34,.4],[6,5.5,4.3]),ell([0,28.5,0],[6,4,4.6]),

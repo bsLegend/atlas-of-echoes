@@ -191,7 +191,7 @@ export function pickWeaponBase(type: WeaponType, ilvl: number, roll = Math.rando
 }
 
 export const starters: Record<string, WeaponType> = {
-  berserker:'sword_1h', ranger:'bow', shadow:'dagger', duelist:'sword_1h', templar:'staff_2h', witch:'sceptre_1h'
+  marauder:'sword_1h', ranger:'bow', shadow:'dagger', duelist:'sword_1h', templar:'staff_2h', witch:'sceptre_1h'
 };
 export const uniqueOffhands: Record<string, OffhandType> = {
   voidfletcher: 'quiver',
@@ -245,7 +245,7 @@ export function fitsOffhand(cls, main, off) {
   const pair = [main.weaponType, off.weaponType];
   if (pair.every(w => w === 'wand_1h')) return true;
   if (pair.some(w => w === 'wand_1h')) return false;
-  if (cls === 'berserker' || cls === 'duelist') return true;
+  if (cls === 'marauder' || cls === 'duelist') return true;
   if (cls === 'templar') return pair.every(w => w === 'claw');
   if (cls === 'shadow' || cls === 'ranger') return pair.every(w => w === 'dagger' || w === 'claw');
   return false;

@@ -186,7 +186,7 @@ export function affixPool(it) {
 }
 
 export const CLASS_SMART_STATS = {
-  berserker:['hp','armor','localArmorFlat','localPhys','physAttack','attackSpeed','hpRegen','meleeLevel','str'],
+  marauder:['hp','armor','localArmorFlat','localPhys','physAttack','attackSpeed','hpRegen','meleeLevel','str'],
   ranger:['localEvasionFlat','moveSpeed','attackSpeed','bowDamage','bowMulti','bowCrit','projectileLevel','dex'],
   duelist:['mp','es','localEsFlat','spellDamage','critMulti','cdr','manaRegenRate','castSpeed','elementalLevel'],
   shadow:['attackCrit','critMulti','attackSpeed','localEvasionFlat','moveSpeed','chaosAttack','poisonChance','lifeOnKill'],

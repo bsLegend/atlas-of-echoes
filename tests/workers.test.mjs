@@ -113,7 +113,7 @@ test('loot batches keep their map, use distinct IDs and ignore swapped character
   assert.equal(new Set(original.map(d=>d.item.uid)).size,3);
   dropLootAt(1,2);
   await Promise.resolve();
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   workers.Loot.reply(inputs=>inputs.map(rollDrop));
   assert.equal(runtime.groundLoot.length,0);
 });
@@ -205,7 +205,7 @@ test('queued explosions respect pauses, target snapshots and map transitions',t=
 });
 
 test('drop calculations preserve currency multipliers, item level and class inputs',t=>{
-  const input = {level:70, classId:'berserker', rarityBonus:1, dropMult:3, opts:{}, pb:{}};
+  const input = {level:70, classId:'marauder', rarityBonus:1, dropMult:3, opts:{}, pb:{}};
   const random = t.mock.method(Math,'random',()=>0.5);
   const currency = rollDrop(input);
   assert.equal(currency.kind,'currency');

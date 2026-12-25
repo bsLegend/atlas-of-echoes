@@ -22,7 +22,7 @@ const { damagePlayer } = await load('engine/combat');
 const { damageTotem } = await load('engine/totems');
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
-setState(createNewSave('berserker'));
+setState(createNewSave('marauder'));
 Object.assign(runtime, { mode: 'map', mapTier: 16, mapStats: {}, leagues: {}, activeShrines: {} });
 
 test('enemy chaos hits on the player are halved; damage over time and reflect are not', t => {

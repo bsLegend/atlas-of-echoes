@@ -75,7 +75,7 @@ for(const id of ['ranger','templar','witch']) {
   });
 }
 
-for (const id of ['berserker','shadow','duelist']) {
+for (const id of ['marauder','shadow','duelist']) {
   test(id + ' alternates independent strokes and keeps the supporting boot grounded', () => {
     const {bones,pose}=heroPose(id,makeHero(id));
     const joint=(name,s)=>bones.find(b=>b.part.joint===name && b.part.side===s);

@@ -83,7 +83,7 @@ function enemyGlow(e, actor) {
 }
 
 const instancedProps = ['hoard','charge','remnant','runic','cache','digSite','vault'] as const;
-const meleeClasses = new Set(['berserker', 'duelist', 'shadow', 'templar']);
+const meleeClasses = new Set(['marauder', 'duelist', 'shadow', 'templar']);
 
 export const Engine3D = {
   actors: null as ReturnType<typeof actorStage>,
@@ -238,7 +238,7 @@ export const Engine3D = {
 
   /** Hero first, then scenery and monsters while the player is in the hideout. */
   async _loadSculptures() {
-    await loadSculpture(state?.classId || 'berserker');
+    await loadSculpture(state?.classId || 'marauder');
     await Promise.all(propNames.map(loadSculpture));
     this.propsReady = true;
     if (runtime.mode === 'map') this.rebuildLevel();
@@ -530,7 +530,7 @@ export const Engine3D = {
       else { hero.rowA = row(f, 'idle', t*.4); hero.rowB = row(f, 'run', hero.walk); hero.blend = hero.run; }
       hero.aura = 1.1; hero.tint = [.55, .75, 1, 0];
       this.actors.draw(f, hero, p.x, 0, p.y, Math.PI/2 - (p.aimAng || 0) + hero.turn*Math.min(1,hero.spin*1.2), heroScale3D*1.06, pixelScale*52);
-    } else loadSculpture(state.classId || 'berserker');
+    } else loadSculpture(state.classId || 'marauder');
     fx.fade(graphics.attacks);
     if (hero.spin > .05) fx.cyclone(p.x, p.y, 58*heroScale3D, hero.turn, '#8fb4ff', dt);
     fx.fade();

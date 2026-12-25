@@ -14,7 +14,7 @@ const {
 } = await server.ssrLoadModule('/src/engine/ascendancy.ts');
 
 const ALL = ['trial1', 'trial2', 'map6', 'map12'];
-function character(classId = 'berserker', level = 100, ascendancyMilestones = ALL) {
+function character(classId = 'marauder', level = 100, ascendancyMilestones = ALL) {
   const save = { classId, level, ascendancyMilestones, currencies:{chaos:5}, unspentPts:7, allocatedNodes:[0] };
   reconcileAscendancy(save);
   setState(save);

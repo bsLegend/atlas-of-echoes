@@ -27,7 +27,7 @@ const { prepareDelirium, updateNightmare, sweepHitsPlayer, updateDelirium, delir
   onDeliriumEnemyKilled, endDelirium, enterSimulacrum, exitSimulacrum, startWave, reviveInSimulacrum } = await load('engine/leagues/delirium');
 
 function map(tier=1,options={}) {
-  const save=createNewSave('berserker');
+  const save=createNewSave('marauder');
   setState(save);
   generateEndgameMap(BIOMES[0],tier,[],{mapSeed:42,...options});
   save.maps.push(createMap(tier));

@@ -166,7 +166,7 @@ export function sanitizeDeepEchoes(raw: any): DeepEchoSaveState {
 }
 
 export function createNewSave(classId) {
-  const cls = CLASSES[classId] || CLASSES.berserker;
+  const cls = CLASSES[classId] || CLASSES.marauder;
   const hero = {
     classId: cls.id,
     ascendancyId: null, allocatedAscendancyNodes: [], ascendancyMilestones: [],
@@ -487,7 +487,7 @@ export const reconcileLeagueTreePoints = reconcileAtlasPoints;
 // Saves and exports made before a class was renamed still hold its old ID.
 const legacyClasses = new Map([
   ['elementalist','duelist'], ['assassin','shadow'], ['druid','templar'],
-  ['paladin','templar'], ['necromancer','witch']
+  ['paladin','templar'], ['necromancer','witch'], ['berserker','marauder']
 ]);
 
 function migrateClass(p) {
@@ -525,7 +525,7 @@ export function migrateSave(p) {
   p.arcana = restoreArcana(p.arcana);
   p.divinationCards = Object.fromEntries(Object.entries(p.divinationCards || {})
     .filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0));
-  const cls = CLASSES[p.classId] || CLASSES.berserker;
+  const cls = CLASSES[p.classId] || CLASSES.marauder;
   const curDef = {
     gold: 0, transmute: 0, augmentation: 0, alteration: 0, essence: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
@@ -1039,7 +1039,7 @@ function activate(next: SaveFileContainer, index: number): boolean {
   if (slot) slots[index] = { ...slot, meta: { ...slot.meta, lastPlayedAt: Date.now() } };
   if (!persist({ ...next, slots, activeSlotIndex: index })) return false;
   resetCharacterRuntime();
-  setState(slot?.data ?? createNewSave('berserker'));
+  setState(slot?.data ?? createNewSave('marauder'));
   runtime.resoluteReduction = 0;
   emit('character-loaded');
   return true;

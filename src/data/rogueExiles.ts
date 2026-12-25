@@ -1,6 +1,6 @@
 export const ROGUE_EXILES = [
-  { id:'xandro', name:'Xandro Blooddrinker', classId:'berserker', type:'juggernaut', range:80, color:'#f43f5e', damage:1.3 },
-  { id:'vickas', name:'Vickas Giantbone', classId:'berserker', type:'juggernaut', range:130, color:'#fb923c', damage:1.4 },
+  { id:'xandro', name:'Xandro Blooddrinker', classId:'marauder', type:'juggernaut', range:80, color:'#f43f5e', damage:1.3 },
+  { id:'vickas', name:'Vickas Giantbone', classId:'marauder', type:'juggernaut', range:130, color:'#fb923c', damage:1.4 },
   { id:'orra', name:'Orra Greengate', classId:'ranger', type:'archer', range:370, color:'#84cc16', damage:1.1 },
   { id:'antalie', name:'Antalie Napora', classId:'ranger', type:'archer', range:400, color:'#67e8f9', damage:1.15 },
   { id:'igna', name:'Igna Phoenix', classId:'duelist', type:'cultist', range:210, color:'#ff5422', damage:1.2 },

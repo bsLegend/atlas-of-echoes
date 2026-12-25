@@ -13,8 +13,8 @@ export function cape(add,m,{w=6.4,flare=4,top=45,len=31,z=-5.4,slope=6,rag=0,tri
   const lo=[-w-flare-1.6,top-len-3,z-slope-4.5],hi=[w+flare+1.6,top+1,z+2.4];
   add({f:f(0),lo,hi},m,bones,h);if(trim)add({f:f(.24,1),lo,hi},trim,bones,h*.9);
 }
-export function plateLegs(add,{cloth={c:0x33302f,rough:.92,wear:.3,vary:.5},plate=STEEL,boot=LEATHER,trim=GOLD,w=1,cop=true,sab=true}={}){
-  for(const [s,k] of LR){
+export function plateLegs(add,{sides=LR,cloth={c:0x33302f,rough:.92,wear:.3,vary:.5},plate=STEEL,boot=LEATHER,trim=GOLD,w=1,cop=true,sab=true}={}){
+  for(const [s,k] of sides){
     add(wrinkle(U(1.6,cap([s*3.6,26,0],[s*5,15,1.4],3.9*w,2.8*w),cap([s*5,15,1.4],[s*5.8,8,.1],2.7*w,2.1*w)),.14),cloth,['hips','thigh'+k,'shin'+k],.36);
     const thigh=cap([s*4,24,.4],[s*4.9,17,1.3],4*w,3.1*w);
     add(I(.3,shell(thigh,.35,.4),box([s*4.7,20.4,4.2],[3.4*w,4.2,4],.8)),plate,'thigh'+k,.28);
@@ -27,8 +27,8 @@ export function plateLegs(add,{cloth={c:0x33302f,rough:.92,wear:.3,vary:.5},plat
     if(sab) add(I(.2,U(1,ell([s*6.3,1.9,3.6],[2.65,2,3.9])),box([s*6.3,2.6,4.6],[4,1.7,3.2],.4)),plate,'foot'+k,.26);
   }
 }
-export function plateArms(add,{sleeve={c:0x33302f,rough:.92,wear:.3,vary:.5},plate=STEEL,trim=GOLD,glove=LEATHER,w=1}={}){
-  for(const [s,k] of LR){
+export function plateArms(add,{sides=LR,sleeve={c:0x33302f,rough:.92,wear:.3,vary:.5},plate=STEEL,trim=GOLD,glove=LEATHER,w=1}={}){
+  for(const [s,k] of sides){
     add(wrinkle(U(1.5,ell([s*9.4,43.6,0],[3.2*w,3.5*w,3.2*w]),cap([s*10.2,42,-.3],[s*13.2,37.6,-1.3],2.7*w,2.2*w),cap([s*13.6,37,-1.4],[s*15.4,30.6,2.1],2.4*w,1.65*w)),.1),sleeve,['chest','arm'+k,'fore'+k],.35);
     add(cap([s*11.6,40.4,-.8],[s*12.8,38.3,-1.2],2.95*w,2.7*w),plate,'arm'+k,.26);
     add(U(.6,ell([s*13.7,37,-1.7],[2.3*w,2.2*w,2.45*w]),ell([s*15.5,37,-1.9],[1,1.6,1.5])),plate,'fore'+k,.26);
@@ -38,10 +38,10 @@ export function plateArms(add,{sleeve={c:0x33302f,rough:.92,wear:.3,vary:.5},pla
   }
 }
 // Overlapping shoulder plates with a rolled rim.
-export function lames(add,{plate=STEEL,alt=null,trim=GOLD,n=3,r=[5,4.2,5.6],at=[10.2,45.2,0],drop=1.9,out=1.05,tilt=.32,h=.27}={}){
-  for(const [s,k] of LR) for(let j=0;j<n;j++){
+export function lames(add,{sides=LR,plate=STEEL,alt=null,trim=GOLD,n=3,r=[5,4.2,5.6],at=[10.2,45.2,0],drop=1.9,out=1.05,tilt=.32,h=.27,thick=.55}={}){
+  for(const [s,k] of sides) for(let j=0;j<n;j++){
     const o=[s*(at[0]+j*out),at[1]-j*drop,at[2]],q=[r[0]-j*.35,r[1]-j*.25,r[2]-j*.4];
-    const sh=cut(.1,ell(o,q),ell([o[0]-s*.5,o[1]-.8,o[2]],q.map(v=>v-.55)),box([o[0]-s*3,o[1]-6.2,o[2]],[14,6,14],.1));
+    const sh=cut(.1,ell(o,q),ell([o[0]-s*.5,o[1]-.8,o[2]],q.map(v=>v-thick)),box([o[0]-s*3,o[1]-6.2,o[2]],[14,6,14],.1));
     add(rot(sh,'z',-s*tilt,o),j%2?alt||plate:plate,'arm'+k,h);
     add(rot(ring([o[0],o[1]+.1,o[2]],q[0]-.1,q[2]-.1,.3,.3),'z',-s*tilt,o),trim,'arm'+k,h*.75);
   }

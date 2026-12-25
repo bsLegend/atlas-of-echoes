@@ -1,6 +1,7 @@
 import {sph,ell,cap,box,ring,cyl,U,cut,I,shell,disp,rot,chain,noise,fbm} from './sdf.mjs';
 import {LR,fur,folds,wrinkle,horn,STEEL,DARK,GOLD,LEATHER,IRON,BONE} from './shared.mjs';
 import {humanoid} from './skeleton.mjs';
+import {start,seams,gemAt,HAIR} from './gear.mjs';
 import {cape,plateLegs,plateArms,face,lames,torsoOf} from './armor.mjs';
 const {sin,cos,atan2,hypot,abs,PI,max,min,sqrt}=Math;
 
@@ -91,11 +92,6 @@ export function marauder(){
   return {bones:B,pieces:P};
 }
 
-const HAIR={c:0xe2b964,rough:.55,wear:.5,vary:.55,c2:0x9a6a2a,pick:(x,y,z,n)=>(n-.45)*4};
-const start=o=>{const P=[];return {B:humanoid(o),P,add:(s,m,b,h)=>P.push({s,m,b,h})};};
-const seams=(s,off,w,...cuts)=>I(.15,shell(s,off,w),U(0,...cuts));
-const gemAt=(c,r,k=1)=>({f:(x,y,z)=>(abs(x-c[0])*.9+abs(y-c[1])*.62+abs(z-c[2])*.9*k-r)*.66,lo:c.map(v=>v-r*1.7),hi:c.map(v=>v+r*1.7)});
-
 // Ranger: pale plate over teal cloth, gold circlet, long blond hair and a recurve bow.
 export function ranger(){
   const {B,P,add}=start({sh:8});
@@ -161,30 +157,7 @@ export function duelist(){
   return {bones:B,pieces:P};
 }
 
-// Shadow: layered dark leather, deep hood with lit eyes, violet curved blades.
-export function shadow(){
-  const {B,P,add}=start({sh:8.2,lean:1});const CL={c:0x241b38,rough:.88,wear:.4,vary:.5,c2:0x0c0a16,pick:(x,y)=>(20-y)*.05},LE={c:0x352a4c,rough:.52,metal:.25,wear:.75,vary:.5};
-  const ED={c:0x6d5f92,rough:.4,metal:.8,wear:.8,vary:.3},VI={c:0xa24bff,emit:1,rough:.2,wear:0,vary:.1},t=torsoOf(.9,.95);
-  add(t,CL,['hips','spine','chest'],.36);
-  for(let j=0;j<4;j++) add(I(.2,shell(t,.55+j*.12,.42),rot(box([0,41-j*3.3,0],[9,1.35,9],.4),'x',.12,[0,40,0])),LE,['spine','chest'],.26);
-  add(seams(t,1.15,.34,rot(box([0,38,0],[.8,14,12],.2),'z',.6,[0,38,0]),rot(box([0,38,0],[.8,14,12],.2),'z',-.6,[0,38,0])),ED,['spine','chest'],.2);
-  add(I(.2,shell(t,1,.5),box([0,28.4,0],[12,1.5,12],.3)),LE,'hips',.24);add(gemAt([0,28.6,6],1.5),ED,'hips',.2);
-  for(const z of [1,-1]) add({f:(x,y,q)=>{const k=(27-y)/16;return max(abs(q*z-5-k*2.4-.4*sin(x*1.7+k*2))-.62,abs(x)-3.8+k*1.6,y-27,11+4*noise(x*1.1,z,2)-y)*.75;},lo:[-4.2,10,z>0?3:-10],hi:[4.2,27.5,z>0?10:-3]},CL,'hips',.27);
-  plateLegs(add,{cloth:CL,plate:LE,boot:LE,trim:ED,w:.88});plateArms(add,{sleeve:CL,plate:LE,trim:ED,glove:CL,w:.88});
-  lames(add,{plate:LE,trim:ED,n:3,r:[4.6,3.5,5],at:[9.4,45,.6]});
-  cape(add,CL,{w:6.4,flare:4.4,len:31,rag:4.5,z:-4.6});
-  const hood=U(1.8,ell([0,52,.6],[4.7,5.6,5.3]),cap([0,55,-1],[0,56.4,-5],2.8,.8),ell([0,47.4,.6],[6,3,5.2]));
-  add(folds(cut(.5,hood,ell([0,51.2,6],[3.1,4.3,5.6])),7,.18),CL,'head',.27);
-  add(seams(hood,.1,.36,shell(ell([0,51.2,6],[3.1,4.3,5.6]),.3,.32)),LE,'head',.2);
-  add(ell([0,51,1.8],[2.7,3.8,2.4]),{c:0x07060c,rough:1,wear:0,vary:0},'head',.3);
-  add(cut(.2,shell(ell([0,49.2,1.8],[3,3,3]),.2,.4),box([0,52,3],[4,1.9,6],.2)),LE,'head',.24);
-  for(const s of [1,-1]) add(rot(ell([s*1.35,51.7,4.3],[1.05,.34,.5]),'z',s*.3,[s*1.35,51.7,4.3]),{c:0xd58bff,emit:1,wear:0,vary:0},'head',.16);
-  for(const [s,k] of LR){ const x=s*15.7,y=27.6;add(cap([x,y,-2.6],[x,y,5.6],.66),LE,'hand'+k,.2);add(ell([x,y,-3.2],[.8,1.1,.9]),ED,'hand'+k,.18);
-    add(U(.3,box([x,y,6],[.6,2.7,.7],.4),cap([x,y-2.4,6],[x,y-3.4,8.4],.5,.1)),ED,'hand'+k,.18);
-    const blade=(w0,g)=>({f:(X,Y,Z)=>{const u=Z-6,c=y-.6+u*u*.021,w=w0*(1-(u/22)**2),e=abs(Y-c);return max(abs(X-x)-g*(1-e/(w0*1.15)),e-w,-u,u-21.8)*.62;},lo:[x-.9,y-3,6],hi:[x+.9,y+12,28]});
-    add(blade(2.05,.62),VI,'hand'+k,.14);add(I(0,blade(2.4,.6),{f:(X,Y,Z)=>{const u=Z-6;return .7-(Y-(y-.6+u*u*.021));},lo:[-99,-99,-99],hi:[99,99,99]}),ED,'hand'+k,.15);}
-  return {bones:B,pieces:P};
-}
+export {shadow} from './ascendancies/shadow.mjs';
 
 // Templar: ivory and gold plate, sun halo, kite shield and sun mace.
 export function templar(){

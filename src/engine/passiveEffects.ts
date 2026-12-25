@@ -6,6 +6,10 @@ import { currentAscendancy } from './ascendancy';
 import { getMasteryEffect } from '../data/passiveTree';
 
 type Values=Record<string,number>;
+export function lowLife(){
+  const p=runtime.player;
+  return p.hp<p.maxHp*.5;
+}
 // Hierophant: Ritual of Awakening (34434) and Pursuit of Faith (1105).
 const RITUAL_PEN_PER_TOTEM=4, RITUAL_MAX_PEN=20, PURSUIT_TOTEM_AREA=20;
 const add=(v:Values,k:string,n:number)=>{v[k]=(v[k]||0)+n;};
@@ -14,7 +18,7 @@ function merge(v:Values,x){
 }
 
 // Cache only equipment-independent totals. Re-evaluate conditions and charges every query.
-function compile(jewels,allocated:Set<number>){
+function compile(jewels,allocated:Set<number>,granted:string){
   const base:Values={}, flags=new Set<string>(), families=new Set<string>();
   const nodes=new Set<number>(), majors=new Set<number>(), keys=new Set<string>();
   const rules:Partial<Record<Condition,Values>>={}, stacks=[];
@@ -43,22 +47,24 @@ function compile(jewels,allocated:Set<number>){
   }
   for(const id of allocated) collect(jewels.nodes[id]);
   for(const id of jewels.granted) collect(jewels.nodes[id]);
+  for(const id of granted.split(',').map(Number)) if(id&&!allocated.has(id)) collect(jewels.nodes[id]);
   for(const n of currentAscendancy()?.nodes??[]) if(state.allocatedAscendancyNodes.includes(n.id)){
     if(n.type==='major') majors.add(+n.id);
     merge(base,n.stats);
   }
   const ids=[...allocated];
   const choices=ids.map(i=>state.allocatedMasteries[i]);
-  return {base,nodes,majors,flags,keys,families,rules,stacks,ids,choices,
+  return {granted,base,nodes,majors,flags,keys,families,rules,stacks,ids,choices,
     sockets:state.socketedJewels,asc:state.ascendancyId,ascIds:state.allocatedAscendancyNodes.slice()};
 }
 let cache:ReturnType<typeof compile>;
-export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge=false,maxCharges=false,frenzyCap?:number){
-  if(!cache || cache.sockets!==state.socketedJewels || cache.asc!==state.ascendancyId ||
+export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge=false,maxCharges=false,frenzyCap?:number,grantedNodes:number[]=[]){
+  const granted=grantedNodes.join();
+  if(!cache || cache.granted!==granted || cache.sockets!==state.socketedJewels || cache.asc!==state.ascendancyId ||
     cache.ascIds.length!==state.allocatedAscendancyNodes.length ||
     cache.ascIds.some((id,i)=>id!==state.allocatedAscendancyNodes[i]) ||
     cache.ids.length!==allocated.size || cache.ids.some((id,i)=>state.allocatedNodes[i]!==id || cache.choices[i]!==state.allocatedMasteries[id])){
-    cache=compile(jewels,allocated);
+    cache=compile(jewels,allocated,granted);
   }
   const {base,nodes,majors,flags,keys,families,rules,stacks}=cache;
   const v={...base}, has=(id:number)=>nodes.has(id), a=(id:number)=>majors.has(id), m=(id:string)=>flags.has(id);
@@ -70,7 +76,7 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   const totems=runtime.totems.length, moving=p.stationaryT===0 && p.walkT>0;
   const channel=!!(p.channelDecayT>0 || runtime.winterOrbChannelTimer>0 || runtime.effects.some(e=>e.type==='gem_channel'));
   const fortified=p.fortifyT>0 || (a(31700)&&!!weapon&&!['bow','wand'].includes(weapon));
-  const leech=!!remaining('leech'), low=p.hp<p.maxHp*.5;
+  const leech=!!remaining('leech'), low=lowLife();
   if(a(1734)) add(v,'maxEnd',1);
   if(a(44482)) add(v,'maxFrenzy',1);
   if(a(62504)) add(v,'maxPower',1);

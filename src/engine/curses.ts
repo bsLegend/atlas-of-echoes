@@ -12,6 +12,7 @@ import { nearby, nearbyTargets } from './ascendancyEffects';
 import { bulk } from './spatial';
 import { witherMultiplier, curseBoss, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
 import { taken } from './ailments';
+import { chaosBonuses } from './passiveCombat';
 
 export { CURSE_DEFS, getEnemyCurseModifiers };
 
@@ -250,8 +251,8 @@ export function equippedHexes(st):string[] {
   return state.hotbar.filter(id=>CURSE_DEFS[id]?.kind==='hex' && !passiveCurse(id,equippedLinks(id))).slice(0,limit(st));
 }
 
-export function baneStats(base:number, durMult:number, count:number, st) {
-  const dot = (1+(st.moreDot||0)/100)*(1+((st.dotMultiplier||0)+(st.chaosDotMulti||0)+(st.dotDamage||0))/100);
+export function baneStats(base:number, durMult:number, count:number, st, supps:string[]=[]) {
+  const dot = supps.reduce((n,k)=>n*(1+(SUPPORT_GEMS[k]?.moreDotPct||0)/100),1)*(1+(st.moreDot||0)/100)*(1+((st.dotMultiplier||0)+(st.chaosDotMulti||0)+(st.dotDamage||0))/100);
   return {dps:base*dot*(1+0.35*count),remaining:3*durMult*(1+0.5*count),hexCount:count};
 }
 
@@ -286,7 +287,7 @@ export function castCurse(id:string,x:number,y:number,level:number,st,params,cha
   }) : [];
   for (const e of nearbyTargets({x,y},r,Infinity)) {
     if (e.inStasis) {
-      if (sk.type==='bane') e.bane = baneStats(chaosDps,params.durMult,0,st);
+      if (sk.type==='bane') e.bane = baneStats(chaosDps,params.durMult,0,st,params.supps);
       continue;
     }
     if (sk.type==='hex') {
@@ -308,7 +309,7 @@ export function castCurse(id:string,x:number,y:number,level:number,st,params,cha
     }
     let count = 0;
     for (const h of selected) if (applyCurse(e,h.key,h.lvl,st,false,h.duration,h.links)) count++;
-    e.bane = baneStats(chaosDps,params.durMult,count,st);
+    e.bane = baneStats(chaosDps,params.durMult,count,st,params.supps);
   }
 }
 
@@ -349,12 +350,16 @@ export function curseDotDamage(e:Enemy,dt:number,st,grounds) {
     if (zone.elem==='fire') fire = Math.max(fire,tick);
     else chaos = Math.max(chaos,tick);
   }
+  if (e.ashCoverT>0) fire *= 1.2;
   if (e.bane) {
     chaos += e.bane.dps*Math.min(dt,e.bane.remaining/m.ailmentDecayMult);
     if ((e.bane.remaining-=dt*m.ailmentDecayMult)<=1e-9) delete e.bane;
   }
   fire *= ((e.mods?.some(v=>v.id==='elem_resistant') ? 0.6 : 1)+(e.ailments?.scorchEffect||0)+(e.ailments?.combustion||0)+m.fireResDelta/100);
-  chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100)*witherMultiplier(e);
+  if (chaos) {
+    const bonus = chaosBonuses(st,e);
+    chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100+bonus.res)*bonus.more*witherMultiplier(e);
+  }
   for (const mod of e.expMods || []) {
     if (mod.danger?.drElem==='fire') fire *= 1-(mod.danger.drPct ?? 0.8);
     if (mod.danger?.drElem==='chaos') chaos *= 1-(mod.danger.drPct ?? 0.8);

@@ -169,6 +169,10 @@ export interface Item {
   grantedAuraLvl?: number;
   /** Passive tree node ID rolled by Impossible Escape. */
   escapeKeystone?: number;
+  /** Passive tree node ID granted by Skin of the Lords. */
+  grantedKeystone?: number;
+  /** Aura without reservation, rolled by Aul's Uprising. */
+  freeAuraId?: string;
   /** Watcher's Eye rolls. Each applies only while its aura is active. */
   auraMods?: import('./data/watchersEye').AuraMod[];
   [key: string]: any;
@@ -279,6 +283,15 @@ export type SkillTag =
 
 export type AilmentType = 'decay'|'ignite'|'bleed'|'poison'|'shock'|'chill'|'freeze'|'scorch'|'brittle'|'sap';
 
+export interface KillExplosion {
+  /** Fraction of maximum life. */
+  lifePct: number;
+  radius: number;
+  elem: 'phys' | 'fire';
+  /** Only burning damage over time triggers it, never a hit. */
+  burning?: boolean;
+}
+
 export interface AilmentInstance {
   bonechill?:boolean;
   type: AilmentType;
@@ -288,6 +301,8 @@ export interface AilmentInstance {
   aggravated?: boolean;
   sourceCrit?: boolean;
   combustion?: number;
+  /** Explosion of enemies this ignite kills. */
+  killExplosion?: KillExplosion;
   aura?: boolean;
 }
 
@@ -304,6 +319,8 @@ export interface EnemyAilmentState {
   poisonStacks: number;
   bleedStacks: number;
   combustion: number;
+  /** Explosion of the ignite that currently deals damage. */
+  killExplosion?: KillExplosion;
   crimsonDance?: boolean;
   strikeTwice?: boolean;
   heavySnows?: boolean;
@@ -429,6 +446,8 @@ export interface SupportDef {
   moreDotPct?: number;
   moreAilmentPct?: number;
   hitMultiplier?: number;
+  /** Multiplies the hit damage of a skill, but none of its damage over time. */
+  moreHitDmg?: number;
   shockDamageMultiplier?: number;
   ailmentStats?: StatsMap;
   elemMore?: { elem: 'phys' | 'fire' | 'cold' | 'light' | 'chaos'; mult: number };
@@ -519,8 +538,8 @@ export interface SupportDef {
   projSpeedPct?: number;
   forkCount?: number;
   forkDepth?: number;
-  /** Physical explosion of enemies killed by a supported hit. lifePct is a fraction of maximum life. */
-  killExplosion?: { lifePct: number; radius: number };
+  /** Explosion of enemies killed by a supported hit, or only by supported burning damage. */
+  killExplosion?: KillExplosion;
   /** Increased area and repeat chance (percent) of spells triggered through Cast on Critical Strike. */
   triggerAreaPct?: number;
   triggerRepeatChance?: number;
@@ -876,10 +895,16 @@ export interface Enemy {
   maimT?: number;
   impulse?: { x:number; y:number; remaining:number };
   blindT?: number;
+  /** Seconds left of Intimidate (10% more damage taken) and of being Covered in Ash or Frost (20% more fire or cold damage taken). */
+  intimidatedT?: number;
+  ashCoverT?: number;
+  frostCoverT?: number;
   ruptureStacks?: number;
   ruptureT?: number;
   stunT?: number;
   ailments?: EnemyAilmentState;
+  /** Recent cold hits too small to freeze on their own, and when the next build-up freeze is allowed. */
+  freezeBuildUp?: { hits: { time: number; damage: number }[]; readyAt: number };
   _lastOverkill?: number;
   _killedByAshBurn?: boolean;
   prideTime?: number;

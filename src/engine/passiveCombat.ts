@@ -99,6 +99,15 @@ export function resistanceLoss(e:object,key:string,tree:Tree){
   return (key==='fire'&&tree.a(33645)&&status.fire>now?.18:0)+(status.area>now&&tree.a(39834)?.18:0)
     +(exposure?.25+(tree.a(61259)?.18:0):0);
 }
+/** Bonuses to chaos damage taken, shared by hits, poison and Bane. `res` is a share of resistance removed. */
+export function chaosBonuses(st,e){
+  const {a,v}=st.tree as Tree, p=runtime.player;
+  return {
+    res:resistanceLoss(e,'chaos',st.tree)+(v.chaosPen||0)/100+(st.asc?.consumingQuestions?.15:0)
+      +(a(27096)&&Math.hypot(e.x-p.x,e.y-p.y)<240?.2:0),
+    more:a(25309)&&e.curses?.length?1.3:1
+  };
+}
 export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,periodic){
   const {rules,v,has,a,m,weapon,dual,one}=st.tree as Tree;
   const p=runtime.player, ail=e.ailments, cursed=!!e.curses?.length, chilled=ail?.chillEffect>0;
@@ -116,6 +125,8 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
   if(ail?.shockEffect) apply(rules.shock);
   if(ail?.poisonStacks) apply(rules.poison);
   const inc=(cursed?v.cursedDamage||0:0)+(chilled?(v.chilledDamage||0)+(!periodic&&st.uniques?.has('hyperboreus')?UNIQUE_EFFECTS.hyperboreusChilledDamage:0):0)+(e.rarity==='rare'?v.rareDamage||0:0)
+    +(burning&&st.uniques?.has('gangs_momentum')?UNIQUE_EFFECTS.gangDamage:0)
+    +(!periodic&&cursed&&st.uniques?.has('doedre_scorn')?UNIQUE_EFFECTS.doedreDamagePerCurse*e.curses.length:0)
     +(e.hp<e.maxHp*.5?v.lowDamage||0:0)+(attack?(mod.attackDamage||0)+(mod[weapon+'Damage']||0)
     +(dual?mod.dualDamage||0:0)+(one?mod.oneDamage||0:mod.twoDamage||0):0)
     +(spell?mod.spellDamage||0:0)+(melee?mod.meleeDamage||0:0)+(slam?mod.slamDamage||0:0)
@@ -216,6 +227,7 @@ export function killEvents(st,e,dot){
   const {has,a,m}=st.tree as Tree;
   const p=runtime.player;
   recent('kill',4,true);
+  if(st.uniques?.has('esh_mirror')&&e.ailments?.shockEffect) recent('shockedKill',4,true);
   if(e.ailments?.isFrozen) mark('shatter');
   if(has(18703)&&Math.random()<.25) mark('onslaught',5);
   if(m('dot_new1')&&dot) heal(p,2);
@@ -265,7 +277,9 @@ export function tickPassives(dt:number,st,gain:Gain){
   }
   for(let i=c.recoup.length-1;i>=0;i--){
     const r=c.recoup[i];
-    if(p.hp>0) p.hp=Math.min(p.maxHp,p.hp+r.rate*Math.min(dt,r.seconds));
+    const gain=r.rate*Math.min(dt,r.seconds);
+    if(r.mana) p.mp=Math.min(Math.max(p.mp,st.effectiveMaxMp),p.mp+gain);
+    else if(p.hp>0) p.hp=Math.min(p.maxHp,p.hp+gain);
     if((r.seconds-=dt)<=0)c.recoup.splice(i,1);
   }
 }

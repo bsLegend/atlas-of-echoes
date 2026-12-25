@@ -303,7 +303,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
       `)}
       ${statCard('Critical, Speed & Skill Modifiers', '\uE102', 'text-yellow-300', `
         ${statRow('Accuracy Rating', st.accuracy, 'Includes +5 per point of Dexterity')}
-        ${statRow('Critical Strike Chance', `${st.crit}%`, (critNotes[0] || 'Hard cap 98%') + ((st.spellCritPct || 0) > 0 ? ` • +${st.spellCritPct}% Spell Crit` : ''), st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
+        ${statRow('Critical Strike Chance', `${+(st.crit*st.critChanceMult).toFixed(1)}%`, (critNotes[0] || 'Hard cap 98%') + ((st.spellCritPct || 0) > 0 ? ` • +${st.spellCritPct}% Spell Crit` : ''), st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
         ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
         ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * st.frenzySpeed}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
         ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${cocTiming(st.cdrMult).ms.toFixed(2)} ms • Dash & skills`, 'text-rose-300')}

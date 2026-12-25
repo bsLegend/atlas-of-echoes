@@ -1,3 +1,4 @@
+import { getPlayerStats } from '../../state/stats';
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { balanceBonusOrb } from '../../data/currencies';
@@ -469,7 +470,7 @@ export function reviveInSimulacrum() {
   if (!s || --s.lives<=0) return false;
   const p=runtime.player, d=fog();
   p.x=d.x; p.y=d.y+380;
-  p.hp=p.maxHp; p.es=p.maxEs; p.mp=p.maxMp;
+  p.hp=p.maxHp; p.es=getPlayerStats().startingEs; p.mp=p.maxMp;
   p.bleedT=p.exilePoison=0;
   d.protection=3;
   showLootBanner('Simulacrum · '+s.lives+' portals remaining','text-purple-300');

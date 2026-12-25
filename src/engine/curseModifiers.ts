@@ -52,5 +52,6 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
 export function curseTaken(e, m:typeof neutral, element:string, dot=false, projectile=false) {
   const low = e.hp <= e.maxHp*0.5 ? m.lowLifeTakenPct : 0;
   return 1 + (low + (element==='phys' ? m.physTakenPct : 0)
+    + (element==='fire' && e.ashCoverT>0 || element==='cold' && e.frostCoverT>0 ? 20 : 0)
     + (dot ? m.dotTakenPct : projectile ? m.projTakenPct : 0))/100;
 }

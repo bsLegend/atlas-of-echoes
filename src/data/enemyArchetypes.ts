@@ -141,7 +141,6 @@ export function computeMonsterDamage(opts: {
     : (ENEMY_ARCHETYPES[opts.archetype || 'melee']?.dmgMult ?? 1.0);
 
   let addBonus = Math.max(0, Number(opts.mapStats?.dmg) || 0) / 100;
-  if (opts.mapStats?.extraElem) addBonus += 0.20;
 
   const mods = Array.isArray(opts.mods) ? opts.mods : [];
   for (let i = 0; i < mods.length; i++) {

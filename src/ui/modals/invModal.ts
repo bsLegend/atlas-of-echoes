@@ -211,7 +211,7 @@ export function renderInvModal() {
       ${stat('Chaos Res',st.chaosRes,'text-purple-300','%')}
     </dl>
     <dl class="grid grid-cols-2 gap-x-5 px-2 py-2">
-      ${stat('Crit Chance', st.crit, 'text-yellow-300', '%')}
+      ${stat('Crit Chance', +(st.crit*st.critChanceMult).toFixed(1), 'text-yellow-300', '%')}
       ${stat('Crit Multi', st.critMulti, 'text-yellow-200', '%')}
     </dl>
     <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">

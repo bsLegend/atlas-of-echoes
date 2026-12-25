@@ -1,3 +1,6 @@
+/** Share of each monster hit that the Added Elemental modifier adds as its element. */
+export const ADDED_ELEMENTAL = 0.35;
+
 export const MAP_MOD_POOL = [
   { id:'pack1',   text:'+30% Monster Pack Size',                    pack:30, iiq:15, iir:10 },
   { id:'pack2',   text:'+45% Monster Pack Size, +20% Monster Dmg',  pack:45, dmg:20, iiq:22, iir:15 },

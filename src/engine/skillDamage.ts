@@ -1,3 +1,4 @@
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
 import { skillAtLevel } from '../data/skillLevels';
 import { SKILLS, HERALD_SKILLS } from '../data/skills';
 import { ELEM_LIST } from '../data/statsMeta';
@@ -99,8 +100,12 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
   if (player?.innervationT>0) flat.light += (24+7*skLvl)*effectiveness;
   const unique = st.uniques;
+  if ((isAttack || isSpell) && unique?.has('the_covenant')) {
+    const { flatBase, flatPerLvl } = SUPPORT_GEMS.flat_chaos;
+    flat.chaos += (flatBase + (UNIQUE_EFFECTS.covenantLevel-1)*flatPerLvl)*effectiveness;
+  }
   const elements = ['fire','cold','light'] as const;
-  const dot = opts.dot ?? (sk.doesNotHit || skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
+  const dot = opts.dot ?? (sk.doesNotHit || skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .8*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
 
   let buckets: Float64Array;
   let appliedConversions: ConversionEntry[] = [];
@@ -140,6 +145,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       nonSkillConv.cold.chaos  = Math.max(nonSkillConv.cold.chaos || 0, 100);
       nonSkillConv.fire.chaos  = Math.max(nonSkillConv.fire.chaos || 0, 100);
     }
+    if (unique?.has('voltaxic_rift')) nonSkillConv.light.chaos = Math.max(nonSkillConv.light.chaos || 0,100);
     if (st.keystones && st.keystones.has('avatar_fire')) {
       nonSkillConv.phys.fire  = (nonSkillConv.phys.fire || 0) + 100;
       nonSkillConv.light.fire = (nonSkillConv.light.fire || 0) + 100;
@@ -224,7 +230,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       zeroDamageType(buckets, 'chaos');
     }
   }
-  if (isAttack && unique?.has('dyadian')) zeroDamageType(buckets, 'phys');
+  if (unique?.has('oro_sacrifice') || isAttack && (unique?.has('dyadian') || unique?.has('piscators'))) zeroDamageType(buckets, 'phys');
   let brutalityBlocked = false;
   if (defs.some(g => g.onlyPhys)) {
     brutalityBlocked = (sumDamageType(buckets, 'phys') <= 0);
@@ -250,7 +256,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (skillId==='soul_vortex') globalMoreMult *= 1+.15*(player?.soulCharges||0);
   if (isSpell && sk.type!=='rf') globalMoreMult *= 1+(player?.rfActive ? player.rfMore || 0 : 0);
   if (dot!=null) {
-    globalMoreMult *= (1+(st.dotMulti||0)/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
+    globalMoreMult *= (1+((st.dotMulti||0)+(st[sk.elem+'DotMulti']||0))/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
     for (const g of defs) {
       globalMoreMult *= 1+(g.moreDotPct||0)/100;
       if (sk.elem==='fire') globalMoreMult *= 1+(g.moreBurnDotPct||0)/100;
@@ -280,6 +286,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     if (g.moreDmgPerEnduranceCharge && sk.tags.includes('Melee')) globalMoreMult *= 1+(st.effEnd??st.effEndurance??0)*g.moreDmgPerEnduranceCharge/100;
     if (opts.forTooltip && g.minDmgMult) globalMoreMult *= (g.minDmgMult+g.maxDmgMult)/2;
     if (g.moreDmg && !(g.areaDamageOnly && sk.dealsAreaDamage===false)) globalMoreMult *= g.moreDmg;
+    if (g.moreHitDmg && dot==null && sk.type!=='bane') globalMoreMult *= g.moreHitDmg;
     if (g.moreSpellDmg && isSpell) globalMoreMult *= g.moreSpellDmg;
   }
   if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
@@ -375,7 +382,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
     + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0)
     + (st.dmgPct || 0);
-  const perIncrease = gear.longshot ? {} : undefined;
+  const perIncrease = gear.longshot || unique?.has('taming') ? {} : undefined;
   const { dmgMap, totalDmg } = scaleConvertedBuckets(buckets, {
     perIncrease,
     sharedInc,

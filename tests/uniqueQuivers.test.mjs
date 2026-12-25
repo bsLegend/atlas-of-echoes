@@ -108,7 +108,7 @@ test('unique quivers have flavor, quiver offhandType, bow-only equip rules, and 
     assert.equal(legacy.offhandType, 'quiver', id);
     assert.deepEqual(legacy.tags, [], id);
     assert.equal(fitsOffhand('ranger', bow, legacy), true, id);
-    assert.equal(fitsOffhand('ranger', sword, legacy), false, id);
+    assert.equal(fitsOffhand('ranger', sword, legacy), id === 'skirmish', id);
     assert.equal(fitsOffhand('ranger', staff, legacy), false, id);
   }
 });

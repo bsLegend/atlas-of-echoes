@@ -37,7 +37,7 @@ test('Righteous Fire uses only the life and shield pools and boosts other spells
   setup();
   const p = {maxHp:500,maxEs:200};
   const st = {rawFlatDmg:500,gear:{fireSpell:300}};
-  close(calculateSkillDamage(p,'righteous_fire',st,[],20).totalDmg,490);
+  close(calculateSkillDamage(p,'righteous_fire',st,[],20).totalDmg,560);
   const hero = setup();
   hero.unlockedSkills.righteous_fire = 20;
   const before = computeSkillMetrics('fireball').avgHit;

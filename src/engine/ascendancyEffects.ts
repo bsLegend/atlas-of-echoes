@@ -9,6 +9,8 @@ import { applyHitAilments, legacyScorch, spread, tickEnemyAilments } from './ail
 import type { Enemy } from '../types';
 import { applyDamage, castSkill, damagePlayer, gainCharge, recordDummyDamage } from './combat';
 import { spawnFloater } from './update';
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
+import { mark as remember } from './passiveEvents';
 
 type Point = { x: number, y: number };
 type Actor = Point & { hitAt?:number, until: number, next: number, hp: number };
@@ -120,8 +122,11 @@ function summonSpirit() {
   pulse(p,85,'#7dd3ac','Answered Call');
 }
 
+const wearing = (fx:string) => Object.values(state.equipped).some(it=>it?.fx===fx && !it.bricked);
+
 function warcry() {
-  if (!ready('cry',3)) return;
+  if (!ready('cry',wearing('redblade_banner') ? 3/UNIQUE_EFFECTS.redbladeCooldown : 3)) return;
+  remember('warcry');
   const a = ascCombat(), p = runtime.player;
   a.timers.afterCry = a.time+2;
   pulse(p,320,'#ffb36b','Warcry');
@@ -355,7 +360,7 @@ export function tickAscendancyTarget(e, dt: number) {
   }
 }
 
-export function handleLeech(value: number, strong: boolean) {
+export function handleLeech(value: number, strong: boolean, spareToEs = false) {
   const f = ascendancyFlags(), p = runtime.player;
   const amount = value * (strong ? 0.55 : 0.22);
   if (f.vitalitySiphon && !strong) {
@@ -363,6 +368,8 @@ export function handleLeech(value: number, strong: boolean) {
     return;
   }
   const instant = f.ravenousDoubt ? amount*0.35 : amount;
+  const spare = p.hp+instant-p.maxHp;
+  if (spare>0 && (spareToEs || wearing('soul_tether'))) p.es = Math.min(p.maxEs,p.es+Math.min(instant,spare));
   p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+instant*(f.graspingWounds ? 1.2 : 1));
   if (f.sapOfNightmares) p.es = Math.min(p.maxEs,p.es+instant);
   if (f.ravenousDoubt) ascCombat().leech.push({ duration:2,dps:(amount-instant)/2 });
@@ -539,7 +546,7 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
   const combat = ascCombat();
   const d = combat.dummy as Enemy;
   if (d) {
-    for (const key of ['stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
+    for (const key of ['stunT','maimT','timeFreeze','intimidatedT','ashCoverT','frostCoverT']) if (d[key]>0) d[key]-=dt;
     legacyScorch(d,st,Math.hypot(d.x-runtime.player.x,d.y-runtime.player.y)<=200);
     const damage = tickEnemyAilments(d,dt,false,st)+curseDotDamage(d,dt,st,grounds);
     updateEnemyCurses(d,dt,st);

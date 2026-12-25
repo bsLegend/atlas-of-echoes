@@ -8,6 +8,7 @@ const server = await createServer({
 after(()=>server.close());
 const load = name => server.ssrLoadModule('/src/'+name+'.ts');
 const { applyHitAilments, tickEnemyAilments, getAilmentThreshold, actionSpeed, spread, taken } = await load('engine/ailments');
+const { simulation } = await load('engine/clock');
 const { getSupportDefs } = await load('data/supports');
 const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
@@ -270,6 +271,37 @@ test('Freeze duration and boss floor',()=>{
   assert.equal(e.ailments.isFrozen,false);
   hit(e,{cold:35},{freezeChance:100,freezeDuration:50});
   close(e.ailments.instances.find(i=>i.type==='freeze').remaining,0.9);
+});
+
+test('small cold hits freeze together within 1 s, at most once every 3 s',()=>{
+  const wait=seconds=>{ for(let i=0;i<Math.round(seconds*30);i++) simulation.advance(1000/30,()=>{},()=>false); };
+  const frozen=(e,cold,stats={freezeChance:100},opts={})=>hit(e,{cold},stats,opts).find(i=>i.type==='freeze');
+  // A maximum life of 1000 needs 50 cold damage for 0.3 s.
+  const e=enemy();
+  assert.equal(frozen(e,20),undefined);
+  assert.equal(frozen(e,20),undefined);
+  close(frozen(e,20).remaining,0.36);
+  // The total starts over and the enemy is on cooldown.
+  for(let i=0;i<5;i++) assert.equal(frozen(e,20),undefined);
+  // Big hits ignore the cooldown.
+  close(frozen(e,100).remaining,0.6);
+  close(frozen(e,100).remaining,0.6);
+  wait(2.9);
+  for(let i=0;i<5;i++) assert.equal(frozen(e,20),undefined);
+  wait(0.2);
+  assert.ok(frozen(e,20),'hits from the last second still count');
+
+  const slow=enemy();
+  for(let i=0;i<10;i++) { assert.equal(frozen(slow,20),undefined); wait(0.5); }
+
+  const lucky=enemy();
+  for(let i=0;i<10;i++) assert.equal(frozen(lucky,20,{}),undefined,'no freeze chance');
+  assert.equal(frozen(lucky,30,{},{isCrit:true}),undefined,'earlier hits did not count');
+  assert.ok(frozen(lucky,30,{},{isCrit:true}),'critical hits count');
+
+  const immune=enemy();
+  for(let i=0;i<5;i++) assert.equal(frozen(immune,30,{freezeChance:100,cannotInflict:{freeze:true}}),undefined);
+  assert.equal(hit(enemy(),{light:1000},{freezeChance:100}).some(i=>i.type==='freeze'),false);
 });
 
 test('Scorch, Brittle and Sap respect minima, caps and Elemental Focus',()=>{

@@ -35,8 +35,8 @@ test('computeMonsterDamage applies halved base to archetypes, rarities, and modi
     mapStats: { dmg: 30, extraElem: 'fire' },
     mods: [{ id: 'gargantuan' }, { id: 'overcharged' }],
   });
-  // addBonus = 0.30 + 0.20 + 0.25 + 0.20 = 0.95 (below 1.15 cap)
-  assert.equal(modded, Math.round(t16Base * 1.45 * 0.85 * 1.95));
+  // Added Elemental is a separate part of the hit. addBonus = 0.30 + 0.25 + 0.20 = 0.75 (below 1.15 cap)
+  assert.equal(modded, Math.round(t16Base * 1.45 * 0.85 * 1.75));
 
   const capped = computeMonsterDamage({
     tier: 16,

@@ -19,7 +19,7 @@ import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
 
-import { ARC_DAMAGE_PER_CHAIN, ARC_OVERLOAD_TARGETS, AURAS, gearSkillLevel, OVERLOAD_TARGETS, SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, AURAS, gearSkillLevel, overloadTargets, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META, localDamageLabel } from '../data/statsMeta';
 
@@ -537,9 +537,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     rawCrit *= 1+.1*st.effPower;
     suppCritMulti += (20+quality/2)*st.effPower;
   }
-  rawCrit *= suppCritChanceMult;
+  rawCrit *= suppCritChanceMult*st.critChanceMult;
   const pureDot = sk.doesNotHit || skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
-  const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
+  const neverCrits = pureDot || castParams.isAttack && (st.tree.has(63620) || st.tree.has(31961) && sk.tags.includes('Melee'));
+  const critChance = neverCrits ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
   const critMulti = st.keystones.has('eo') || st.uniques.has('ungil_harmony') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
@@ -615,13 +616,13 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const cocEstDps = cocProcsPerSec ? cocProcsPerSec * links.reduce((total, id) => {
     const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(SKILLS[id],st);
     const hit = computeSkillDamageBreakdown(id, st, [], level, { forTooltip: true })?.totalDmg || 0;
-    return total + hit * (1 + st.crit / 100 * (critMulti / 100 - 1));
+    return total + hit * (1 + st.crit * (st.critChanceMult ?? 1) / 100 * (critMulti / 100 - 1));
   }, 0) / links.length * (hasCwc ? 1 : 1+SUPPORT_GEMS.coc.triggerRepeatChance/100) : 0;
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const curse = sk.tags.includes('Curse');
   const hexes = sk.type==='bane' ? equippedHexes(st) : [];
-  const bane = sk.type==='bane' ? baneStats(bd.dmgMap.chaos,castParams.durMult,hexes.length,st) : null;
+  const bane = sk.type==='bane' ? baneStats(bd.dmgMap.chaos,castParams.durMult,hexes.length,st,supps) : null;
   const aura = supps.find(k=>SUPPORT_GEMS[k]?.curseReservation);
   const markHit = supps.includes('mark_on_hit');
   const onHit = markHit || supps.some(k=>k==='hextouch' || k==='awakened_hextouch');
@@ -656,7 +657,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (sk.id === 'frostbolt') combos.push('\uE113 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
   if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('\uE107 Flame Wall grants +40% Fire to passing projectiles');
   if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Frozen foes trigger Shatter AoE');
-  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload arcs to '+(sk.id==='arc' ? ARC_OVERLOAD_TARGETS : OVERLOAD_TARGETS)+' other enemies');
+  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload arcs to '+overloadTargets(sk.id)+' other enemies');
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {

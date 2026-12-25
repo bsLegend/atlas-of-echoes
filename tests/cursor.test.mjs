@@ -3,26 +3,26 @@ import assert from 'node:assert/strict';
 import { load } from './brandTotemFixture.mjs';
 
 const { activeCursorLoadout, cursor, cursorCss, cursorLoadouts, cursorSvg, importCursor, loadCursorLoadout, restoreCursor, restoreCursorLoadouts, saveCursorLoadout, setCursor, setCursorPreset, storedCursor } = await load('ui/cursor');
-const { cursorPresets, cursorShapes } = await load('data/cursors');
+const { cursorPresets, cursorShapes, defaultCursor } = await load('data/cursors');
 
 test('older preferences get the default cursor and edits survive a reload', () => {
   restoreCursor(undefined);
-  assert.equal(cursor.mode, 'astrolabe');
+  assert.equal(cursor.mode, defaultCursor);
   setCursor('size', 100);
   setCursor('main', '#123456');
   assert.equal(cursor.mode, 'custom');
   const saved = JSON.parse(JSON.stringify(storedCursor()));
   restoreCursor(null);
-  assert.equal(cursor.size, cursorPresets.astrolabe.size);
+  assert.equal(cursor.size, cursorPresets[defaultCursor].size);
   restoreCursor(saved);
   assert.deepEqual({ ...cursor }, saved);
 });
 
 test('damaged preferences cannot break the cursor or inject markup', () => {
   restoreCursor({ mode: 'toString', size: 9999, thickness: 'x', main: '"/><script>', shape: 'constructor', menus: 1 });
-  assert.equal(cursor.mode, 'astrolabe');
+  assert.equal(cursor.mode, defaultCursor);
   assert.equal(cursor.size, 128);
-  for (const key of ['thickness', 'main', 'shape', 'menus']) assert.equal(cursor[key], cursorPresets.astrolabe[key]);
+  for (const key of ['thickness', 'main', 'shape', 'menus']) assert.equal(cursor[key], cursorPresets[defaultCursor][key]);
 });
 
 test('every preset survives a reload and keeps its name', () => {
@@ -52,7 +52,7 @@ test('loadouts keep their own copy, survive a reload and reject damaged data', (
   restoreCursorLoadouts([{ size: 9999, main: '"/><script>' }, saved[1], 'x', saved[1]]);
   assert.equal(cursorLoadouts.length, 3);
   assert.equal(cursorLoadouts[0].size, 128);
-  assert.equal(cursorLoadouts[0].main, cursorPresets.astrolabe.main);
+  assert.equal(cursorLoadouts[0].main, cursorPresets[defaultCursor].main);
   assert.equal(cursorLoadouts[2], null);
   loadCursorLoadout(1);
   assert.equal(cursor.shape, 'beacon');

@@ -360,7 +360,7 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
   const lucky = st.uniques.has('svallin');
   const luckyBlock = (chance:number) => lucky ? 100 * (1 - (1 - chance/100)**2) : chance;
   const blockChance = luckyBlock(st.blockChance), spellBlockChance = luckyBlock(st.spellBlockChance);
-  const blockNote = (chance:number) => lucky ? 'Lucky, rolled twice at '+chance+'% (65% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage';
+  const blockNote = (chance:number, cap = 65) => lucky ? 'Lucky, rolled twice at '+chance+'% ('+cap+'% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage';
   const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100 * (st.asc.turtleCharm ? 0.85 : 1))) * 100;
 
   const momActive = st.manaShare > 0;
@@ -421,7 +421,7 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
         ${statRow('Attack Block Chance', blockChance.toFixed(2)+'%', blockNote(st.blockChance), blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
-        ${statRow('Spell Block Chance', spellBlockChance.toFixed(2)+'%', blockNote(st.spellBlockChance), spellBlockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Spell Block Chance', spellBlockChance.toFixed(2)+'%', blockNote(st.spellBlockChance,st.maxSpellBlock), spellBlockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
         ${statRow('Combined Attack Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for an attack to deal 0 damage', 'text-cyan-300')}
       `, `${effDodge}% Dodge`)}
 

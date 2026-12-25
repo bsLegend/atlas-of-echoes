@@ -141,6 +141,14 @@ export const statKeys = {
   "Maximum cold resistance": "maxColdRes",
   "Maximum fire resistance": "maxFireRes",
   "Maximum lightning resistance": "maxLightRes",
+  "Physical attack damage with a shield": "shieldAttackPhys",
+  "Endurance charge chance on kill with a shield": "shieldEndOnKill",
+  "Spell block chance with a shield": "shieldSpellBlock",
+  "Shield energy shield": "shieldEs",
+  "Spell block chance with a staff or shield": "staffShieldSpellBlock",
+  "Block chance while dual wielding or with a shield": "dualShieldBlock",
+  "Maximum spell block chance": "maxSpellBlock",
+  "Energy shield on spell block #": "esOnSpellBlock",
 } as const satisfies Record<keyof typeof data.labels,string>;
 
 export type Modifier = typeof statKeys[keyof typeof statKeys];

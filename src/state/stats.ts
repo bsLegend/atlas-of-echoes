@@ -286,7 +286,7 @@ export function getPlayerStats(): Record<string, any> {
   lifeRegenPct+=v.regenPct||0;
   for(const key of ['str','dex','int','attackDamage','firePen','coldPen','lightPen','chaosPen','spellDamage',
     'longshot','elementalAttack','physAsExtraCold','attackAilmentDamage','mpPct','elemRes','chaosRes','attackSpeed','castSpeed','moveSpeed','manaRegenRate','pierce','projectileDamage',
-    'projectileSpeed','bowDamage','slamDamage','block','lifeOnHit','manaLeech','areaDamage','meleeDamage','attackPhys',
+    'projectileSpeed','bowDamage','slamDamage','block','spellBlock','lifeOnHit','manaLeech','areaDamage','meleeDamage','attackPhys',
     'igniteDamage','poisonDamage','bleedMulti','stunDuration']) if(v[key]) gear[key]=(gear[key]||0)+v[key];
   gear.treeDot=v.dotDamage||0;
   if(tree.trophies) gear.trophyMore=1.03**tree.trophies;
@@ -816,9 +816,10 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('eternal_damnation')) elemDr += Math.max(0,chaosRes)*UNIQUE_EFFECTS.eternalChaosResShare;
   const maxBlock = uniques.has('svallin') ? 65 : 75;
   // Attack block never stops spells, and spell block never stops attacks.
-  const blockTotal = (chance = 0) => Math.min(maxBlock,chance*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
+  const maxSpellBlock = maxBlock+(v.maxSpellBlock || 0);
+  const blockTotal = (chance = 0, cap = maxBlock) => Math.min(cap,chance*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
   const blockChance = uniques.has('saffell') ? 0 : blockTotal(gear.block);
-  const spellBlockChance = blockTotal(gear.spellBlock);
+  const spellBlockChance = blockTotal(gear.spellBlock,maxSpellBlock);
   const esRechargeDelay = 3 / (1 + Number(keystones.has('wicked_ward')) + (gear.esRecharge || 0)/100);
   const manaShare = (a(922)?.3:0)+(keystones.has('mom') ? 0.5 : 0)+(asc.forceOfWill ? 0.2 : 0);
   const evasionDr = asc.sustainablePractices ? Math.min(40,50*eva/(eva+320+(runtime.monsterLevel || 1)*18)) : 0;
@@ -877,7 +878,7 @@ export function getPlayerStats(): Record<string, any> {
     chillImmune,
     critChanceMult:uniques.has('marylene') ? UNIQUE_EFFECTS.maryleneCritMult : 1,
     ringOfBlades:jewels.ringOfBlades,
-    gear, weapon, globalCritPct, attackCritPct, dual, oblitCount, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
+    gear, weapon, globalCritPct, attackCritPct, dual, oblitCount, omni, omniMore, powerCrit, maxBlock, maxSpellBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
     elementRes, rawElementRes, maxElementRes,

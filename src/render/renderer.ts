@@ -9,6 +9,7 @@ import { floorPlan, planArea, sanctuarySky, skyCrop } from './sanctuary';
 import { CURSE_DEFS } from '../data/curses';
 import { graphics } from './astral/quality';
 import { drawBladeVortex } from './bladeVortex';
+import { fuseStacks } from '../engine/activeSkills';
 import { wispOffset } from '../engine/sacredWisps';
 import { drawBrandsTotems } from './brandsTotems';
 import { dualWields } from './heroPose';
@@ -1114,6 +1115,7 @@ export function render() {
   // 5) Effects (Flame Wall curtains, pulsing telegraphs, radial bursts)
   const left = runtime.cam.x, top = runtime.cam.y;
   const right = left + vw, bottom = top + vh;
+  const fuses = fuseStacks();
   runtime.effects.forEach(ef => {
     if (ef.type === 'nova') {
       const pad = ef.r * 1.15 + 5;
@@ -1172,8 +1174,9 @@ export function render() {
       }
       ctx.restore();
     } else if (ef.fuse || ef.pod || ef.type==='lingering_blade' || ef.type==='remnant') {
+      const at=ef.target||ef, stack=ef.fuse && fuses.get(at);
+      if (stack && stack.last!==ef) return;
       ctx.save();
-      const at=ef.target||ef;
       ctx.translate(at.x,at.y-(ef.fuse?32:0));
       ctx.globalAlpha = own * (Math.min(1,4*a));
       ctx.fillStyle=ef.color||'#c47653';
@@ -1182,9 +1185,9 @@ export function render() {
         ctx.moveTo(0,3); ctx.lineTo(-2,-14); ctx.lineTo(6,-24); ctx.lineTo(5,-12);
       } else ctx.arc(0,0,ef.fuse?9:5,0,2*Math.PI);
       ctx.fill();
-      if (ef.fuse) {
+      if (stack) {
         ctx.fillStyle='#161122'; ctx.font='bold 11px Inter'; ctx.textAlign='center';
-        ctx.fillText(String(ef.count),0,4);
+        ctx.fillText(String(stack.count),0,4);
       }
       ctx.restore();
     } else if (ef.type === 'wall') {

@@ -139,6 +139,12 @@ export type DotTarget = Pick<Enemy, 'ailments' | 'mods'> & {
 /** Which timed debuffs that raise damage over time are active, as one comparable number. */
 export const takenDebuffs = (e: DotTarget) => Number(e.intimidatedT>0)+2*Number(e.ashCoverT>0);
 
+/** Shrines and outlaw orders protect monsters from hits and damage over time alike. */
+export function protection(e: { shrineBuffId?: string | null; outlawDrMult?: number }) {
+  const shrine = { shrine_divine:0.25, shrine_impenetrable:0.6, shrine_massive:1/1.4 }[e.shrineBuffId] ?? 1;
+  return shrine * Math.min(1,e.outlawDrMult || 1);
+}
+
 export function taken(e: DotTarget, yoke = false) {
   const a = e.ailments;
   const count = yoke && a ? elementalCount(a) + Number(!!a.poisonStacks) + Number(!!a.bleedStacks) : 0;

@@ -25,7 +25,7 @@ import { updateOverrealm } from './overrealm';
 
 import { rollRitualOfferings } from './ritual';
 
-import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
+import { awardLeaguePoint, breachLimit, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
 import { dropLootAt } from '../loot';
 
@@ -94,7 +94,7 @@ export function updateLeagues(dt) {
       : `${br.name} • Slay ${br.bossName} (${aliveRealm} Left)`;
   }
 
-  // 1) BREACH (Strict 15-Second Hard Cap; Max 1050px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
+  // 1) BREACH (Own Hard Cap per Breach, see breachLimit; Max 1050px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
   for (const br of runtime.leagues.breaches) {
     if (br.state === 'closed') {
       if (Math.hypot(p.x - br.x, p.y - br.y) < 48) {
@@ -106,11 +106,12 @@ export function updateLeagues(dt) {
           br.blessedPets = proc.pets;
           br.dropMult = proc.mult;
           const brLb = getLeagueBonuses(br.blessedPets);
-          br.timer = Math.min(15, br.timer);
+          br.maxDuration = 15 + (brLb.breachDur || 0) + 10 * (brLb.breachKillExt || 0);
+          br.timer = Math.min(br.maxDuration, br.timer);
           br.maxTimer = br.timer;
           br.spawnCd = 0.22;
           audio.playBreachOpen();
-          showLootBanner('\uE13B BREACH OPENED! (15s Max)', 'text-purple-300');
+          showLootBanner(`\uE13B BREACH OPENED! (${+br.maxDuration.toFixed(1)}s Max)`, 'text-purple-300');
           const hCnt = 2 + (brLb.breachHands || 0);
           for (let k = 0; k < hCnt; k++) {
             const a = (k / hCnt) * Math.PI * 2 + 0.5, d = 110 + Math.random() * (br.maxR * 0.55);
@@ -139,8 +140,8 @@ export function updateLeagues(dt) {
     } else if (br.state === 'open') {
       const brLb = getLeagueBonuses(br.blessedPets || []);
       br.elapsed = (br.elapsed || 0) + dt;
-      br.timer = Math.min(br.timer - dt, Math.max(0, 15 - br.elapsed));
-      // Expand Breach up to MAX_BREACH_RADIUS (1050px) until time runs out (15s max)
+      br.timer = Math.min(br.timer - dt, Math.max(0, breachLimit(br) - br.elapsed));
+      // Expand Breach up to MAX_BREACH_RADIUS (1050px) until time runs out
       br.radius = Math.min(MAX_BREACH_RADIUS, br.radius + 126 * (1 + (brLb.breachRadius || 0)) * dt);
       br.spawnCd -= dt * (1 + (brLb.breachRate || 0));
       const slots = br.spawnCd <= 0 ? remainingBreachSlots(br.id) : 0;
@@ -192,8 +193,8 @@ export function updateLeagues(dt) {
         }
       });
       hudLeague = 'breach';
-      hudMsg = `Breach: ${Math.max(0, Math.ceil(br.timer))}s/15s • Radius ${Math.round(br.radius)}/${MAX_BREACH_RADIUS}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
-      if (br.elapsed >= 15 || br.timer <= 0) {
+      hudMsg = `Breach: ${Math.max(0, Math.ceil(br.timer))}s/${+breachLimit(br).toFixed(1)}s • Radius ${Math.round(br.radius)}/${MAX_BREACH_RADIUS}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
+      if (br.elapsed >= breachLimit(br) || br.timer <= 0) {
         br.timer = 0;
         br.state = 'closing';
         const dup = Math.max(1, br.dropMult || 1);

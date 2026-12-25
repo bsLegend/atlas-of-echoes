@@ -1,4 +1,4 @@
-import { rollPack } from '../data/enemyArchetypes';
+import { computeMonsterDamage, rollPack } from '../data/enemyArchetypes';
 import { CURRENCIES } from '../data/currencies';
 
 import {
@@ -203,7 +203,7 @@ export function openStrongbox(box: StrongboxEntity): boolean {
   const hasSkeletons = !!findMod('mod_summon_skeletons');
 
   const tier = runtime.mapTier || 1;
-  const hazardDmg = Math.round((140 + tier * 55) * (1 + (runtime.mapStats?.dmg || 0) / 100));
+  const hazardDmg = computeMonsterDamage({ tier, rarity: 'normal', archetype: 'melee', mapStats: runtime.mapStats });
   const p = runtime.player;
   const st = getPlayerStats();
   const ambushEvents: StrongboxAmbushEvent[] = [];
@@ -477,8 +477,7 @@ export function updateStrongboxesAndShrines(dt: number) {
           if (ev.kind === 'firestorm') {
             const ang = Math.random() * Math.PI * 2;
             const spread = Math.random() * 110;
-            const cx = Math.random() < 0.6 ? p.x : box.x;
-            const cy = Math.random() < 0.6 ? p.y : box.y;
+            const { x: cx, y: cy } = Math.random() < 0.6 ? p : box;
             runtime.effects.push({
               type: 'telegraph', x: cx + Math.cos(ang) * spread, y: cy + Math.sin(ang) * spread,
               r: 78, life: 0.85, maxLife: 0.85, dmg: ev.dmg || 120,

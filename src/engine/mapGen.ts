@@ -596,7 +596,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
 
 
   for (const [i, { x: bx, y: by }] of spots('breach').entries()) {
-    const baseBreachDur = Math.min(15, 11 + (lb.breachDur || 0));
+    const baseBreachDur = 11 + (lb.breachDur || 0);
     runtime.leagues.breaches.push({
       id: i + 1, x: bx, y: by, state: 'closed',
       radius: 26, maxR: Math.min(MAX_BREACH_RADIUS, Math.round(410 * (1 + (lb.breachRadius || 0)))),

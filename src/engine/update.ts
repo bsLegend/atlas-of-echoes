@@ -60,7 +60,7 @@ import { canvas, screenToWorld } from '../render/canvas';
 
 import { panTabMap } from '../render/minimap';
 
-import { actionSpeed, legacyScorch, taken } from './ailments';
+import { actionSpeed, legacyScorch, protection, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
 import { tickUniqueEffects } from './uniqueEffects';
 import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
@@ -718,7 +718,7 @@ export function update(dt) {
     if (e.inStasis) {
       if (!e.brokenOut && (e.bane || grounds.length)) {
         const damage = curseDotDamage(e,dt,st,grounds);
-        if (damage > 0) damageLegionShell(e,damage);
+        if (damage > 0) damageLegionShell(e,damage*protection(e));
       }
       if (e.hitFlash > 0) e.hitFlash -= dt;
       continue;
@@ -751,7 +751,8 @@ export function update(dt) {
       if (preAshHp > 0 && e.hp <= 0) e._killedByAshBurn = true;
       if (e.ashBurn <= 0) { e.ashBurn = 0; e.ashBurnDps = 0; }
     }
-    if (beforeDots>e.hp) e.hp=beforeDots-(beforeDots-e.hp)*deliriumMitigation(e);
+    if (beforeDots>e.hp) e.hp=beforeDots-(beforeDots-e.hp)*deliriumMitigation(e)*protection(e);
+    if (e._killedByAshBurn && e.hp>0) e._killedByAshBurn=false;
     if (e.rogueExile?.isBodyguard) e.hp += (beforeDots-e.hp)*0.35;
     if (e.curse) e.curse.stored += (beforeDots-e.hp)*0.15;
     if (state.ascendancyId) tickAscendancyTarget(e,decay);
@@ -794,11 +795,12 @@ export function update(dt) {
     }
 
     // Rare & Abyssal Monster Active Mechanics
-    let berserkMult = e.shrineBuffId === 'shrine_accel' ? 1.35 : 1;
+    const shrineSpeed = e.shrineBuffId === 'shrine_accel' ? 1.35 : 1;
+    let berserkMult = shrineSpeed, attackMult = 1;
     if (e.mods && e.mods.length) {
       modIds.clear();
       for (const mod of e.mods) modIds.add(mod.id);
-      if (modIds.has('berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
+      if (modIds.has('berserk') && e.hp < e.maxHp*0.5) { berserkMult = 1.45; attackMult = shrineSpeed; }
       if (target===p && modIds.has('siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
       if (modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
       if (canAttack && e.magmaBarrierActive && e.es <= 0) {
@@ -902,7 +904,8 @@ export function update(dt) {
       else damagePlayer(e.dmg*outgoing*0.4*dt,true,{ dmgType:'fire', attacker:e, source:'Igna Phoenix (Righteous Fire)' });
       if (runtime.mode !== 'map') break;
     }
-    e.atkCd -= actionDt * berserkMult;
+    // Berserk replaces the shrine's movement speed, but both raise attack speed.
+    e.atkCd -= actionDt * berserkMult * attackMult;
 
     if (canAttack && (e.burstLeft || 0) > 0) {
       e.burstTimer = (e.burstTimer || 0) - actionDt;
@@ -1163,7 +1166,7 @@ export function update(dt) {
     } else {
       pr.x = nxtX; pr.y = nxtY;
     }
-    if (pr.skillId==='ice_spear' || pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot || st.gear.longshot) {
+    if (pr.skillId==='ice_spear' || pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot || st.gear.longshot || st.tree.a(45313)) {
       pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(pr.x - prevX, pr.y - prevY);
     }
     if (pr.skillId==='ice_spear' && !pr.secondForm && pr.distTraveled>=.3*(pr.maxDist||SKILLS.ice_spear.range)) {

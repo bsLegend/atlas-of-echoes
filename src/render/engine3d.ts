@@ -5,6 +5,7 @@ import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { center } from '../data/hideout';
 import { createBladeVortex } from './bladeVortex';
+import { fuseStacks } from '../engine/activeSkills';
 import { wispOffset } from '../engine/sacredWisps';
 import { createPinnacleArena } from './pinnacleArena';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
@@ -1231,6 +1232,7 @@ export const Engine3D = {
     models.finish();
 
     // Skill effects share the same batches as encounter markers.
+    const fuses = fuseStacks();
     runtime.effects.forEach(ef => {
       const a = Math.max(0.05, ef.life / ef.maxLife), x = ef.x ?? p.x, y = ef.y ?? p.y;
       // Impacts are handed to the effect system once; it animates them from there.
@@ -1324,9 +1326,10 @@ export const Engine3D = {
         shots.shards.add(ef.x,12,ef.y,0,.4,3,17,2,ef.color,a*own);
         fx.sprite(Glow,ef.x,14,ef.y,20,glow(ef.color),.4*a);
       } else if (ef.type==='remnant' || ef.fuse || ef.pod) {
-        const at=ef.target||ef, h=ef.fuse?50:9;
+        const at=ef.target||ef, h=ef.fuse?50:9, stack=ef.fuse && fuses.get(at);
+        if (stack && stack.last!==ef) return;
         const c=glow(ef.color||'#c47653');
-        fx.sprite(Orb,at.x,h,at.y,(ef.fuse?18+ef.count:20)*.55,c,Math.min(1,4*a));
+        fx.sprite(Orb,at.x,h,at.y,(stack?18+stack.count:20)*.55,c,Math.min(1,4*a));
         fx.light(at.x,at.y,120,c,.7);
       } else if (ef.fissure) {
         if (fresh) fx.slam(ef.x,ef.y,ef.r,'#ffb56c');

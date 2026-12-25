@@ -73,7 +73,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
-import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
+import { applyHitAilments, elementalCount, legacyScorch, protection, spread, taken } from './ailments';
 import { MAX_DODGE, armorReduction, skillBaseCrit, avoidsSlow, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
@@ -598,7 +598,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   } : undefined;
   const dotDps = (dot:number) => calculateSkillDamage(p,skillId,damageStats,supps,skLvl,
     {dot,fromArcanistBrand:opts.fromArcanistBrand,dmgScale:opts.riverBurst ? dmgScale : effDmgScale}).totalDmg;
-  const hitOpts: Record<string, any> = { ...proxyHit, skLvl, isRuthless, originX: ox, originY: oy };
+  const strike: Strike = { hits:[] };
+  const hitOpts: Record<string, any> = { ...proxyHit, skLvl, isRuthless, originX: ox, originY: oy, strike };
 
   const slamTotem=opts.fromTotemId!=null && supps.includes('earthbreaker');
   if (slamTotem && sk.type!=='proj' && sk.type!=='trauma') {
@@ -808,6 +809,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const hitR = Math.round(78 * aoeMult);
     runtime.effects.push({mine:true, type:'slam', x:nx, y:ny, r:hitR, life:0.18, maxLife:0.18, color:sk.color });
     audio.playDash(); audio.playSlam();
+    strike.target = nearest;
     if (nearest && !nearest.dead) applyDamage(nearest, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
     aftershock(nx,ny,hitR,baseDmg*0.65,scaleDmgMap(dmgMap,0.65));
     hitEnemiesInRadius(nx, ny, hitR, baseDmg * 0.65, elem, supps, skillId, true, isTriggered, scaleDmgMap(dmgMap, 0.65), hitOpts);
@@ -1029,6 +1031,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         if (nearestTarget) {
           dashAng = Math.atan2(nearestTarget.y - p.y, nearestTarget.x - p.x);
           targetRange = Math.max(24, bestD - 12);
+          strike.target = nearestTarget;
         }
       }
       ({ x: nx, y: ny } = movementLanding(p.x, p.y, dashAng, targetRange));
@@ -1154,6 +1157,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       runtime.effects.push({mine:true, type:'slam', x:ae.x, y:ae.y, r:68, life:0.20, maxLife:0.20, color:'#fb923c' });
       applyDamage(ae, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, { ...hitOpts, fromAncestral: true });
     }
+    settleSplash(strike,p);
   }
 
   // Spell Cascade: schedule 2 overlapping casts in front of & behind target area
@@ -1434,6 +1438,26 @@ export function damageLegionShell(e: Enemy, dmg: number, isCrit = false) {
   }
 }
 
+/** One melee strike. Its hits are collected until settleSplash resolves the single splash. */
+export type Strike = { hits:Record<string, any>[]; done?:boolean; target?:Record<string, any> };
+
+/** Splash around the strike's chosen target, or else around the hit enemy closest to the center. */
+export function settleSplash(strike:Strike | undefined, center:{x:number;y:number}) {
+  if (!strike?.hits.length || strike.done) return;
+  const gap = h => Math.hypot(h.x-center.x,h.y-center.y)-bulk(h.e);
+  const hit = strike.hits.find(h=>h.e===strike.target) ?? strike.hits.reduce((a,b)=>gap(b)<gap(a) ? b : a);
+  strike.done = true;
+  strike.hits = [];
+  const {e,x,y,r,supps,mult} = hit;
+  runtime.effects.push({mine:true, type:'nova', x, y, r, life:0.20, maxLife:0.20, color:'#f87171' });
+  const map = hit.dmgMap ? scaleDmgMap(hit.dmgMap,mult) : null;
+  const batch = createHitBatch(supps);
+  for (const other of findEnemiesNear(x,y,r,40)) {
+    if (other!==e && !other.dead && !other.inStasis)
+      applyDamage(other,hit.rawDmg*mult,hit.elem,supps,hit.skillId,hit.canCombo,hit.isTriggered,map,{...hit.hitOpts,strike:undefined},batch);
+  }
+}
+
 export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}, batch?: ReturnType<typeof createHitBatch>) {
   if (!e || e.dead || warded(e) || (e.inStasis && e.brokenOut)) return;
   const st = batch ? batch.stats() : getPlayerStats();
@@ -1564,10 +1588,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const unavoidable = st.uniques.has('kongors_rage');
   if (!unavoidable && e.rogueExile?.exileId==='augustina' && Math.random()<0.2) return;
   if (e.rogueExile?.exileId === 'augustina') hitMult *= 0.75;
-  if (e.shrineBuffId === 'shrine_divine') hitMult *= 0.25;
-  else if (e.shrineBuffId === 'shrine_impenetrable') hitMult *= 0.60;
-  else if (e.shrineBuffId === 'shrine_massive') hitMult *= (1 / 1.40);
-  if (e.outlawDrMult && e.outlawDrMult < 1) hitMult *= e.outlawDrMult;
+  hitMult *= protection(e);
   if (st.uniques.has('belt_deceiver') && Math.hypot(e.x-p.x,e.y-p.y)<=UNIQUE_EFFECTS.intimidateRadius) {
     e.intimidatedT = UNIQUE_EFFECTS.intimidateSeconds;
   }
@@ -1710,7 +1731,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     components = { ...components, cold:(components.cold || 0) + components.fire*gain,
       [AILMENT_BASE]:{ ...base, cold:(base.cold || 0) + (base.fire || 0)*gain } };
   }
-  // Final restrictions also apply to on-hit additions from curses and uniques.
+  // Final restrictions also apply to on-hit additions from passives, curses and uniques.
+  const onlyPhys = suppDefs.some(g=>g.onlyPhys);
+  if (onlyPhys || suppDefs.some(g=>g.noElements)) {
+    const restrict = map => ({...map,fire:0,cold:0,light:0,chaos:onlyPhys ? 0 : map.chaos});
+    components = restrict(components);
+    if (components[AILMENT_BASE]) components[AILMENT_BASE] = restrict(components[AILMENT_BASE]);
+  }
   if (sourceSkillId==='elemental_hit' || sourceSkillId==='explosive_arrow') {
     const only=sourceSkillId==='explosive_arrow' ? 'fire' : elem;
     components={ [only]:components[only]||0, [AILMENT_BASE]:{[only]:(components[AILMENT_BASE]||components)[only]||0} };
@@ -2128,18 +2155,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (supps.includes('annihilation')) e._lastAoeMult=computeSkillCastParams(sourceSkillId,st,supps,level)?.aoeMult;
 
 
-  // Melee Splash Support
-  if (!hitOpts.fromSplash && meleeSplash && !e.inStasis) {
-    const splashR = meleeSplash.radius * (1 + (st.aoe || 0) / 100);
-    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:splashR, life:0.20, maxLife:0.20, color:'#f87171' });
-    const splashDmg = rawDmg * meleeSplash.damageMult;
-    const splashMap = dmgMap ? scaleDmgMap(dmgMap, meleeSplash.damageMult) : null;
-    const splashBatch = batch ?? createHitBatch(supps);
-    findEnemiesNear(e.x, e.y, splashR, 40).forEach(other => {
-      if (other !== e && !other.dead && !other.inStasis) {
-        applyDamage(other, splashDmg, elem, supps, sourceSkillId, canCombo, isTriggered, splashMap, { ...hitOpts, fromSplash: true }, splashBatch);
-      }
-    });
+  // Only the strike itself can splash, once. settleSplash picks the primary target after all its hits.
+  const strike = hitOpts.strike;
+  if (meleeSplash && strike && !strike.done && !hitOpts.pulse && !hitOpts.projectile) {
+    strike.hits.push({ e, x:e.x, y:e.y, r:meleeSplash.radius*(1+(st.aoe || 0)/100), rawDmg, elem, supps, skillId:sourceSkillId,
+      canCombo, isTriggered, hitOpts, mult:meleeSplash.damageMult, dmgMap });
   }
 
   // The secondary hit carries the source owner and no trigger links.
@@ -2453,11 +2473,11 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
   if (e.isBoss && runtime.secretRealm) onSecretRealmBossKilled(e);
   else if (e.isBoss && !runtime.deepEcho && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
-    if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
+    const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
+    if (!anyBossLeft && runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
       showLootBanner(`\uE134 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
     }
-    const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
     if (runtime.mode === 'map' && !runtime.mapCompleted && !anyBossLeft && typeof recordAtlasMapCompletion === 'function') {
       runtime.mapCompleted = true;
       recordAtlasMapCompletion({
@@ -2574,7 +2594,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   const exactRolls = quantity * realmLoot * (baseRolls * iiqMult * (1 + (pb.rollBonus || 0)) + (run ? run.extra / 100 : 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
   const dropSource = run ? 'overrealm' : e.isDelirium ? 'delirium' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : runtime.mirage ? 'mirage' : null;
-  const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? (lb.legionTierBoost || 0) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     // Each IIQ-scaled roll has an independent card chance, before any currency modifiers.
@@ -3141,7 +3161,8 @@ export function executeEnemyAttack(
 ): void {
   const rarKey = e.isBoss ? 'boss' : (e.rarity || 'normal');
   const rarCdMult = RARITY_SKILL_CD_MULT[rarKey] ?? 1.0;
-  const shrineAtkMult = e.shrineBuffId === 'shrine_accel' ? 1.35 : e.shrineBuffId === 'shrine_echo' ? 1.30 : 1.0;
+  // update() already runs the attack timer faster for the Acceleration Shrine.
+  const shrineAtkMult = e.shrineBuffId === 'shrine_echo' ? 1.30 : 1.0;
   const turboMult = (1 + (runtime.mapStats?.turbo || 0) / 100) * shrineAtkMult;
   const hasEchoist = !!e.mods?.some((m: any) => m.id === 'echoist');
   const hasHinder = !!e.mods?.some((m: any) => m.id === 'hinder');

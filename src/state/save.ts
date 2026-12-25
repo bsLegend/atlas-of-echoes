@@ -245,6 +245,9 @@ export const ATLAS_LOADOUT_COUNT = 3;
 
 export const PACTSPIRIT_LOADOUT_COUNT = 3;
 
+/** Imports reject these characters because names are used in HTML templates. */
+export const cleanLoadoutName = (name: string, index: number) => name.replace(/[<"]/g, '').trim() || `Loadout ${index + 1}`;
+
 export function createDefaultPactspiritLoadouts(): PactspiritLoadout[] {
   return Array.from({ length: PACTSPIRIT_LOADOUT_COUNT }, (_, i) => ({
     name: `Loadout ${i + 1}`,
@@ -999,7 +1002,12 @@ function snapshot(): SaveFileContainer {
 // The loader accepts a standalone SaveState as a single-character save.
 export function serializeCharacter(index: number): string | null {
   const slot = snapshot().slots[index];
-  return slot ? JSON.stringify(slot.data) : null;
+  if (!slot) return null;
+  // Older saves can hold names that importCharacter rejects.
+  const clean = <T extends { name: string }>(loadouts: T[]) =>
+    loadouts?.map((l, i) => ({ ...l, name: cleanLoadoutName(l.name, i) }));
+  const { atlasLoadouts, pactspiritLoadouts } = slot.data;
+  return JSON.stringify({ ...slot.data, atlasLoadouts: clean(atlasLoadouts), pactspiritLoadouts: clean(pactspiritLoadouts) });
 }
 
 export function saveCurrentSlot(): boolean {

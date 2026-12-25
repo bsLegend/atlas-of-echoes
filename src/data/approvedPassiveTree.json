@@ -3556,10 +3556,10 @@
         "Strength #": 12
       },
       "tag": "C",
-      "region": "Berserker",
+      "region": "Marauder",
       "pair": true,
       "host": "Strength",
-      "portal": "Berserker · Travel to any of the other 18 portals. Each endpoint costs one point, including its passive."
+      "portal": "Marauder · Travel to any of the other 18 portals. Each endpoint costs one point, including its passive."
     },
     {
       "cx": -6151,
@@ -4708,10 +4708,10 @@
         "Strength #": 12
       },
       "tag": "J",
-      "region": "Berserker",
+      "region": "Marauder",
       "pair": true,
       "host": "Strength",
-      "portal": "Berserker · Travel to any of the other 18 portals. Each endpoint costs one point, including its passive."
+      "portal": "Marauder · Travel to any of the other 18 portals. Each endpoint costs one point, including its passive."
     },
     {
       "cx": -5461,
@@ -9287,7 +9287,7 @@
       "g": 366,
       "o": 0,
       "t": "start",
-      "name": "Berserker",
+      "name": "Marauder",
       "x": -2824,
       "y": 1642,
       "l": [
@@ -28046,11 +28046,11 @@
         70115
       ],
       "tag": "Q",
-      "region": "Berserker",
+      "region": "Marauder",
       "pair": true,
       "host": "",
       "name": "Wormhole Q",
-      "portal": "Berserker · Travel to any of the other 18 portals. Each endpoint costs one point."
+      "portal": "Marauder · Travel to any of the other 18 portals. Each endpoint costs one point."
     },
     {
       "id": 70113,
@@ -28317,7 +28317,7 @@
     50986
   ],
   "names": [
-    "Berserker",
+    "Marauder",
     "Ranger",
     "Witch",
     "Shadow",

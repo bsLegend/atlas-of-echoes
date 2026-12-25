@@ -32,7 +32,7 @@ import {
 import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
 import { enterMapPortal, enterRift, launchSelectedMap, leaveRift } from './modals/mapModal';
-import { craftMap, searchMaps, selectMap, setMapFilter, setMapTier, showMapTooltip, toggleMapLock, upcycle } from './modals/mapBag';
+import { craftMap, searchMaps, selectMap, setMapFilter, setMapTier, showMapTooltip, toggleAutoUpcycle, toggleMapLock, upcycle } from './modals/mapBag';
 import { enterPicked, pickChart, pickStar } from './modals/campaignModal';
 import { dismissTip, switchTutorials } from './tutorial';
 import { tutorialsOn } from '../state/guidance';
@@ -297,6 +297,8 @@ export function initDelegation(): void {
       case 'map-filter': setMapFilter(arg); break;
       case 'map-lock': toggleMapLock(arg); break;
       case 'map-upcycle': upcycle(Number(arg)); break;
+      case 'map-auto-upcycle': toggleAutoUpcycle('autoUpcycle'); break;
+      case 'map-auto-special': toggleAutoUpcycle('autoUpcycleSpecial'); break;
       case 'tutorial-next': dismissTip(id); break;
       case 'tutorial-off': switchTutorials(false); break;
       case 'tutorial-toggle': switchTutorials(!tutorialsOn()); break;

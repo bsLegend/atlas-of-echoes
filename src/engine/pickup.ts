@@ -1,6 +1,7 @@
 import { TILE_SIZE } from '../data/constants';
 import { collectCard } from '../state/divination';
 import { collectMedium, spaceError } from '../state/gems';
+import { autoUpcycle, mapName } from '../state/maps';
 import { saveGame } from '../state/save';
 import { runtime, state } from '../state/store';
 import { showLootBanner, updateHUD } from '../ui/hud';
@@ -29,6 +30,13 @@ export function nearestPickup() {
   return nearest;
 }
 
+export function collectMap(drop) {
+  const { x, y } = runtime.player;
+  state.maps.push(drop.map);
+  spawnFloater(x, y - 26, '+ ' + drop.label, drop.color, true);
+  for (const map of autoUpcycle()) spawnFloater(x, y - 48, `Upcycled: T${map.tier} ${mapName(map)}`, '#c4b5fd', true);
+}
+
 // Returns why the drop has to stay on the ground, or an empty string once collected.
 export function collectDrop(drop): string {
   const { x, y } = runtime.player;
@@ -42,8 +50,7 @@ export function collectDrop(drop): string {
     state.deepEchoes.inventory.push(drop.echo);
     spawnFloater(x, y - 26, '+ ' + drop.echo.name, drop.color, true);
   } else if (drop.kind === 'map') {
-    state.maps.push(drop.map);
-    spawnFloater(x, y - 26, '+ ' + drop.label, drop.color, true);
+    collectMap(drop);
   } else if (drop.kind === 'card') {
     collectCard(drop.cardId, drop.amt);
     spawnFloater(x, y - 26, drop.label, drop.color, true);

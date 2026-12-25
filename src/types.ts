@@ -1224,6 +1224,10 @@ export interface SaveState {
   lootFilterOverrides?: Record<string, Record<string, boolean>>;
   highlightedUniqueFx: string[];
   magnet: boolean;
+  /** Trades up plain maps as soon as three of a tier are owned. */
+  autoUpcycle: boolean;
+  /** Auto upcycle also takes Magic, Rare, corrupted and delirious maps. */
+  autoUpcycleSpecial: boolean;
   ownedActivationMediums: ActivationMediumInstance[];
   activationMediumUid: Record<string, string>;
   [key: string]: any;

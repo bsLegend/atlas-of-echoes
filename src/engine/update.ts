@@ -1496,7 +1496,7 @@ export function update(dt) {
           ef.dashEnemy.x=ef.x; ef.dashEnemy.y=ef.y;
         }
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
-        audio.playSlam();
+        audio.playEnemySlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
           damagePlayer(ef.dmg, false, { spell:ef.spell !== false, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam' });
           if (runtime.mode!=='map') break;

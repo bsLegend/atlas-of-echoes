@@ -34,8 +34,11 @@ test('legacy preferences keep the defaults and channel mutes preserve volume', (
   assert.deepEqual(mix.effects, initial.effects);
   restoreMix({ effects: { enabled: false, volume: .36 } });
   assert.deepEqual(mix.drops, mix.effects);
+  assert.deepEqual(mix.playerEffects, mix.effects);
   restoreMix({ effects: initial.effects, drops: { enabled: true, volume: .62 } });
   assert.equal(mix.drops.volume, .62);
+  restoreMix({ effects: initial.effects, playerEffects: { enabled: false, volume: .22 } });
+  assert.deepEqual(mix.playerEffects, { enabled: false, volume: .22 });
   assert.equal(mix.effects.volume, 1);
   restoreMix(initial);
 });
@@ -91,6 +94,7 @@ test('each combat cue alternates slots, limits bursts and respects the effects m
       })
     }
   };
+  mixer.playerEffects = Object.create(mixer);
   for (const key of Object.keys(COMBAT_CUES)) {
     mixer.playCombat(key);
     mixer.playCombat(key);
@@ -102,4 +106,30 @@ test('each combat cue alternates slots, limits bursts and respects the effects m
   mixer.playSlam();
   assert.equal(offsets.length, BANK_SIZE * 2);
   assert.deepEqual(offsets.sort((a,b) => a-b), Array.from({length: BANK_SIZE * 2}, (_, i) => i));
+});
+
+test('player and enemy slams share a sample but have independent gains and cooldowns', () => {
+  const gain = () => ({ gain: { value: 1 } });
+  const sends = () => ({ dry: gain(), wet: gain(), delayBus: gain() });
+  const heard = [];
+  const mixer = {
+    ...audio, ...sends(), drops: { ...sends(), samples: gain() },
+    _sampleBuffers: { combat: {} }, _lastPlayed: {}, _nowMs: () => 0,
+    _strike(key) { heard.push([key, this.dry.gain.value]); }
+  };
+  mixer.playerEffects = Object.assign(Object.create(mixer), sends());
+  mixer.setEffectsMix(.8, .25, .6);
+  mixer.playSlam();
+  mixer.playEnemySlam();
+  mixer.playSlam();
+  mixer.setEffectsMix(.8, 0, .6);
+  mixer.playBow();
+  mixer.playPinnacleWarning();
+  mixer.setEffectsMix(0, .25, .6);
+  mixer.playVoidBeam();
+  mixer.playCrit();
+  assert.deepEqual(heard, [['slam', .25], ['slam', .8], ['warning', .8], ['crit', .25]]);
+  assert.equal(mixer.drops.samples.gain.value, .6);
+  assert.equal(mixer.playerEffects.wet.gain.value, .25);
+  assert.equal(mixer.delayBus.gain.value, 0);
 });

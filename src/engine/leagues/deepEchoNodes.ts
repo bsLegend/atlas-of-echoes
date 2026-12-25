@@ -663,7 +663,7 @@ function tickStance(dt: number) {
     p.stunT = STANCE_STUN;
     runtime.effects.push({ type: 'nova', x: p.x, y: p.y, r: 110, life: .45, maxLife: .45, color: '#fbbf24' });
     spawnFloater(p.x, p.y - 46, 'STUNNED', '#fbbf24', true);
-    audio.playSlam();
+    audio.playEnemySlam();
   }
   if (failed || s.left <= 0) Object.assign(s, { kind: s.kind === 'move' ? 'stand' : 'move', phase: 'warn', left: STANCE_WARN, fault: 0 });
 }

@@ -4,7 +4,7 @@ import { CURRENCIES, shouldPlayCurrencySound } from '../data/currencies';
 export const PULL_TIMING = { descent: 0.55, turn: 1.85, crack: 2.2, upgrade: 2.28, hit: 2.65, flash: 2.7, reveal: 3.15, stagger: 0.07 };
 
 export const audio = {
-  ctx:null, drops:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
+  ctx:null, playerEffects:null, drops:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
   toneLow:null, toneHigh:null, shaper:null, noiseBuf:null, decayNoiseBuf:null,
   muted:false, volume:0.75,
   _lastPlayed: Object.create(null), _voiceEnds: [],
@@ -147,10 +147,12 @@ export const audio = {
         gain.connect(target);
         return gain;
       };
-      this.drops = Object.assign(Object.create(this), {
-        dry: send(this.dry), wet: send(this.wet), delayBus: send(this.delayBus),
-        samples: send(this.master)
+      const channel = () => Object.assign(Object.create(this), {
+        dry: send(this.dry), wet: send(this.wet), delayBus: send(this.delayBus)
       });
+      this.playerEffects = channel();
+      this.drops = channel();
+      this.drops.samples = send(this.master);
       this.dry = send(this.dry);
       this.wet = send(this.wet);
       this.delayBus = send(this.delayBus);
@@ -211,10 +213,11 @@ export const audio = {
     }
     fallbackFn?.();
   },
-  setEffectsMix(effects: number, drops: number) {
+  setEffectsMix(effects: number, player: number, drops: number) {
     if (!this.drops) return;
     for (const bus of ['dry', 'wet', 'delayBus'] as const) {
       this[bus].gain.value = effects;
+      this.playerEffects[bus].gain.value = player;
       this.drops[bus].gain.value = drops;
     }
     this.drops.samples.gain.value = drops;
@@ -485,10 +488,12 @@ export const audio = {
     this.playSubImpact(115*this._jit(), 36, .24, .20, 0, 'low');
     this.playNoise(.16, 360, .7, 'lowpass', .12, 'low');
   },
-  playCombat(key: CombatCue) {
-    if (this.muted || !this.volume || !this.dry?.gain.value) return;
+  playCombat(key: CombatCue, owner: 'player' | 'enemy' = 'player') {
+    const channel = owner === 'player' ? this.playerEffects : this;
+    if (this.muted || !this.volume || !channel?.dry?.gain.value) return;
     const cue = COMBAT_CUES[key];
-    if (!this._canPlay('combat_' + key, cue.gap)) return;
+    // A player's attack must not suppress a simultaneous enemy telegraph.
+    if (!this._canPlay(owner + '_' + key, cue.gap)) return;
     const bank = this._sampleBuffers.combat;
     if (!bank) {
       // Only replay a cold-start request if the attack is still on screen.
@@ -496,11 +501,11 @@ export const audio = {
       if (requested < this._combatRetryAt) return;
       this._loadSample('combat').then(buffer => {
         if (!buffer) this._combatRetryAt = this._nowMs() + 15000;
-        if (buffer && this._nowMs() - requested < 120 && !this.muted) this._strike(key, buffer);
+        if (buffer && this._nowMs() - requested < 120 && !this.muted) channel._strike(key, buffer);
       });
       return;
     }
-    this._strike(key, bank);
+    channel._strike(key, bank);
   },
   _strike(key: CombatCue, bank: AudioBuffer) {
     const ctx: AudioContext = this.ctx;
@@ -524,6 +529,7 @@ export const audio = {
     source.start(now, (slot + (take % 2) * BANK_SIZE) * SLOT_SECONDS, SLOT_SECONDS);
   },
   playSlam() { this.playCombat('slam'); },
+  playEnemySlam() { this.playCombat('slam', 'enemy'); },
   playBow() { this.playCombat('bow'); },
   playLightning() { this.playCombat('light'); },
   playShatter() { this.playCombat('shatter'); },
@@ -541,8 +547,8 @@ export const audio = {
   playCoC() { this.playCombat('trigger'); },
   playAshBurn() { this.playCombat('ash'); },
   playHammerCharge() { this.playCombat('charge'); },
-  playVoidBeam() { this.playCombat('beam'); },
-  playPinnacleWarning() { this.playCombat('warning'); },
+  playVoidBeam() { this.playCombat('beam', 'enemy'); },
+  playPinnacleWarning() { this.playCombat('warning', 'enemy'); },
   playAscendancy() {
     this.playSubImpact(98, 42, 1.5, 0.26, 0, 'high');
     [146.83, 220, 293.66, 369.99, 440, 587.33].forEach((f,i) =>

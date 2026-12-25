@@ -218,7 +218,7 @@ function tickGaze(dt: number) {
   if (gaze.left > -GAZE_FADE + .5) for (const s of gaze.stones) keepOutside(s, s.r);
   if (waiting && gaze.left <= 0) {
     runtime.effects.push({ type: 'slam', x: b.arena.x, y: b.arena.y, r: BODY + 90, life: .5, maxLife: .5, color: '#c4b5fd' });
-    audio.playSlam();
+    audio.playEnemySlam();
     audio.playVoidBeam();
   }
   if (gaze.left <= 0 && !gaze.passed && distance(p, b.arena) <= waveRadius(gaze.left)) {
@@ -258,7 +258,7 @@ function tickStar(dt: number) {
   }
   if (star.left > 0) return;
   runtime.effects.push({ type: 'nova', x: star.x, y: star.y, r: star.r, life: .5, maxLife: .5, color: '#c4b5fd' }, { type: 'slam', x: star.x, y: star.y, r: star.r, life: .4, maxLife: .4, color: '#a78bfa' });
-  audio.playSlam();
+  audio.playEnemySlam();
   audio.playVoidBeam();
   if (distance(p, star) <= star.r) hurt(1.7, 'cold', 'Dying Star');
 }
@@ -320,7 +320,7 @@ function tickRain(dt: number) {
     const { circles } = b.rain;
     b.rain = null;
     for (const c of circles) if (distance(c, p) < 620) runtime.effects.push({ type: 'slam', ...c, life: .3, maxLife: .3, color: '#f472b6' });
-    audio.playSlam();
+    audio.playEnemySlam();
     // Every other rain is followed by a dying star, which is over before the next one falls.
     if (data.rains++ % 2 === 0) openStar();
     // Overlapping circles count once.

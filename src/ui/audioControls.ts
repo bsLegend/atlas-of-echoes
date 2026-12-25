@@ -1,9 +1,10 @@
 import { mix } from '../render/stageAudio';
 
 export function initAudioControls(container: HTMLElement, changed: () => void) {
-  for (const key of ['effects', 'drops', 'music', 'ambience'] as const) {
+  for (const key of ['effects', 'playerEffects', 'drops', 'music', 'ambience'] as const) {
     const channel = mix[key];
-    const label = key[0].toUpperCase() + key.slice(1);
+    const label = key === 'effects' ? 'General Effects' : key === 'playerEffects' ? 'Player Effects' :
+      key[0].toUpperCase() + key.slice(1);
     const row = document.createElement('div');
     row.className = 'mix-row';
     row.innerHTML = `<label><input type="checkbox" aria-label="Enable ${label}"> ${label}</label>

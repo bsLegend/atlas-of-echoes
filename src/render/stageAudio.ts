@@ -2,21 +2,23 @@ import { audio } from './audio';
 
 export const mix = {
   effects: { enabled: true, volume: 1 },
+  playerEffects: { enabled: true, volume: 1 },
   drops: { enabled: true, volume: 1 },
   music: { enabled: true, volume: .38 },
   ambience: { enabled: true, volume: .24 },
 };
 export function restoreMix(saved: Partial<typeof mix>) {
   for (const key of Object.keys(mix) as (keyof typeof mix)[]) {
-    // Older profiles controlled drops with Effects. Preserve their current loudness.
-    const entry = saved?.[key] ?? (key === 'drops' ? saved?.effects : undefined);
+    // Older profiles controlled player and drop sounds with Effects. Preserve their current loudness.
+    const entry = saved?.[key] ?? (key === 'drops' || key === 'playerEffects' ? saved?.effects : undefined);
     if (typeof entry?.enabled === 'boolean') mix[key].enabled = entry.enabled;
     if (Number.isFinite(entry?.volume)) mix[key].volume = Math.max(0, Math.min(1, entry.volume));
   }
 }
 
 export function applyEffects() {
-  audio.setEffectsMix(mix.effects.enabled ? mix.effects.volume : 0, mix.drops.enabled ? mix.drops.volume : 0);
+  const level = (key: keyof typeof mix) => mix[key].enabled ? mix[key].volume : 0;
+  audio.setEffectsMix(level('effects'), level('playerEffects'), level('drops'));
 }
 
 const coast = new Set(['strand', 'beach', 'tropical_island', 'atoll', 'shore', 'underground_sea']);

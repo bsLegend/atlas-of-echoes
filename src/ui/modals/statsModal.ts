@@ -32,7 +32,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { MAX_DODGE, armorReduction, getPlayerStats, keepsActionSpeed } from '../../state/stats';
+import { MAX_DODGE, armorReduction, getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 import { formatPlaytime } from '../playtime';
@@ -245,7 +245,6 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.masteryFlags?.has('elem_more_12')) moreMods.push('Elemental Mastery (+12% More Elem)');
   if (st.masteryFlags?.has('phys_more_15')) moreMods.push('Physical Mastery (+15% More Phys)');
   if (st.masteryFlags?.has('chaos_more_14')) moreMods.push('Chaos Mastery (+14% More Chaos & Always Poison)');
-  if (st.uniques.has('doomfletch')) moreMods.push('Doomfletch (30% Phys as each element on Bow Attacks)');
   if (st.uniques.has('quill')) moreMods.push('Quill Rain (30% Less Damage)');
   if (st.uniques.has('nimis')) moreMods.push('Nimis (+35% More Projectile)');
   if (st.uniques.has('facebreaker')) moreMods.push('Facebreaker (+35% More Physical Melee)');
@@ -444,7 +443,7 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
         ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood Auto <45%)' : ''}`, 'text-amber-200')}
         ${statRow('Ailment Immunities', [
           st.purityImmune ? 'Chill & Bleed Immune (Purity)' : null,
-          (keepsActionSpeed(st) || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
+          (st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
           st.uniques.has('abyssus') ? '\uE114 Abyssus +40% Physical Hit Damage Taken' : null,
           st.uniques.has('defiance_dest') ? 'Defiance: +15% Missing HP Pre-Hit' : null,
           st.uniques.has('aegis') ? 'Aegis recovers 2% of Armor as ES on block or hit (10% Max ES cap)' : null
@@ -457,7 +456,7 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
 export function renderStatsOtherTab({ st, p, cls }) {
   const baseClsSpd = cls.speed || 240;
   const spdRatio = Math.round((st.speed / baseClsSpd) * 100);
-  const hindered = !keepsActionSpeed(st) && !st.masteryFlags?.has('prot_immune_slow') && (p.hinderT || 0) > 0;
+  const hindered = !st.masteryFlags?.has('prot_immune_slow') && (p.hinderT || 0) > 0;
   const movSkillIds = Array.from(new Set((state.hotbar || []).filter(sid => sid && SKILLS[sid]?.tags?.includes('Movement')))) as string[];
   const primaryMovId = movSkillIds[0] || (state.hotbar?.[5] && SKILLS[state.hotbar[5]] ? state.hotbar[5] : null);
   const movObj = primaryMovId ? SKILLS[primaryMovId] : null;

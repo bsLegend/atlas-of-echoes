@@ -195,18 +195,11 @@ export const starters: Record<string, WeaponType> = {
 };
 export const uniqueOffhands: Record<string, OffhandType> = {
   voidfletcher: 'quiver',
-  signal_fire: 'quiver',
-  soul_strike: 'quiver',
   drillneck: 'quiver',
   skirmish: 'quiver',
-  hyrri_bite: 'quiver',
-  rearguard: 'quiver',
   asphyxia_wrath: 'quiver',
   blackgleam: 'quiver',
-  cragfall: 'quiver',
   saemus_gift: 'quiver',
-  scorned_quiver: 'quiver',
-  widowhail_q: 'quiver'
 };
 
 export function isTwoHanded(weaponType: string) {

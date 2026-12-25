@@ -370,6 +370,5 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.type==='herald' && sk.elem!=='chaos') level += g[sk.elem+'Level'] || 0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
   if (sk.tags.includes('Movement') && st.uniques?.has('bronns_lithe')) level += UNIQUE_EFFECTS.bronnLevels;
-  if (sk.tags.includes('Bow') && st.uniques?.has('silverbranch')) level++;
   return level;
 }

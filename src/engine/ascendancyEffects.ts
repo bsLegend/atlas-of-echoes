@@ -9,8 +9,6 @@ import { applyHitAilments, legacyScorch, spread, tickEnemyAilments } from './ail
 import type { Enemy } from '../types';
 import { applyDamage, castSkill, damagePlayer, gainCharge, recordDummyDamage } from './combat';
 import { spawnFloater } from './update';
-import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
-import { mark as remember } from './passiveEvents';
 
 type Point = { x: number, y: number };
 type Actor = Point & { hitAt?:number, until: number, next: number, hp: number };
@@ -125,8 +123,7 @@ function summonSpirit() {
 const wearing = (fx:string) => Object.values(state.equipped).some(it=>it?.fx===fx && !it.bricked);
 
 function warcry() {
-  if (!ready('cry',wearing('redblade_banner') ? 3/UNIQUE_EFFECTS.redbladeCooldown : 3)) return;
-  remember('warcry');
+  if (!ready('cry',3)) return;
   const a = ascCombat(), p = runtime.player;
   a.timers.afterCry = a.time+2;
   pulse(p,320,'#ffb36b','Warcry');

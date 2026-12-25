@@ -341,9 +341,10 @@ const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true,source:'pinnacle'});
 
 test('unique definitions have distinct IDs, effects and matching flavor',()=>{
-  assert.equal(UNIQUES.length,263);
+  assert.equal(UNIQUES.length,192);
   for (const key of ['id','fx']) assert.equal(new Set(UNIQUES.map(u=>u[key])).size,UNIQUES.length);
-  for (const u of UNIQUES.slice(89)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
+  assert.deepEqual(UNIQUES.filter(u=>!UNIQUE_FLAVOR[u.fx]).map(u=>u.fx).sort(),
+    ['djinn_sash','legacy_fury','solid_river','volkuur','yoke']);
 });
 
 test('Le Heup rolls independently on drop and keeps its ranges through reload and Divine',t=>{
@@ -362,7 +363,7 @@ test('Le Heup rolls independently on drop and keeps its ranges through reload an
 
 test('unique drops roll within level-independent Divine ranges and preserve fixed stats',async()=>{
   const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential','grace_of_the_goddess'].includes(u.id));
-  assert.equal(pool.length,258);
+  assert.equal(pool.length,187);
   const {uniqueArmorBase,uniqueLocalKey} = await load('data/uniqueArmorBases');
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number')
@@ -411,7 +412,6 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
     cospri:['jewelled_foil',32,60,7.15,1.792,70],
     windripper:['spine_bow',38,116,8.775,1.596,155],
     deaths_opus:['harbinger_bow',151,378,7.425,1.272],
-    doomfletch:['royal_bow',21,68,6.25,1.624],
     quill_rain:['short_bow',8,22,5,3],
     arakaali_fang:['ambusher',49,192,8.3,1.736,0,58],
     wasp_nest:['imperial_claw',58,150,8.05,1.888,0,46],
@@ -419,7 +419,6 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
     obliteration:['imbued_wand',28,52,8,1.6],
     poets_pen:['carved_wand',11,21,8,1.736],
     cold_iron:['platinum_kris',24,86,8.7,1.3],
-    pledge_hands:['eclipse_staff',68,128,7.5,1.25],
     sire_shards:['maelstrom_staff',66,118,8,1.25]
   };
   // Grace of the Goddess rolls its local damage; see its own test.
@@ -688,8 +687,6 @@ test('weapon restrictions and conversion apply to the converted base before hit 
   assert.equal(gearSkillLevel(SKILLS.leap_slam,cold),dagger.stats.spellLevel);
   assert.equal(damage(cold,'arc').totalDmg,0);
   assert.equal(damage(equippedStats({weapon:unique('starforge')}),'arc').totalDmg,0);
-  const doom = damage(equippedStats({weapon:unique('doomfletch')})).base;
-  for (const e of ['fire','cold','light']) assert.equal(doom[e],doom.phys*0.3);
   const forge = equippedStats({weapon:unique('voidforge'),helm:{stats:{chaosFlat:15}}});
   const base = damage(forge,'leap_slam').base;
   assert.equal(base.phys+base.chaos,0);
@@ -746,9 +743,8 @@ test('unique defenses respect elemental caps and attribute tradeoffs',()=>{
   const lore = equippedStats({chest:unique('loreweave'),offhand:unique('aegis')});
   assert.equal(lore.maxRes,78);
   assert.equal(lore.maxChaosRes,75);
-  const omni = equippedStats({amulet:unique('omni'),boots:unique('kaoms_roots')});
+  const omni = equippedStats({amulet:unique('omni')});
   assert.equal(omni.accuracy,0);
-  assert.equal(omni.eva,0);
   assert.equal(omni.omni,omni.str+omni.int+omni.dex);
   const svallin = equippedStats({offhand:unique('svallin'),helm:{stats:{block:80}}});
   assert.equal(svallin.blockChance,65);
@@ -930,10 +926,6 @@ test('unique cards separate mechanics, notes and rolled stats for new and legacy
     }
     for (const note of def.affixNotes || []) assert.ok(html.includes(note.replaceAll('&','&amp;').replaceAll("'",'&#39;')), def.id);
   }
-  const bow = makeItem('weapon','unique',50,0,{uniqueId:'doomfletch'});
-  const html = renderItemCardHtml(bow);
-  for (const element of ['Fire','Cold','Lightning']) assert.ok(html.includes('as Extra '+element+' Damage</div>'));
-  assert.ok(html.includes('12% Increased Attack Speed'));
 });
 
 test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes up to 40%', () => {
@@ -1299,7 +1291,7 @@ test('armor uniques have bases, local defenses and stable rolls',async()=>{
   const opts = u => ({uniqueId:u.id,source:u.id==='solid_river'?'doorkeeper':'pinnacle'});
   const total = (base,flat=0,pct=0) => Math.round((base+flat)*(100+pct)/100);
   const list = UNIQUES.filter(u=>['helm','chest','gloves','boots'].includes(u.slot) || (u.slot==='offhand' && makeItem('offhand','unique',84,0,opts(u)).offhandType==='shield'));
-  assert.ok(list.length>120);
+  assert.equal(list.length,95);
   for (const u of UNIQUES.filter(u=>!list.includes(u) && u.slot!=='weapon')) assert.ok(!armorById.has(makeItem(u.slot,'unique',84,0,{...opts(u),inMirage:true}).baseId),u.id);
   for (const u of list) {
     const it = makeItem(u.slot,'unique',84,0,opts(u));

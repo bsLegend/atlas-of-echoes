@@ -6,14 +6,13 @@ import { uniqueOffhands } from './weapons';
 // This lists the exceptions: the number of another base in the same family, or a full base ID.
 const exceptions: Record<string,number|string> = {
   solid_river:'helm_int_river', skin_loyal:'body_int_1', skin_lords:'body_int_1', thousand_ribbons:'body_int_1',
-  goldrim:1, fairgraves:2, rat_nest:3, blizzard_crown:3, mind_spiral:3, sandstorm_visage:5,
-  loreweave:3, diallas:2, kintsugi:3, covenant:3, cloak_flame:2, gruthkul_pelt:3, vis_mortis:3, fleshcrafter:3,
-  malig_glv:3, haemo:3, asenaths:2, facebreaker:2, facebreaker_rep:3, hrym_sorrow:2, southbound:3, veruso:3, emblem_hands:3,
-  kalisa_grace:3, sadima:1, aurseize:2, flesh_spirit:3, snakebite:3, ondar_clasp:2,
-  seven_league:1, lone_walkers_boots:5, goldwyrm:2, wondertrap:2, corpsewalker:3, gang_momentum:3, rainbowstride:3,
-  bones_ullr:2, wake_destr:2, dusktoe:2,
-  malig_lens:'shield_dex_int', lioneye_remorse:5, tukohama_fort:3, redblade_banner:3, lycosidae:2, esh_mirror:3, light_lunaris:3,
-  titucius:3, kaltenhalt:3
+  goldrim:1, rat_nest:3, mind_spiral:3, sandstorm_visage:5,
+  loreweave:3, diallas:2, covenant:3, cloak_flame:2, gruthkul_pelt:3,
+  malig_glv:3, haemo:3, asenaths:2, facebreaker:2, facebreaker_rep:3, hrym_sorrow:2, southbound:3, veruso:3,
+  sadima:1, aurseize:2, ondar_clasp:2,
+  seven_league:1, lone_walkers_boots:5, goldwyrm:2, gang_momentum:3, rainbowstride:3,
+  malig_lens:'shield_dex_int', tukohama_fort:3, esh_mirror:3,
+  titucius:3
 };
 // These uniques increase defenses globally by their own text.
 const globalDefenses = new Set(['skin_loyal','skin_lords']);

@@ -89,7 +89,9 @@ test('ES pays attacks and life costs without fallback or Mana discounts',()=>{
 });
 
 test('each corrected wheel requires two points from its entry minor',()=>{
-  for(const id of [861,57839,26294,37647,52090,35436,27301,31473,9194,2599,24721,34284,27422,53840,32738]){
+  for(const id of [861,57839,26294,37647,52090,35436,27301,31473,9194,2599,24721,34284,27422,53840,32738,
+    51108,24716,64355,59976,21413,41305,49445,13703,58831,65273,24324,38922,22133,51748,34973,63944,20832,
+    26023,55027,32932,5126,13922,36859,26564]){
     const wheel=nodes.filter(n=>n.wheelId===nodes[id].wheelId);
     const entry=wheel.find(n=>n.type==='minor' && n.links.some(i=>nodes[i].wheelId!==n.wheelId));
     const path=passivePath(new Set([entry.id]),id);

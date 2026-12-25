@@ -26,7 +26,8 @@ export function adaptGraph(list:Node[]) {
         lines.push(`Projectile hits deal up to ${value}% increased damage as they travel farther (maximum at 700 units).`);
         continue;
       }
-      lines.push((value>0?'+':'')+value+unit+' '+text);
+      // Labels containing # place the value themselves.
+      lines.push(text.includes('#') ? text.replace('#',String(value)) : (value>0?'+':'')+value+unit+' '+text);
     }
     if(t==='keystone') Object.assign(stats,{keystone:keystones[id]});
     if(n.desc) lines.push(n.desc);

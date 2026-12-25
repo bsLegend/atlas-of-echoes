@@ -97,8 +97,19 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   if(a(62504)) plus('aoe',10*charge.Power);
   plus('elemDmgPct',v.elementalDamage);
   plus('armorPct',v.hybridDefense); plus('evaPct',v.hybridDefense);
-  plus('block',shield?v.shieldBlock:dual?(v.dualBlock||0)+(has(50679)?(v.shieldBlock||0)/2:0):weapon==='staff'?v.staffBlock:0);
-  if(shield&&!has(45175)) plus('armor',local(off,'armor')*(v.shieldArmor||0)/100);
+  // Versatile Combatant grants shield block bonuses at half strength while dual wielding.
+  const shieldShare=shield?1:dual&&has(50679)?.5:0;
+  plus('block',(v.shieldBlock||0)*shieldShare+(shield||dual?v.dualShieldBlock||0:0)+
+    (dual?v.dualBlock||0:!shield&&weapon==='staff'?v.staffBlock||0:0));
+  plus('spellBlock',(v.shieldSpellBlock||0)*shieldShare+(v.staffShieldSpellBlock||0)*(weapon==='staff'?1:shieldShare));
+  if(shield){
+    plus('attackPhys',v.shieldAttackPhys);
+    plus('endOnKill',v.shieldEndOnKill);
+  }
+  if(shield&&!has(45175)){
+    plus('armor',local(off,'armor')*(v.shieldArmor||0)/100);
+    plus('es',local(off,'es')*(v.shieldEs||0)/100);
+  }
   if(dual) plus('attackSpeed',(v.dualSpeed||0)+(v.offSpeed||0)/2+(m('physical_new1')?12:0));
   if(w) plus('attackDamage',(one?v.oneDamage:v.twoDamage)||0);
   if(dual) plus('attackDamage',v.dualDamage);

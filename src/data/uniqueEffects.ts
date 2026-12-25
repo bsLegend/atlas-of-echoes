@@ -1,5 +1,11 @@
 import type { SkillDef } from '../types';
 
+// Rolled stats in the same order as the corresponding affix lines.
+export const UNIQUE_AFFIX_ROLLS: Record<string,string[]> = {
+  thiefs_torment:['lifeOnHit'], bated_breath:['esRecharge'],
+  rainbowstride:['spellBlock'], victario_charity:['frenzyOnHit','powerOnKill']
+};
+
 // Tunable numbers behind unique `fx` flags. The matching text is in uniques.ts.
 export const UNIQUE_EFFECTS = {
   surrenderBlockLife: 250,
@@ -17,6 +23,7 @@ export const UNIQUE_EFFECTS = {
   deathAuraInterval: 0.25,
   // Damage, crit and speed
   maryleneCritMult: 0.6,
+  shatterCurseRadius: 130,
   intimidateRadius: 260,
   intimidateSeconds: 4,
   coverSeconds: 4,

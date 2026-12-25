@@ -8,7 +8,7 @@ import { mark as remember,remaining,recent,ready,counters,heal } from './passive
 import { evalLinear, skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { calculateSkillDamage } from './skillDamage';
 import { CURSE_BLASTS } from '../data/curses';
-import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
+import { endDeathCurses, spreadShatterCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
 import { witherMultiplier, curseTaken } from './curseModifiers';
 import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
 import { cutCooldown, nearbyTargets } from './ascendancyEffects';
@@ -1570,6 +1570,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   else if (e.shrineBuffId === 'shrine_impenetrable') hitMult *= 0.60;
   else if (e.shrineBuffId === 'shrine_massive') hitMult *= (1 / 1.40);
   if (e.outlawDrMult && e.outlawDrMult < 1) hitMult *= e.outlawDrMult;
+  if (st.uniques.has('belt_deceiver') && Math.hypot(e.x-p.x,e.y-p.y)<=UNIQUE_EFFECTS.intimidateRadius) {
+    e.intimidatedT = UNIQUE_EFFECTS.intimidateSeconds;
+  }
   hitMult *= taken(e,st.uniques.has('yoke'));
   if (st.perfectAgony&&!periodic) hitMult *= 0.75;
   let elemPen=0, firePen=0, coldPen=0, lightPen=0, variance=1;
@@ -1806,13 +1809,18 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!proxy && isCrit && st.elementalOverload && sourceSkillId) {
     (p.eoSkills ??= {})[sourceSkillId] = p.eoTimer = 8;
   }
+  // Victario's roll is independent of the cooldown on ordinary charge generation.
+  const charity = st.uniques.has('victario_charity') ? state.equipped.offhand.stats.frenzyOnHit || 0 : 0;
+  if (charity && !proxy && !hitOpts.fromMinion && !e.isDummy && !e.inStasis && dmg>0 && Math.random()*100<charity) {
+    gainCharge('frenzy',1,st);
+  }
   if (!proxy && !e.isDummy && !e.inStasis && (p.chargeGenCd || 0) <= 0) {
     const pCritChance = (st.powerOnCrit || 0) + (supps.includes('pcoc') ? 40 : 0);
     const eHitChance = Math.max(0,(st.endOnHit||0)-(v.endOnHit||0)) + (supps.includes('ecom') ? 28 : 0);
     if (isCrit && pCritChance > 0 && Math.random() < Math.min(0.95, pCritChance / 100)) {
       gainCharge('power', 1, st);
       p.chargeGenCd = 0.20;
-    } else if ((st.frenzyOnHit || 0) > 0 && Math.random() < Math.min(0.95, st.frenzyOnHit / 100)) {
+    } else if (st.frenzyOnHit > charity && Math.random() < Math.min(0.95, (st.frenzyOnHit-charity) / 100)) {
       gainCharge('frenzy', 1, st);
       p.chargeGenCd = 0.25;
     } else if (eHitChance > 0 && Math.random() < Math.min(0.95, eHitChance / 100)) {
@@ -1972,7 +1980,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   if (dmg>0 && !e.inStasis) applyUniqueHit(st,e,added);
   if (dmg>0 && !proxy && !hitOpts.fromMinion && !e.inStasis) {
-    if (isCrit && proc('terminus_est',0.25)) gainCharge('frenzy',1,st);
+    if (isCrit && st.uniques.has('terminus_est')) gainCharge('frenzy',1,st);
     if (isCrit && st.uniques.has('kongors_rage')) remember('uniqueOnslaught',4);
     if (attack && added.some(i=>i.type==='ignite') && proc('oro_sacrifice',0.25)) gainCharge('frenzy',1,st);
     if (st.uniques.has('beacon_madness') && ready('madnessStack',1)) recent('gloriousMadness',UNIQUE_EFFECTS.madnessSeconds,true);
@@ -1981,6 +1989,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
   // Only Frozen enemies can Shatter.
   if (canCombo && wasFrozen && (hasPhys || hasCold)) {
+    spreadShatterCurses(e,st);
     if (showCombo(e.x,e.y,false)) {
       spawnFloater(e.x, e.y - 34, '\uE10C SHATTER!', '#7dd3fc', true);
       runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
@@ -2076,7 +2085,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   const manaGain = (attack&&has(1382)?dmg*.01:0)+(dmg*((st.gear.manaLeech || 0)+markLeech)+physHit*(st.gear.physManaLeech || 0))/100;
   if (!proxy && manaGain > 0) p.mp = Math.min(st.effectiveMaxMp,p.mp+manaGain);
-  if (!proxy && !isSpellHit && st.gear.lifeOnHit) p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+st.gear.lifeOnHit);
+  if (!proxy && !hitOpts.fromMinion && attack && st.gear.lifeOnHit) p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+st.gear.lifeOnHit);
   if (!proxy && st.uniques.has('gluttony')) {
     p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+UNIQUE_EFFECTS.gluttonyLifeOnHit);
     p.mp = Math.min(Math.max(p.mp,st.effectiveMaxMp),p.mp+UNIQUE_EFFECTS.gluttonyManaOnHit);
@@ -2104,7 +2113,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     }
   }
   const owner = proxy && runtime.totems.find(t=>t.id===hitOpts.fromTotemId);
-  if (owner) owner.hp = Math.min(owner.maxHp,owner.hp+dmg*leechPct/100+(!isSpellHit ? st.gear.lifeOnHit||0 : 0));
+  if (owner) owner.hp = Math.min(owner.maxHp,owner.hp+dmg*leechPct/100+(attack ? st.gear.lifeOnHit||0 : 0));
   const reflected = srcSk?.cannotReflect ? 0 : dmg*(e.reflectPct || 0)/100;
   if (reflected && owner) damageTotem(owner,reflected,{isEnemy:false,dmgType:elem});
   else if (reflected && !proxy) damagePlayer(reflected,false,{dmgType:elem,source:'Reflect'});
@@ -2247,6 +2256,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
       p.hp = Math.min(p.maxHp,p.hp+35);
       p.mp = Math.min(Math.max(p.mp,st.effectiveMaxMp),p.mp+20);
     }
+    if (e.ailments?.isFrozen) spreadShatterCurses(e,st);
     endDeathCurses(e,st);
   }
   // Soul Eater: nearby Soul Eater rares absorb this soul!

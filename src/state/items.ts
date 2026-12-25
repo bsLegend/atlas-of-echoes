@@ -13,7 +13,7 @@ import { armorById, armorDropPool, hasArmorBase } from '../data/armorBases';
 import { uniqueArmorBase, uniqueLocalKey } from '../data/uniqueArmorBases';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
-import { UNIQUE_EFFECTS, UNIQUE_STAT_CHANGES } from '../data/uniqueEffects';
+import { UNIQUE_AFFIX_ROLLS, UNIQUE_EFFECTS, UNIQUE_STAT_CHANGES } from '../data/uniqueEffects';
 import { rollShrines } from '../data/mirage';
 import { SHRINES } from '../data/mapEvents';
 import { FRACTURED_DROP_CHANCE, VAAL_IMPLICIT_POOL } from '../data/currencies';
@@ -157,6 +157,9 @@ export function uniqueAffixes(it): { lines: string[], notes: string[] } {
     return { lines: it.shrines.map(id => 'You have ' + SHRINES[id].name + '.'), notes };
   }
   let lines:string[] = def?.affixLines ?? (it?.affix ? [it.affix] : []);
+  // These lines restate a roll that can change on drop or with a Divine Orb.
+  const keys = UNIQUE_AFFIX_ROLLS[it.fx];
+  if (keys) lines = lines.map((line,i) => line.replace(/\d+/, n => String(it.stats?.[keys[i]] ?? n)));
   if (it?.fx === 'skin_lords' && it.grantedKeystone) {
     const name = keystoneName(it.grantedKeystone);
     if (name) lines = lines.map(line => line.startsWith('Grants a random') ? 'Grants '+name : line);

@@ -46,9 +46,6 @@ export function uniqueHitMultiplier(st, bow:boolean, distance:number) {
 export function applyUniqueHit(st, e, added:AilmentInstance[]) {
   const has = (fx:string) => st.uniques.has(fx);
   const inflicted = (type:string) => added.some(i=>i.type===type);
-  if (has('belt_deceiver') && Math.hypot(e.x-runtime.player.x,e.y-runtime.player.y)<=FX.intimidateRadius) {
-    e.intimidatedT = FX.intimidateSeconds;
-  }
   if (has('xoph_blood') || has('polaric_dev') && inflicted('ignite')) e.ashCoverT = FX.coverSeconds;
   if (has('polaric_dev') && inflicted('freeze')) e.frostCoverT = FX.coverSeconds;
 }

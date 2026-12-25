@@ -3,6 +3,7 @@ import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { applyDamage } from './combat';
 import type { CursedGroundZone, ActiveCurse, Enemy, Projectile } from '../types';
 import { CURSE_BLASTS, CURSE_DEFS } from '../data/curses';
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
 import { SKILLS } from '../data/skills';
 import { runtime, state } from '../state/store';
 import { effectiveSkillLevel } from '../state/gems';
@@ -164,6 +165,20 @@ export function curseBlast(id:string,at,level:number,links:string[]) {
   runtime.effects.push({mine:true,type:'hexRune',x:at.x,y:at.y,r,color:skill.color,life:0.32,maxLife:0.32});
   for (const target of nearbyTargets(at,r,Infinity)) {
     applyDamage(target,totalDmg,'chaos',links,id,false,true,dmgMap,{curseBlast:true});
+  }
+}
+
+// Marks can only have one target. Aura and ground curses stay bound to their source.
+export function spreadShatterCurses(e:Enemy,st) {
+  if (!e.curses?.length || !st.uniques.has('asphyxia_wrath')) return;
+  const targets = nearby(e,UNIQUE_EFFECTS.shatterCurseRadius,Infinity);
+  for (const c of e.curses) {
+    if (c.isAura || c.ground || (c.kind==='mark' && !e.dead)) continue;
+    for (const other of targets) {
+      if (other===e || other.dead) continue;
+      const applied = applyCurse(other,c.id,c.level,st,false,c.duration,c.links);
+      if (applied && c.kind==='mark') break;
+    }
   }
 }
 

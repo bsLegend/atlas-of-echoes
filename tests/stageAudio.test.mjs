@@ -64,11 +64,13 @@ test('spell projectiles use their element while ordinary arrows use the bow', ()
   assert.equal(projectileCue('fire', false), 'fire');
   assert.equal(projectileCue('chaos', false), 'magic');
   assert.equal(projectileCue('phys', true), 'bow');
-  assert.equal(projectileCue('light', true), 'light');
+  assert.equal(projectileCue('light', false), 'light');
+  assert.equal(projectileCue('light', true, 'lightning_arrow'), 'lightningArrow');
+  assert.equal(projectileCue('phys', true, 'lightning_arrow'), 'lightningArrow');
 });
 
 test('each combat cue alternates slots, limits bursts and respects the effects mute', () => {
-  assert.ok(existsSync('public/' + audio._sampleUrls.combat));
+  assert.ok(existsSync('public/' + audio._sampleUrls.combat.split('?')[0]));
   const offsets = [];
   let time = 0;
   const mixer = {

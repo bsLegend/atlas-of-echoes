@@ -12,7 +12,7 @@ export const audio = {
   _samplePromises: Object.create(null) as Record<string, Promise<AudioBuffer | null> | null>,
   _combatTakes: new Uint8Array(BANK_SIZE),
   _combatRetryAt: 0,
-  _sampleUrls: { combat: 'assets/audio/combat.mp3', t0: 'assets/audio/T0.mp3', t1: 'assets/audio/T1.mp3' } as Record<string, string>,
+  _sampleUrls: { combat: 'assets/audio/combat.mp3?v=2', t0: 'assets/audio/T0.mp3', t1: 'assets/audio/T1.mp3' } as Record<string, string>,
   _nowMs() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); },
   _canPlay(key, minGapMs = 55) {
     const now = this._nowMs();
@@ -481,7 +481,7 @@ export const audio = {
     const rate = urgent ? 1 : [.96, 1.025, 1.06, .94, 1, 1.04][take % 6];
     const now = ctx.currentTime;
     // Proc storms give way to casts. Boss warnings retain the high-priority reserve.
-    const secondary = key === 'crit' || key === 'trigger' || key === 'ash' || key === 'shatter';
+    const secondary = key === 'trigger' || key === 'ash' || key === 'shatter';
     if (!this._claimVoice(now + SLOT_SECONDS / rate, urgent ? 'high' : secondary ? 'low' : 'normal')) return;
     this._combatTakes[slot]++;
     const source = ctx.createBufferSource(), gain = ctx.createGain();

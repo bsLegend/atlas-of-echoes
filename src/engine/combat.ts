@@ -708,7 +708,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y)));
       runtime.effects.push({mine:true, type: sk.type, skillId, ang, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
       if (sk.type === 'slam' || sk.id === 'meteor') audio.playSlam();
-      else audio.playCombat(projectileCue(elem, sk.tags.includes('Bow')));
+      else audio.playCombat(projectileCue(elem, sk.tags.includes('Bow'), skillId));
       hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
       if (skillId==='rain_of_arrows') {
         const count = 8+pMods.extraProj;
@@ -1142,7 +1142,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       fired = targets.length>0;
     } else fire(ang);
     if (fired && !isTriggered) echoWisps(skillId,suppDefs,tx,ty,runtime.skillCds[skillId] || castParams.effectiveCd,st);
-    if (fired) audio.playCombat(projectileCue(elem, sk.tags.includes('Bow')));
+    if (fired) audio.playCombat(projectileCue(elem, sk.tags.includes('Bow'), skillId));
   }
 
   // Lightning Strike resolves its extra targets together with their projectile fans.

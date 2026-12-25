@@ -77,7 +77,7 @@ function cue(parent: HTMLElement, label: string, play: () => void) {
 
 const sequences: Record<string, [number, CombatCue][]> = {
   Duelist: [[0,'dash'], [220,'knife'], [365,'crit'], [540,'knife'], [770,'trigger'], [900,'light'], [1240,'slam']],
-  Ranger: [[0,'bow'], [190,'bow'], [310,'crit'], [480,'bow'], [660,'wind'], [980,'dash'], [1270,'bow'], [1420,'light']],
+  Ranger: [[0,'bow'], [190,'bow'], [310,'crit'], [480,'lightningArrow'], [660,'wind'], [980,'dash'], [1270,'lightningArrow'], [1420,'crit']],
   Arcanist: [[0,'brand'], [280,'frost'], [500,'shatter'], [750,'recall'], [970,'fire'], [1160,'ash'], [1440,'penance']],
 };
 const buttons = new Map<CombatCue, HTMLButtonElement>();

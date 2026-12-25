@@ -28,6 +28,7 @@
     canvas { width:100%; height:86px; margin:22px 0 24px; display:block }
     #combos { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px }
     #combos button { flex:1; white-space:nowrap; color:#f8e6bf; font-size:13px }
+    #cues button:last-child { grid-column:1 / -1 }
     #cues button { padding:8px 4px }
     #cues button.active,#combos button.active { color:#fff; border-color:var(--gold); background:#39435b }
     #status { min-height:22px; color:var(--cyan); margin:10px 0 0 }
@@ -54,8 +55,8 @@ Try the new combat sounds solo or over a stage mix.</header>
         <p id="status" role="status"></p>
       </section>
       <section>
-        <h2>Combat · 20 cues</h2>
-        <p>Play a cue again to hear its alternate take.</p>
+        <h2>Combat · 21 cues</h2>
+        <p>Compare Lightning Arrow with a lightning spell. Play any cue twice to hear both takes.</p>
         <div id="cues"></div>
       </section>
     </article>

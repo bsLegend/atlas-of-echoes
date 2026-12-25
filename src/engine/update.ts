@@ -310,7 +310,7 @@ export function update(dt) {
           chains: bs.chains, fork: bs.fork, hitSet: new Set(),
           ...(bs.extraFields || {})
         });
-        audio.playCombat(projectileCue(bs.elem, !!SKILLS[bs.skillId]?.tags.includes('Bow')));
+        audio.playCombat(projectileCue(bs.elem, !!SKILLS[bs.skillId]?.tags.includes('Bow'), bs.skillId));
       }
     }
   }

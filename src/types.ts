@@ -36,7 +36,6 @@ export type WeaponType =
 
 export interface WeaponBaseDef {
   cannotRollCaster?: boolean;
-  reqInt?: number;
   slot?: 'weapon';
   tags?: ItemTag[];
   id: string;
@@ -48,6 +47,24 @@ export interface WeaponBaseDef {
   baseCrit: number;
   baseAps: number;
   implicit?: { stat: string; min: number; max: number }[] | null;
+}
+
+export type ArmorSlot = 'gloves' | 'boots' | 'helm' | 'chest' | 'offhand';
+/** str = Armor, dex = Evasion, int = Energy Shield. */
+export type DefenseBase = 'str' | 'dex' | 'int';
+
+export interface ArmorBaseDef {
+  id: string;
+  name: string;
+  slot: ArmorSlot;
+  /** Missing on hybrid bases, which only uniques use. */
+  defenseBase?: DefenseBase;
+  minILvl: number;
+  /** Only the defense matching defenseBase is above zero. Hybrid bases have two. */
+  armor: number;
+  evasion: number;
+  es: number;
+  tags: ItemTag[];
 }
 
 export type OffhandType = 'shield' | 'quiver' | 'focus';
@@ -109,7 +126,15 @@ export interface Item {
   handedness?: '1h' | '2h' | 'offhand';
   tags: ItemTag[];
   hiddenTags?: ItemTag[];
-  defenseBase?: 'str' | 'dex' | 'int';
+  defenseBase?: DefenseBase;
+  /** Raw defenses from ArmorBaseDef. */
+  baseArmor?: number;
+  baseEvasion?: number;
+  baseEs?: number;
+  /** Final defenses after local modifiers. rebuildItemStats copies them to stats as armor, eva and es. */
+  armor?: number;
+  evasion?: number;
+  es?: number;
   prefixes: RolledAffix[];
   suffixes: RolledAffix[];
   uid: string;

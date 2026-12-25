@@ -185,10 +185,23 @@ export function validGearRule(rule:GearRule) {
       new Set(rule.mods.map(m => m.stat)).size === rule.mods.length));
 }
 
+// Defense rolls on armor became local. Rename them where the target no longer rolls the old stat.
+const localDefenses = {
+  armor:'localArmorFlat', armorPct:'localArmorPct', eva:'localEvasionFlat', evaPct:'localEvasionPct', es:'localEsFlat', esPct:'localEsPct'
+};
+function upgradeGearRules(rules) {
+  return !Array.isArray(rules) ? rules : rules.map(rule => {
+    const stats = gearTargets().get(rule?.target)?.stats;
+    if (!stats || !Array.isArray(rule.mods)) return rule;
+    return {...rule, mods:rule.mods.map(m => !stats.has(m?.stat) && stats.has(localDefenses[m?.stat])
+      ? {...m,stat:localDefenses[m.stat]} : m)};
+  });
+}
+
 export function sanitizeGearRules(raw:unknown, presets:string[]) {
   const clean: Record<string,GearRule[]> = {};
   for (const preset of presets) {
-    const rules = raw?.[preset];
+    const rules = upgradeGearRules(raw?.[preset]);
     if (Array.isArray(rules) && rules.length && rules.length <= RULE_LIMIT && rules.every(validGearRule)) clean[preset] = rules;
   }
   return clean;
@@ -203,7 +216,8 @@ export function importFilter(text:string, presets:string[]) {
   let data;
   try { data = JSON.parse(text); } catch { return; }
   if (data?.format !== 'atlas-loot-v1' || !presets.includes(data.preset)) return;
-  const {preset,overrides,gear} = data;
+  const {preset,overrides} = data;
+  const gear = upgradeGearRules(data.gear);
   if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) ||
       !Array.isArray(gear) || gear.length > RULE_LIMIT || !gear.every(validGearRule)) return;
   const clean = sanitizeOverrides({[preset]:overrides}, presets)[preset] || {};

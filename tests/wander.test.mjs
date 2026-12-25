@@ -91,9 +91,10 @@ test('hidden modifier tags cover attributes, critical strikes, life, skill level
 test('attack bases block caster rolls on all paths and preserve the ordinary wand pool',()=>{
   const ordinary=affixPool(wand('opal_wand'));
   assert.ok(ordinary.some(m=>m.stat==='spellDamage'));
-  for (const [id,level,int,dps] of [['WandK1',12,47,21.6],['WandK2',40,131,48],['WandK3',59,188,66.4]]) {
+  for (const [id,level,dps] of [['WandK1',12,21.6],['WandK2',40,48],['WandK3',59,66.4]]) {
     const it=wand(id), base=weaponById.get(id);
-    assert.deepEqual([base.minILvl,base.reqInt,it.baseCrit,it.aps,it.pDps],[level,int,8.5,1.6,dps]);
+    assert.deepEqual([base.minILvl,it.baseCrit,it.aps,it.pDps],[level,8.5,1.6,dps]);
+    assert.ok(!('reqInt' in base));
     assert.ok(it.cannotRollCaster && !it.tags.includes('caster'));
     const pool=affixPool(it);
     assert.deepEqual(pool,ordinary.filter(m=>!m.tags.includes('caster')));

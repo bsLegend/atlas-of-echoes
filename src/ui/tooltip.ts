@@ -7,6 +7,7 @@ import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandDurations, brandInterval, brandedTargetMultiplier, winterMultiplier } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { wispDamage, wispLimit } from '../engine/sacredWisps';
+import { armorById } from '../data/armorBases';
 import { fitsOffhand, weaponError, weapons, weaponById } from '../data/weapons';
 import { effectiveSkillLevel, gemLevelCap, nextGemXp, type GemProgress } from '../state/gems';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
@@ -30,7 +31,7 @@ import { getSkillSockets, getSuppProjMods, projectileCount, projectileSpeedMulti
 import { skillDetails, skillSummary, skillTagPills } from './skillDetails';
 
 import { boneText, jewelModifier, jewelDetails } from './jewels';
-import { uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
+import { gearStats, uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, spellsDisabled, winterOrbMaxStages } from '../state/stats';
 
@@ -149,7 +150,7 @@ export function renderLoneWalkerHtml(it, isCodexPreview = false) {
 
 export function getItemEffectiveStats(it) {
   if (!it || it.bricked) return {};
-  const st = { ...(it.stats || {}) };
+  const st = { ...gearStats(it) };
   if (Array.isArray(it.implicits)) {
     it.implicits.forEach(imp => {
       if (imp && imp.stat && typeof imp.val === 'number') {
@@ -219,11 +220,17 @@ export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChan
   }
   const mods = it.rarity === 'unique' ? [] : [...(it.mods || [])];
   if (it.cluster && it.desecratedPending) mods.push(it.desecratedPending);
-  const implicitsHtml = (it.cannotRollCaster ? '<div>Requires Level '+weaponById.get(it.baseId)?.minILvl+', '+weaponById.get(it.baseId)?.reqInt+' Int</div><div>Cannot roll Caster Modifiers</div>' : '') + group('IMPLICIT', implicitRows, true) +
+  const implicitsHtml = (it.cannotRollCaster ? '<div>Requires Level '+weaponById.get(it.baseId)?.minILvl+'</div><div>Cannot roll Caster Modifiers</div>' : '') + group('IMPLICIT', implicitRows, true) +
     (implicitRows.length && !showRollRanges ? '<div class="poe-divider"></div>' : '');
   const explicitHtml = group('PREFIX', mods.filter(m => m.kind !== 'suffix')) +
     group('SUFFIX', mods.filter(m => m.kind === 'suffix'));
   return { implicitsHtml, explicitHtml };
+}
+
+export function renderDefenseOverview(it) {
+  return '<div class="text-slate-300 tabular-nums">' +
+    [['Armor',it.armor,it.baseArmor],['Evasion',it.evasion,it.baseEvasion],['Energy Shield',it.es,it.baseEs]].filter(([,total]) => total)
+      .map(([label,total,base]) => `<div>${label}: <b class="text-sm" style="color:${total === base ? '#f1f5f9' : '#93c5fd'}">${total}</b></div>`).join('') + '</div>';
 }
 
 export function renderWeaponOverview(it) {
@@ -374,13 +381,13 @@ function renderEquipmentDetails(it, opts: Record<string, any>, implicitsHtml:str
          <span>Buy Price</span><span>${shopCost.amt} ${CURRENCIES[shopCost.cur].icon} ${CURRENCIES[shopCost.cur].name}</span>
        </div>` : '';
 
-  const weaponHeader = it.baseId ? `
+  const baseHeader = it.baseId && (it.slot === 'weapon' || armorById.has(it.baseId)) ? `
     <div class="text-slate-300 tabular-nums">
       ${it.baseName && !it.name.includes(it.baseName) ? '<div class="text-amber-200">'+it.baseName+'</div>' : ''}
-      ${renderWeaponOverview(it)}
+      ${it.slot === 'weapon' ? renderWeaponOverview(it) : renderDefenseOverview(it)}
     </div><div class="poe-divider"></div>` : '';
 
-  return `${weaponHeader}
+  return `${baseHeader}
       ${implicitsHtml}
       ${affixRows || (lines.length ? '' : '<div class="text-slate-500 italic">No explicit modifiers</div>')}
       ${pendingBanner || ''}

@@ -28,7 +28,7 @@ import { ASPHYXIA_COLD_CONVERSION, HRIMSORROW_COLD_CONVERSION, EQUIP_SLOTS, crea
 
 import { getPetBonuses } from '../engine/pactspirits';
 
-import { normalizeItem } from './items';
+import { gearStats, normalizeItem } from './items';
 
 import { getActiveAtlasNodes } from './save';
 
@@ -166,7 +166,7 @@ export function getPlayerStats(): Record<string, any> {
   EQUIP_SLOTS.forEach(s => {
     const it = state.equipped[s]; if (!it || it.bricked) return;
     if(s==='offhand'&&it.offhandType==='shield'&&state.allocatedNodes.includes(45175)){
-      Object.assign(transferred,it.stats);
+      Object.assign(transferred,gearStats(it));
       for(const imp of it.implicits||[]) transferred[imp.stat]=(transferred[imp.stat]||0)+imp.val;
       return;
     }
@@ -174,9 +174,8 @@ export function getPlayerStats(): Record<string, any> {
     if (it.fx === 'voidbat') voidbatCount++;
     if (it.fx === 'oblit') oblitCount++;
     // Unique rolls remain on the item for Divine Orbs and the codex.
-    const stats = it.stats || {};
-    addItemStatMap(it.baseId && it.rarity === 'unique'
-      ? Object.fromEntries(Object.entries(stats).filter(([key])=>!isWeaponLocal(key))) : stats);
+    const stats = gearStats(it);
+    addItemStatMap(stats);
     // These local bonuses depend on the skill, unlike other gear bonuses.
     if (it.fx === 'asenaths' || it.fx === 'bubonic_trail') explodePct -= it.stats?.explodePct || 0;
     if (it.fx === 'abyssus') critMulti -= it.stats?.critMulti || 0;
@@ -184,13 +183,13 @@ export function getPlayerStats(): Record<string, any> {
       gear.physicalLevel = (gear.physicalLevel || 0) + (it.stats?.spellLevel || 0);
       gear.spellLevel = (gear.spellLevel || 0) - (it.stats?.spellLevel || 0);
     }
-    if (s === 'chest' && asc.crimsonPower) hp += it.stats?.es || 0;
-    if (s === 'chest' && asc.stoneSkin) armor += (it.stats?.armor || 0)*0.5;
+    if (s === 'chest' && asc.crimsonPower) hp += stats.es || 0;
+    if (s === 'chest' && asc.stoneSkin) armor += (stats.armor || 0)*0.5;
     if (Array.isArray(it.implicits) && it.implicits.length) {
       const impStats: Record<string, any> = {};
       it.implicits.forEach(imp => {
         if (imp && imp.stat && typeof imp.val === 'number') {
-          if (it.baseId && isWeaponLocal(imp.stat)) return;
+          if (it.baseId && it.slot === 'weapon' && isWeaponLocal(imp.stat)) return;
           // Native critical chance increases are relative. Explicit crit rolls add points.
           if (imp.source === 'base' && it.slot === 'weapon' && (imp.stat === 'crit' || imp.stat === 'attackCrit')) {
             const pct = imp.val * (asc.wisdomOfTheMaji ? 1.25 : 1);

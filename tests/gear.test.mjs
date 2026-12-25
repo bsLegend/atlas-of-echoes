@@ -360,11 +360,13 @@ test('Le Heup rolls independently on drop and keeps its ranges through reload an
   assert.deepEqual(Object.values(saved.stats),[16,16,16,16]);
 });
 
-test('unique drops roll within level-independent Divine ranges and preserve fixed stats',()=>{
+test('unique drops roll within level-independent Divine ranges and preserve fixed stats',async()=>{
   const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential','grace_of_the_goddess'].includes(u.id));
   assert.equal(pool.length,300);
+  const {uniqueArmorBase,uniqueLocalKey} = await load('data/uniqueArmorBases');
   for (const u of pool) {
-    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
+    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number')
+      .map(([k,v])=>[uniqueArmorBase(u) ? uniqueLocalKey(u,k) : k,v]));
     const preview = buildCodexPreviewItem(u);
     assert.deepEqual(preview.stats,expected,u.id);
     const high = unique(u.id);
@@ -397,7 +399,7 @@ test('unique drops roll within level-independent Divine ranges and preserve fixe
     stats:{ hp:420 }, rollRanges:{ hp:[240,366] }, eternityCaps:{ morale:160, nightmare:160, shadow:160, guard:160 }
   });
   assert.equal(volatileEternity.stats.hp,420);
-  assert.deepEqual(unique('lone_walkers_boots').rollRanges,{eva:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
+  assert.deepEqual(unique('lone_walkers_boots').rollRanges,{localEvasionFlat:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
 });
 
 test('unique weapons use fixed bases and local ranges across levels, Codex and reloads',()=>{
@@ -661,12 +663,9 @@ test('weapon range, crit and APS apply to attacks independently of spells',t=>{
   assert.ok(uniqueBow.baseId && !uniqueBow.stats.dmg && !uniqueBow.rollRanges.dmg);
 });
 
-test('fixed equipment bases respect defense type and rarity',()=>{
+test('a focus keeps its Energy Shield range at every item level',()=>{
   for (const [slot,opts,stat,min,max] of [
-    ['chest',{defenseBase:'dex'},'eva',220,360],
-    ['chest',{defenseBase:'int'},'es',80,140],['offhand',{offhandType:'focus'},'es',70,130],
-    ['offhand',{offhandType:'shield',defenseBase:'str'},'armor',160,280],
-    ['boots',{defenseBase:'str'},'armor',100,180],['helm',{defenseBase:'int'},'es',40,80]
+    ['offhand',{offhandType:'focus'},'es',70,130]
   ]) for (const rarity of ['normal','magic','rare']) {
     const range = level => {
       const b = makeItem(slot,rarity,level,0,opts).baseStat;
@@ -915,7 +914,7 @@ test('highest rolls stay gated with extreme rarity and show gold T1 badges',t=>{
   t.mock.method(Math,'random',()=>0.99999);
   const low = makeItem('boots','rare',19,0,{rarityBonus:100});
   assert.ok(low.mods.every(m=>m.tier===5));
-  const high = makeItem('boots','rare',78,0,{rarityBonus:100});
+  const high = makeItem('boots','rare',82,0,{rarityBonus:100});
   assert.ok(high.mods.every(m=>m.tier===1));
   assert.match(renderItemCardHtml(high,{showRollRanges:true}),/#f7e1a0.*T1/);
   const fire = affixPool(high).find(a=>a.stat==='fireRes');
@@ -1121,4 +1120,178 @@ test('dual-wielding two 1H wands sets dual, sums stats/energy and stacks unique 
   const ob2 = unique('obliteration');
   assert.equal(equippedStats({ weapon: ob1 }).oblitCount, 1);
   assert.equal(equippedStats({ weapon: ob1, offhand: ob2 }).oblitCount, 2);
+});
+
+const { ARMOR_BASES, armorDropPool } = await load('data/armorBases');
+const { recomputeLocalDefenses, getVaalPool } = await load('state/items');
+const { benchRecipes } = await load('data/bench');
+const { applyBenchCraft } = await load('state/bench');
+const armorTypes = [['str','armor','localArmor'],['dex','eva','localEvasion'],['int','es','localEs']];
+const armorSlots = [['helm',{}],['chest',{}],['gloves',{}],['boots',{}],['offhand',{offhandType:'shield'}]];
+
+test('75 armor bases span iLvl 1 to 84, one defense each and without attribute requirements',()=>{
+  assert.equal(ARMOR_BASES.length,75);
+  assert.equal(new Set(ARMOR_BASES.map(b=>b.id)).size,75);
+  for (const [slot] of armorSlots) for (const [type] of armorTypes) {
+    const bases = ARMOR_BASES.filter(b=>b.slot===slot && b.defenseBase===type);
+    assert.equal(bases.length,5);
+    assert.equal(bases[0].minILvl,1);
+    assert.equal(bases[4].minILvl,84);
+    const key = {str:'armor',dex:'evasion',int:'es'}[type];
+    bases.forEach((b,i)=>{
+      for (const k of ['armor','evasion','es']) assert.equal(b[k]>0,k===key,b.id);
+      if (i) assert.ok(b.minILvl>bases[i-1].minILvl && b[key]>bases[i-1][key]);
+    });
+    for (const level of [1,25,50,84]) for (const b of armorDropPool(slot,type,level)) assert.ok(b.minILvl<=level);
+  }
+  for (const b of [...ARMOR_BASES,...WEAPON_BASES]) for (const k of ['reqStr','reqDex','reqInt']) assert.ok(!(k in b),b.id);
+});
+
+test('armor bases roll only their own defense on drops, crafts, the bench and corruption',()=>{
+  const defense = /^(armor|eva|es)(Pct)?$|^local(Armor|Evasion|Es)(Flat|Pct)$/;
+  for (const [slot,opts] of armorSlots) for (const [type,,local] of armorTypes) {
+    const own = [local+'Flat',local+'Pct'];
+    const only = (mods,label) => { for (const m of mods) if (defense.test(m.stat)) assert.ok(own.includes(m.stat),[slot,type,label,m.stat].join(' ')); };
+    const item = makeItem(slot,'normal',100,0,{...opts,defenseBase:type});
+    assert.deepEqual(affixPool(item).filter(a=>defense.test(a.stat)).map(a=>a.stat),own);
+    assert.equal(affixPool(item).some(a=>a.stat==='hybridLife'),slot==='chest' && type==='str');
+    only(benchRecipes(item),'bench');
+    if (type!=='int') only(getVaalPool(item),'vaal');
+    for (let i=0;i<40;i++) only(makeItem(slot,'rare',100,0,{...opts,defenseBase:type}).mods,'drop');
+    for (const orb of ['alchemy','chaos','chaos','chaos']) { applyOrbMutation(item,orb); only(item.mods,orb); }
+  }
+});
+
+test('local defenses scale the item once: 100 base and 100% give 200',()=>{
+  for (const [type,stat,local] of armorTypes) {
+    const field = stat==='eva' ? 'evasion' : stat;
+    const it = makeItem('gloves','normal',84,0,{defenseBase:type});
+    it.rarity = 'rare';
+    const base = it[field];
+    it.mods = [{stat:local+'Pct',kind:'prefix',val:100}];
+    rebuildItemStats(it);
+    assert.equal(it[field],2*base);
+    it.mods.push({stat:local+'Flat',kind:'prefix',val:50});
+    rebuildItemStats(it);
+    rebuildItemStats(it);
+    assert.equal(it[field],2*(base+50));
+    assert.equal(it.stats[stat],it[field]);
+    const st = equippedStats({gloves:it}), none = equippedStats({});
+    for (const k of [local+'Pct',local+'Flat']) assert.equal(st.gear[k],undefined);
+    assert.equal(st.gear[stat],it[field]);
+    assert.equal(st[stat+'Pct'],none[stat+'Pct']);
+    assert.match(renderItemCardHtml(it),new RegExp('#93c5fd">'+it[field]+'<'));
+  }
+  const raw = {baseEs:100,implicits:[],suffixes:[],prefixes:[{stat:'localEsPct',statKey:'localEsPct',val:100,value:100}]};
+  recomputeLocalDefenses(raw);
+  assert.deepEqual([raw.armor,raw.evasion,raw.es],[0,0,200]);
+});
+
+test('every craft and a save round trip keep local defenses current',()=>{
+  const it = makeItem('chest','normal',84,0,{defenseBase:'str'});
+  const verify = () => {
+    const sum = s => it.mods.filter(m=>m.stat===s).reduce((n,m)=>n+m.val,0);
+    const flat = sum('localArmorFlat')+2*sum('hybridLife');
+    assert.equal(it.armor,Math.round((it.baseArmor+flat)*(100+sum('localArmorPct'))/100));
+    assert.equal(it.stats.armor,it.armor);
+    const copy = normalizeItem(JSON.parse(JSON.stringify(it)));
+    assert.deepEqual([copy.baseId,copy.armor,copy.name,copy.stats],[it.baseId,it.armor,it.name,it.stats]);
+  };
+  verify();
+  assert.ok(applyBenchCraft(it,{chaos:9},'localArmorPct-3'));
+  verify();
+  for (let i=0;i<20;i++) for (const orb of ['scouring','alchemy','annulment','exalted','divine','chaos','scouring','transmute','regal']) {
+    if (applyOrbMutation(it,orb).ok) verify();
+  }
+  it.foreseeing = {seed:7,previews:{}};
+  const seen = getHinekoraPreview(it,'chaos').outcomeItem;
+  assert.ok(applyForeseenSnapshot(it,seen));
+  verify();
+  assert.equal(it.armor,seen.armor);
+});
+
+test('saved armor gains a base, keeps its tiers and does not change again',()=>{
+  const old = () => ({slot:'chest',rarity:'rare',ilvl:80,itemLevel:80,name:'Astral Plate',defenseBase:'str',
+    baseStat:{stat:'armor',min:220,max:360,val:300},implicits:[],stats:{armor:900,armorPct:40,esPct:10,hp:90},mods:[
+      {stat:'armor',kind:'prefix',tier:1,min:501,max:700,val:700},{stat:'armorPct',kind:'prefix',tier:1,min:31,max:40,val:31,fractured:true},
+      {stat:'esPct',kind:'prefix',tier:4,min:9,max:14,val:10}]});
+  const it = normalizeItem(old());
+  assert.equal(it.baseId,'body_str_4');
+  assert.equal(it.name,'Astral Astral Plate');
+  assert.ok(!it.baseStat);
+  assert.deepEqual(it.mods.map(m=>[m.stat,m.tier,m.val,!!m.fractured]),
+    [['localArmorFlat',1,220,false],['localArmorPct',1,86,true],['esPct',4,10,false]]);
+  assert.equal(it.armor,Math.round((711+220)*1.86));
+  assert.deepEqual(it.stats,{armor:it.armor,esPct:10});
+  const again = normalizeItem(JSON.parse(JSON.stringify(it)));
+  assert.deepEqual(JSON.parse(JSON.stringify(again)),JSON.parse(JSON.stringify(it)));
+  assert.equal(normalizeItem({slot:'offhand',offhandType:'shield',rarity:'normal',ilvl:5,name:'Iron Shield',defenseBase:'int',stats:{es:60}}).name,'Twig Spirit Shield');
+});
+
+test('armor uniques have bases, local defenses and stable rolls',async()=>{
+  const { UNIQUES } = await load('data/uniques');
+  const { armorById } = await load('data/armorBases');
+  const { gearStats } = await load('state/items');
+  const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
+  const plain = x => JSON.parse(JSON.stringify(x,(k,v)=>k==='mods' ? undefined : v));
+  const opts = u => ({uniqueId:u.id,source:u.id==='solid_river'?'doorkeeper':'pinnacle'});
+  const total = (base,flat=0,pct=0) => Math.round((base+flat)*(100+pct)/100);
+  const list = UNIQUES.filter(u=>['helm','chest','gloves','boots'].includes(u.slot) || (u.slot==='offhand' && makeItem('offhand','unique',84,0,opts(u)).offhandType==='shield'));
+  assert.ok(list.length>140);
+  for (const u of UNIQUES.filter(u=>!list.includes(u) && u.slot!=='weapon')) assert.ok(!armorById.has(makeItem(u.slot,'unique',84,0,{...opts(u),inMirage:true}).baseId),u.id);
+  for (const u of list) {
+    const it = makeItem(u.slot,'unique',84,0,opts(u));
+    if (u.id==='tabula') { assert.ok(!it.baseId); continue; }
+    const base = armorById.get(it.baseId);
+    assert.ok(base && base.slot===u.slot,u.id);
+    const verify = x => {
+      const s = x.stats;
+      assert.equal(x.armor,total(base.armor,s.localArmorFlat,s.localArmorPct),u.id);
+      assert.equal(x.evasion,total(base.evasion,s.localEvasionFlat,s.localEvasionPct),u.id);
+      assert.equal(x.es,total(base.es,s.localEsFlat,s.localEsPct),u.id);
+    };
+    verify(it);
+    for (const [stat,val] of [['armor',base.armor],['eva',base.evasion],['es',base.es]]) {
+      assert.ok(!(stat in it.stats),u.id);
+      if (u[stat]) assert.ok(val>0,u.id+' base lacks '+stat);
+    }
+    assert.deepEqual(plain(normalizeItem(plain(it))),plain(it),u.id);
+    for (const orb of ['divine','volatile_vaal']) for (let i=0;i<4;i++) {
+      const copy = structuredClone(it);
+      applyOrbMutation(copy,orb);
+      if (!copy.destroyed) verify(copy);
+    }
+    const worn = gearStats(it);
+    assert.ok(!Object.keys(worn).some(k=>k.startsWith('local')),u.id);
+    const card = buildCodexPreviewItem(u);
+    assert.equal(card.baseId,it.baseId);
+    verify(card);
+  }
+});
+
+test("Shavronne's Wrappings scales its own Energy Shield, including from older saves",()=>{
+  const it = normalizeItem({slot:'chest',rarity:'unique',fx:'shavs',name:"Shavronne's Wrappings",ilvl:80,implicits:[],
+    stats:{es:320,spellDamage:30,esPct:20},rollRanges:{es:[256,390],spellDamage:[24,37],esPct:[16,24]}});
+  assert.equal(it.baseId,'body_int_4');
+  assert.deepEqual(it.stats,{localEsFlat:320,spellDamage:30,localEsPct:20});
+  assert.deepEqual(it.rollRanges,{spellDamage:[24,37],localEsFlat:[256,390],localEsPct:[16,24]});
+  assert.equal(it.es,Math.round((168+320)*1.2));
+  const st = equippedStats({chest:it}), none = equippedStats({});
+  assert.equal(st.esPct,none.esPct);
+  assert.equal(st.gear.es,it.es);
+  assert.match(renderItemCardHtml(it),/Vaal Regalia[^]*Energy Shield: <b[^>]*>586</);
+});
+
+test('Solid River keeps its total and the Skins stay global',()=>{
+  const river = normalizeItem({slot:'helm',rarity:'unique',fx:'solid_river',ilvl:84,stats:{es:446},rollRanges:{es:[396,496]}});
+  assert.deepEqual([river.es,river.stats.localEsFlat,river.rollRanges.localEsFlat],[446,300,[250,350]]);
+  const skin = unique('skin_loyal');
+  const st = equippedStats({chest:skin}), none = equippedStats({});
+  assert.equal(skin.es,14);
+  for (const k of ['armorPct','evaPct','esPct']) assert.equal(st[k]-none[k],skin.stats[k]);
+});
+
+test('unique gloves with a base keep their global Attack Speed',()=>{
+  const it = normalizeItem({slot:'gloves',rarity:'unique',fx:'malig_glv',ilvl:80,stats:{eva:140,attackSpeed:15}});
+  assert.equal(equippedStats({gloves:it}).gear.attackSpeed,15);
 });

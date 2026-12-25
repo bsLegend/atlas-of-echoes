@@ -399,8 +399,8 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
     return true;
   }
   const base = weaponById.get(it.baseId);
-  if (base?.reqInt && (state.level<base.minILvl || getPlayerStats().int<base.reqInt)) {
-    showLootBanner('Requires Level '+base.minILvl+' and '+base.reqInt+' Intelligence','text-rose-400');
+  if (base?.cannotRollCaster && state.level<base.minILvl) {
+    showLootBanner('Requires Level '+base.minILvl,'text-rose-400');
     return false;
   }
   const targetSlot = forcedSlot || (isRingSlot(it.slot)

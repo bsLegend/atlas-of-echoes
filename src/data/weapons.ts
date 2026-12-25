@@ -21,10 +21,10 @@ function base(weaponType: WeaponType, minILvl: number, name: string, physMin: nu
   return { id, name, weaponType, minILvl, physMin, physMax, baseCrit, baseAps, implicit:implicit.length ? implicit : null };
 }
 
-function attackWand(id:string, name:string, level:number, reqInt:number, min:number, max:number): WeaponBaseDef {
+function attackWand(id:string, name:string, level:number, min:number, max:number): WeaponBaseDef {
   const tags:ItemTag[] = ['wand','ranged','one_hand_weapon','onehand','weapon'];
   if (id==='WandK3') tags.unshift('top_tier_base_item_type');
-  return {...base('wand_1h',level,name,min,max,8.5,1.6),id,slot:'weapon',reqInt,tags,cannotRollCaster:true};
+  return {...base('wand_1h',level,name,min,max,8.5,1.6),id,slot:'weapon',tags,cannotRollCaster:true};
 }
 
 // Each family is ordered by its minimum item level.
@@ -61,13 +61,13 @@ export const WEAPON_BASES: WeaponBaseDef[] = [
   base('dagger', 78, "Sai", 22, 88, 8.5, 1.35, { block: 8 }),
   base('wand_1h', 1, "Driftwood Wand", 5, 9, 8.3, 1.45, { spellDamage: 10 }),
   base('wand_1h', 10, "Goat's Horn", 8, 15, 8, 1.40, { spellDamage: 14 }),
-  attackWand('WandK1','Somatic Wand',12,47,9,18),
+  attackWand('WandK1','Somatic Wand',12,9,18),
   base('wand_1h', 20, "Carved Wand", 11, 21, 8, 1.55, { spellDamage: 18 }),
   base('wand_1h', 30, "Quartz Wand", 15, 29, 8, 1.45, { spellDamage: 22 }),
   base('wand_1h', 40, "Spiraled Wand", 17, 42, 8, 1.45, { spellDamage: 25 }),
-  attackWand('WandK2','Blasting Wand',40,131,21,39),
+  attackWand('WandK2','Blasting Wand',40,21,39),
   base('wand_1h', 50, "Engraved Wand", 22, 41, 8.2, 1.55, { spellDamage: 28 }),
-  attackWand('WandK3','Kinetic Wand',59,188,29,54),
+  attackWand('WandK3','Kinetic Wand',59,29,54),
   base('wand_1h', 60, "Opal Wand", 26, 49, 8.3, 1.45, { spellDamage: 32 }),
   base('wand_1h', 68, "Imbued Wand", 28, 52, 8, 1.60, { spellDamage: 30 }),
   base('wand_1h', 74, "Prophecy Wand", 26, 48, 8.7, 1.50, { spellDamage: 38 }),

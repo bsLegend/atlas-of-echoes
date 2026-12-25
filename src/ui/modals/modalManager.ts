@@ -4,6 +4,7 @@ import { renderCampaignModal } from './campaignModal';
 import { ATLAS_LOCKED, atlasOpen } from '../../engine/campaign/progress';
 import { emit } from '../../events';
 import { renderControls } from './controlsModal';
+import { renderCursorModal } from './cursorModal';
 import { renderGraphics } from './graphicsModal';
 import { openLootFilter } from './lootFilterModal';
 import { wishes } from '../../data/mirage';
@@ -93,6 +94,7 @@ export function openModal(id) {
   if (id === 'campaign') renderCampaignModal();
   if (id === 'controls') renderControls();
   if (id === 'graphics') renderGraphics();
+  if (id === 'cursor') renderCursorModal();
   if (id === 'hideout') openHideoutEditor();
   if (id === 'characters') renderCharSelectModal();
   if (id === 'class') renderClassModal();

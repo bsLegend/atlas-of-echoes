@@ -1492,3 +1492,42 @@ body .skill-details {
 @media (prefers-reduced-motion: reduce) { #tutorialRing { animation:none; } }
 .tutorial-choice { display:flex; align-items:center; gap:8px; font-size:13px; }
 .tutorial-choice input { width:17px; height:17px; accent-color:var(--cyan); }
+
+/* Cursor menu. Docked to the side like Graphics, so changes show in the scene. */
+#modal-cursor:not(.hidden) { display: flex; flex-direction: column; }
+#modalBackdrop:has(#modal-cursor:not(.hidden)) { background: none; backdrop-filter: none; justify-content: flex-start; }
+#modal-cursor h3 { color: var(--gold); font-size: 15px; margin: 16px 0 6px; }
+.cursor-stage { display: grid; grid-template-columns: repeat(3, 1fr); height: 136px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.cursor-stage > div { display: grid; place-items: center; overflow: hidden; }
+.cursor-stage img { max-width: none; }
+.cursor-stage .dark { background: radial-gradient(circle at 40% 30%, #26304a, #0a0e19); }
+.cursor-stage .fire { background: radial-gradient(circle, #fff3b0, #ff9a2e 40%, #b3261e); }
+.cursor-stage .snow { background: radial-gradient(circle at 60% 40%, #ffffff, #bcd6ea); }
+.cursor-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cursor-presets button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; font-size: 12px; }
+.cursor-presets b { height: 52px; font: 300 40px/48px Inter, sans-serif; }
+.cursor-shapes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.cursor-shapes button { display: grid; place-items: center; padding: 4px; }
+:is(.cursor-presets, .cursor-shapes) button[aria-pressed=true] { border-color: var(--cyan); color: #d6faff; box-shadow: inset 0 0 14px #38bdf855; }
+.cursor-swatches { grid-column: 1 / -1; display: flex; gap: 6px; }
+.cursor-swatches button { width: 26px; height: 26px; border-radius: 3px; border: 1px solid #ffffff55; background: var(--swatch); }
+.cursor-swatches button[aria-pressed=true] { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.gfx-row input[type=color] { width: 44px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; }
+.gfx-row:has(input:disabled) { opacity: .45; }
+
+/* The cursor itself. The canvas gets its cursor from ui/cursor.ts. */
+html.cursor-menus body:not(.idle-view),
+html.cursor-menus body :is(button, a, label, summary, select, input[type=range], input[type=checkbox], input[type=color], [data-action], .cursor-pointer):not(:disabled, .cursor-not-allowed, .cursor-help) { cursor: var(--game-cursor); }
+
+/* A popover, so the helpers also show above dialogs. */
+#cursorLayer { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; }
+#cursorLayer.away { visibility: hidden; }
+#cursorLayer > * { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.cursor-halo { transform: translate(-999px, -999px); }
+.cursor-halo::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--cursor-main); outline: 2px solid var(--cursor-edge); opacity: .75; }
+.cursor-halo.pulse::before { animation: cursorPulse 1.4s ease-in-out infinite alternate; }
+.cursor-dot { width: 12px; height: 12px; background: var(--cursor-accent); border: 2px solid var(--cursor-main); opacity: .8; }
+#cursorLayer.still .cursor-dot { visibility: hidden; }
+.cursor-ring { width: 260px; height: 260px; border: 14px solid var(--cursor-main); outline: 6px solid var(--cursor-edge); }
+@keyframes cursorPulse { to { transform: scale(.72); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cursor-halo.pulse::before { animation: none; } }

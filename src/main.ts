@@ -20,6 +20,7 @@ import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot, savePr
 
 import { graphics } from './render/astral/quality';
 import { initBlueLight } from './ui/blueLight';
+import { initCursor } from './ui/cursor';
 import { runtime, setState, state } from './state/store';
 
 import { resetGemNotices, showGemLevels, showLootBanner } from './ui/hud';
@@ -154,6 +155,7 @@ export function boot() {
   Engine3D.init();
   resizeCanvas();
   applyPrefs(loadPrefs());
+  initCursor();
   initBlueLight();
   const syncAudio = () => {
     const home = runtime.mode === 'hideout';

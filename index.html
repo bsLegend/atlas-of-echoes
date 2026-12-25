@@ -199,6 +199,7 @@
         <div class="grid grid-cols-2 gap-1.5 mb-1.5">
           <button data-action="open-modal" data-arg="controls" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Key Bindings</button>
           <button data-action="open-modal" data-arg="graphics" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Graphics Settings</button>
+          <button data-action="open-modal" data-arg="cursor" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Cursor</button>
           <button id="btnTutorials" data-action="tutorial-toggle" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Tutorials: Off</button>
           <button id="btnMagnet" class="arpg-btn rounded py-1 font-semibold text-amber-300">&#xE12E; ON</button>
           <button id="btnLootFilter" data-action="open-modal" data-arg="lootFilter" aria-haspopup="dialog" class="arpg-btn rounded py-1 font-semibold text-emerald-300">&#xE12C; Filter: ALL</button>
@@ -517,6 +518,17 @@
       </div>
     </div>
 
+    <div id="modal-cursor" class="modal-box hidden arpg-panel max-w-md w-full p-5" role="dialog" aria-labelledby="cursorTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="cursorTitle" class="font-arpg text-xl font-bold">Cursor</h2>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close <span data-key-hint="close">[Esc]</span></button>
+      </div>
+      <div id="cursorBody" class="flex-1 min-h-0 overflow-y-auto pr-2"></div>
+      <div class="flex items-center justify-between gap-3 text-xs mt-3">
+        <span id="cursorStatus" class="text-cyan-200" role="status"></span>
+        <button class="arpg-btn shrink-0 px-3 py-1" data-action="cursor-preset" data-arg="astrolabe">Restore defaults</button>
+      </div>
+    </div>
     <!-- SKILLS, CAST ON CRIT & SUPPORTS MODAL (Clean Torchlight 3-Tab Layout) -->
     <div id="modal-skills" class="modal-box hidden tl-panel max-w-5xl w-full p-5 max-h-[90vh] overflow-y-auto border-t-2 border-t-cyan-400">
       <div class="flex justify-between items-center mb-3 pb-2.5 border-b border-slate-700/80 flex-wrap gap-2">
@@ -1023,6 +1035,7 @@
   </div>
 
   <script type="module" src="/src/main.ts"></script>
+  <div id="cursorLayer" popover="manual" aria-hidden="true"><i class="cursor-halo"></i></div>
   <div id="blueLightFilter" popover="manual" aria-hidden="true"></div>
 </body>
 </html>

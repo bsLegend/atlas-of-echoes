@@ -39,6 +39,12 @@ export const landscapes: Record<string, string[]> = {
   echo_convoy: ['clay','snag','#40383d','#8f3a42','#ff4a55','#564b4e'],
   echo_pinnacle: ['marble','spire','#2c2a4c','#6d5bd0','#c4b5fd','#3c3a62'],
   echo_fog: ['ice','ice','#3f4060','#8f8cc0','#e9e4ff','#3a3b54'],
+  forgotten_grove: ['loam','fern','#3f5140','#2c8a72','#86f7e2','#4d5b42'],
+  shattered_sanctum: ['marble','spire','#8d8069','#c9a24c','#ffdf9c','#a69a84'],
+  emberfall_depths: ['clay','snag','#2e2526','#6e3a26','#ff7a30','#544642'],
+  frostbound_ruins: ['ice','ice','#5f88a8','#9cc6e0','#e6f7ff'],
+  astral_fracture: ['clay','ice','#46406a','#6a5cb0','#9ad4ff','#5a5478'],
+  ...Object.fromEntries(['#9cc9ff','#7dffc0','#ffd76a','#ff6a52','#c48aff','#ffe39a'].map((glint,i)=>['crucible_'+i,['marble','spire','#4c485e','#b58f4a',glint,'#6c687c']]))
 };
 
 export const coastalMaps=new Set(['strand','shore','beach','tropical_island','atoll']);
@@ -54,6 +60,7 @@ export function landscapeId() {
   if(runtime.leagues?.delirium?.mode==='arena') return 'simulacrum';
   if(runtime.overrealm) return 'overrealm';
   if(runtime.mirage) return 'mirage';
+  if(runtime.biome?.id==='celestial_crucible') return 'crucible_'+(runtime.campaign?.chart ?? 0);
   return runtime.biome?.id || 'overrealm';
 }
 

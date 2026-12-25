@@ -6,6 +6,7 @@ import { runtime } from '../../state/store';
 import { canopies, mistPlane, plumes, tallest, terrain, type Clump, type Edge } from './beyond';
 import { sculpture } from './sculptures';
 import { dressEcho } from './echoes';
+import { dressCampaign } from './campaign';
 import { dressRealm } from './realms';
 import { rgb, shadowOnlyMaterial } from './shared';
 import type { World } from './world';
@@ -22,7 +23,7 @@ export const reach: Record<string, number> = { crag: 44, ledge: 44, peak: 48, ic
 
 export function surround(o: Dressing) {
   const { world, group, look, edge, add, rand, glint, mix } = o, tint = look.tint || '#ffffff', w = runtime.mapW, h = runtime.mapH;
-  const relief = { cliffs: 'cliffs', drop: 'drop', rift: 'drop', mountains: 'mountains', ice: 'ice', shroud: 'ice', cave: 'cave', wake: 'drop', engine: 'drop', gaze: 'drop' }[look.style as string];
+  const relief = { cliffs: 'cliffs', drop: 'drop', rift: 'drop', mountains: 'mountains', ice: 'ice', shroud: 'ice', cave: 'cave', wake: 'drop', engine: 'drop', gaze: 'drop', sanctum: 'drop', fracture: 'drop', crucible: 'drop', frost: 'ice' }[look.style as string];
   if (relief) world.meshes.push(...terrain(relief, edge, look.rock, group));
   if (look.mist) world.meshes.push(mistPlane(edge, look.mist, group));
 
@@ -60,7 +61,7 @@ export function surround(o: Dressing) {
   };
 
   const far = 9, below = ['drop', 'sea', 'quay', 'fog', 'river'].includes(look.style);
-  if (!dressEcho(o)) for (let tz = -far; tz < h + far; tz++) for (let tx = -far; tx < w + far; tx++) {
+  if (!dressCampaign(o) && !dressEcho(o)) for (let tz = -far; tz < h + far; tz++) for (let tx = -far; tx < w + far; tx++) {
     if (tx >= 0 && tz >= 0 && tx < w && tz < h && runtime.grid[tz * w + tx]) continue;
     const x = (tx + .2 + rand() * .6) * T, z = (tz + .2 + rand() * .6) * T, d = edge.at(x, z), roll = rand();
     if (d < .12 || d > far) continue;

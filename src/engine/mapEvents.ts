@@ -13,6 +13,7 @@ import {
 } from '../data/mapEvents';
 
 import { getLeagueBonuses, spawnLeagueMob } from './leagues/shared';
+import { currencyOpen } from './campaign/progress';
 
 import { dropStrongboxLoot } from './loot';
 
@@ -297,7 +298,7 @@ export function craftStrongbox(boxId: string, orbId: string): boolean {
     showLootBanner('Move closer to Strongbox to craft it.', 'text-amber-300');
     return false;
   }
-  if ((state.currencies?.[orbId] || 0) < 1) return false;
+  if ((state.currencies?.[orbId] || 0) < 1 || !currencyOpen(state, orbId)) return false;
   if (!canApplyOrbToStrongbox(box, orbId)) return false;
 
   box.mods = Array.isArray(box.mods) ? box.mods : [];

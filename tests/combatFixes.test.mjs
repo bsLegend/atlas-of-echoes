@@ -5,7 +5,7 @@ import { load, setup, r, enemy, castSkill, applyDamage, killEnemy } from './bran
 let raw = null;
 globalThis.Image = class {};
 globalThis.Path2D = class { moveTo() {} lineTo() {} closePath() {} arc() {} };
-globalThis.localStorage = { getItem:() => raw, setItem:(_, value) => { raw = value; }, removeItem() {} };
+globalThis.localStorage = { getItem: key => /prefs/i.test(key) ? null : raw, setItem: (key, value) => { if (!/prefs/i.test(key)) raw = value; }, removeItem() {} };
 const { update } = await load('engine/update');
 const { SKILLS } = await load('data/skills');
 const { rebuildSpatial } = await load('engine/spatial');

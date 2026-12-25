@@ -142,7 +142,7 @@ export function actorStage(group) {
         m.blend = Math.min(1, e.slam * 10, (1 - e.slam) * 6);
       }
       glow(e, m);
-      if (e.bodyScale) {
+      if (e.bodyScale > 1.3) {
         // A colossus between the camera and the hero turns into a thin veil.
         const { x, y } = runtime.player, hides = e.y > y + 20 && e.y < y + 1100 && Math.abs(e.x - x) < 620;
         m.gone += ((hides ? -.78 : 0) - m.gone) * Math.min(1, dt * 7);

@@ -32,6 +32,7 @@ import { getPetBonuses } from '../engine/pactspirits';
 import { gearStats, normalizeItem } from './items';
 
 import { getActiveAtlasNodes } from './save';
+import { resistancePenalty } from '../engine/campaign/progress';
 
 import { clearBladeVortex, resetSupportEffects, runtime, state } from './store';
 
@@ -697,6 +698,9 @@ export function getPlayerStats(): Record<string, any> {
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
   if (elemWeakPenalty) res -= elemWeakPenalty;
+  // Permanent and the same everywhere. Only the curses around this line come and go.
+  const permanentResPenalty = resistancePenalty(state);
+  res -= permanentResPenalty;
   if (activeBoxCurse?.kind === 'elem_weak') res -= 20;
   if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res + omniSteps + (gear.elemRes || 0)) / 2);
 
@@ -808,7 +812,7 @@ export function getPlayerStats(): Record<string, any> {
     coldDmgPct += bonus('cold');
     lightDmgPct += bonus('light');
   }
-  const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
+  const chaosRes = keystones.has('ci') ? 100 : Math.max(-200, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   if (uniques.has('eternal_damnation')) elemDr += Math.max(0,chaosRes)*UNIQUE_EFFECTS.eternalChaosResShare;
   const maxBlock = uniques.has('svallin') ? 65 : 75;
   // Attack block never stops spells, and spell block never stops attacks.
@@ -899,7 +903,7 @@ export function getPlayerStats(): Record<string, any> {
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
     activeShrines, shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
     shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
-    maxRes, rawMaxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
+    maxRes, rawMaxRes, rawRes: Math.round(res), elemWeakPenalty, permanentResPenalty, sulphurGround,
     seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,
     seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
     seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,

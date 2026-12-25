@@ -1,7 +1,7 @@
 import { drawTreeIcon } from '../assets/treeIcons';
 import { passiveLabels } from './passiveLabels';
 import { drawPointBadge, refundColor } from './treePreview';
-import { ascendancyPath, availablePoints, currentAscendancy, getTotalAscendancyPoints, optionsFor } from '../engine/ascendancy';
+import { MILESTONE_TEXT, nextMilestone, ascendancyPath, availablePoints, currentAscendancy, getTotalAscendancyPoints, optionsFor } from '../engine/ascendancy';
 import type { SaveState } from '../types';
 
 const radius = (type:string)=>type==='origin'?40:type==='major'?32:21;
@@ -33,10 +33,11 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
   const supported = optionsFor(state.classId).length > 0;
   badge.hidden = nav.hidden = !supported;
   if (!supported) return;
-  const unlocked = getTotalAscendancyPoints(state.level) > 0;
-  const points = unlocked ? 'Ascendancy Points: ' + availablePoints(state) + ' / 8' : 'Unlocks at Lv. 25';
+  const unlocked = getTotalAscendancyPoints(state) > 0;
+  const points = unlocked ? 'Ascendancy Points: ' + availablePoints(state) + ' / 8' : 'Unlocks at Trial 1 (Lv. 25)';
   badge.textContent = points;
-  badge.title = getTotalAscendancyPoints(state.level) + ' earned. The counter shows unspent points.';
+  const next = nextMilestone(state);
+  badge.title = getTotalAscendancyPoints(state) + ' earned. The counter shows unspent points.' + (next ? ' Next award: ' + MILESTONE_TEXT[next] + '.' : '');
   nav.classList.toggle('ascReady', unlocked && !def);
   if (!def || !visible) return;
   const ids = state.allocatedAscendancyNodes;

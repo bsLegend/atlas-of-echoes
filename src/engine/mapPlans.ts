@@ -13,7 +13,7 @@ type Shape = { box?: true; ax: number; ay: number; bx: number; by: number; r: nu
 /** Hub radii in tiles: room for a Legion, a Ritual, a Breach and the arrival. */
 const LEGION = 13.2, RITUAL = 9.2, BREACH = 8.6, START = 8;
 
-class Plan {
+export class Plan {
   land: Shape[] = []; holes: Shape[] = []; bridges: Shape[] = []; hubs: Hub[] = []; features: LayoutFeature[] = [];
   /** How far the coast wanders, and how fine its detail is. Square plans keep straight walls. */
   rough = 2.2; jagged = 0; square = false;
@@ -280,9 +280,10 @@ export function closeNearMisses(grid: Uint8Array) {
   }
 }
 
-function draw(id: MapPlanId, seed: number, target: number, variant?: string) {
+/** Turns the shapes of one plan into a grid of about `target` floor tiles. */
+export function drawPlan(build: (p: Plan) => void, seed: number, target: number) {
   const p = new Plan(seed);
-  plans[id](p, variant);
+  build(p);
   const { quarter, flip } = p;
   const orient = (x: number, y: number) => {
     x -= mid; y -= mid;
@@ -334,7 +335,7 @@ function draw(id: MapPlanId, seed: number, target: number, variant?: string) {
 export function generateMapPlan(id: MapPlanId, seed: number, target = 6500, variant?: string): GeneratedLayout {
   let fallback: GeneratedLayout;
   for (let attempt = 0; attempt < 20; attempt++) {
-    const { layout, joined } = draw(id, seed + attempt * 101, target, variant);
+    const { layout, joined } = drawPlan(p => plans[id](p, variant), seed + attempt * 101, target);
     if (!joined) continue;
     fallback ??= layout;
     if (abs(layout.floorCount / target - 1) > .1) continue;

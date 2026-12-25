@@ -18,7 +18,8 @@ const mob = (type,extra={}) => ({id:1,x:700,y:900,r:14,type,name:type,rarity:'no
 const attack = e => { executeEnemyAttack(e,r.player,200,0,200); return [...r.enemyProjs,...r.effects.filter(f=>f.type==='telegraph')]; };
 /** Fires at the player, lands the hit through update() and tells whether it was blocked. */
 function blocked(t,stats,e) {
-  setup(stats);
+  // Cover the permanent penalty, so no hit kills the hero.
+  setup({elemRes:60,chaosRes:60,...stats});
   r.floaters = [];
   const hits = attack(e);
   assert.ok(hits.length);

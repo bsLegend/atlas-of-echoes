@@ -1,3 +1,4 @@
+import { atlasOpen } from '../campaign/progress';
 import { GLASSWAKE, SECRET_REALM_CHANCE, SECRET_REALM_COLOR, SECRET_REALM_LOOT } from '../../data/secretRealm';
 import { audio } from '../../render/audio';
 import { saveGame } from '../../state/save';
@@ -17,7 +18,7 @@ export function rollSecretRealm(tier: number) {
 /** Consumes the waiting realm and generates it at the tier of the map that revealed it. */
 export function enterSecretRealm() {
   const offer = state?.secretRealm;
-  if (!offer || runtime.mode !== 'hideout') return false;
+  if (!atlasOpen(state) || !offer || runtime.mode !== 'hideout') return false;
   state.secretRealm = null;
   generateEndgameMap(GLASSWAKE, offer.tier, [], { rarity: 'rare', secretRealm: true });
   updateHUD();

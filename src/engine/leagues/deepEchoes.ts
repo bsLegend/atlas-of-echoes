@@ -1,3 +1,4 @@
+import { atlasOpen } from '../campaign/progress';
 import { FRAGMENT_COST, PINNACLE, DEEP_ECHO_CLEARS, DEEP_ECHO_COLOR, DEEP_ECHO_DROP_CHANCE, DEEP_ECHO_DRY_LIMIT, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, DEEP_ECHO_REPEAT_CHANCE,
   computeDeepEchoTotals, deepEchoMods } from '../../data/deepEchoes';
 import { audio } from '../../render/audio';
@@ -128,7 +129,7 @@ export function deepEchoEntryError(nodeId: DeepEchoNodeId, item: DeepEchoItem | 
 export function enterDeepEcho(nodeId: DeepEchoNodeId, uid: string | null = null) {
   const echoes = state.deepEchoes;
   const item = echoes?.repeatUnlocked ? echoes.inventory.find(it => it.uid === uid) ?? null : null;
-  if (deepEchoEntryError(nodeId, item)) return false;
+  if (!atlasOpen(state) || deepEchoEntryError(nodeId, item)) return false;
   if (item) {
     echoes.inventory.splice(echoes.inventory.indexOf(item), 1);
     echoes.socketedUid = null;
@@ -155,7 +156,7 @@ export function pinnacleUnlocked() {
 
 export function enterPinnacle() {
   const echoes = state.deepEchoes;
-  if (!echoes?.starUnlocked || runtime.mode !== 'hideout' || !pinnacleUnlocked()) return false;
+  if (!atlasOpen(state) || !echoes?.starUnlocked || runtime.mode !== 'hideout' || !pinnacleUnlocked()) return false;
   if (echoes.pinnacleDefeated) echoes.fragments -= FRAGMENT_COST;
   const deepEcho: DeepEchoRun = { active: true, nodeId: 'pinnacle_boss', isFirstClear: !echoes.pinnacleDefeated, echoItem: null,
     lootless: !echoes.pinnacleDefeated && echoes.failedNodes.includes('pinnacle_boss'),

@@ -10,6 +10,7 @@ import { saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 import { inventoryCapacity } from '../../engine/ascendancy';
+import { allowedRarity, currencyOpen, unlockText } from '../../engine/campaign/progress';
 
 import { showLootBanner, updateHUD } from '../hud';
 
@@ -31,11 +32,11 @@ export function rollShopStock(paid) {
   }
   state.shopStock = [];
   for (let i=0; i<6; i++) {
-    const r = i === 5 && Math.random() < terms.uniqueChance ? 'unique'
-      : i >= 6 - terms.rareSlots ? 'rare' : 'magic';
+    const r = i === 5 && currencyOpen(state, 'exalted') && Math.random() < terms.uniqueChance ? 'unique'
+      : i >= 6 - terms.rareSlots ? allowedRarity(state, 'rare') : 'magic';
     const item = makeItem(null, r, state.level, 0, { minUniqueTier: terms.minUniqueTier });
     const cost = r === 'unique' ? { cur:'exalted', amt:uniqueExaltedPrice[item.utier] }
-      : r === 'rare' ? { cur:'chaos', amt:terms.rareChaos } : { cur:'gold', amt:terms.magic };
+      : r === 'rare' ? (currencyOpen(state, 'chaos') ? { cur:'chaos', amt:terms.rareChaos } : { cur:'alchemy', amt:2 }) : { cur:'gold', amt:terms.magic };
     state.shopStock.push({ item, cost });
   }
   updateHUD(); if (runtime.modalOpen==='vendor') renderVendorModal(); saveGame();
@@ -89,6 +90,7 @@ function priceLabel({ cur, amt }) {
 
 export function buyVault(tier) {
   const cost = vaultPrices[tier];
+  if (cost && !currencyOpen(state, cost.cur)) return showLootBanner('This vault: ' + unlockText(cost.cur).toLowerCase(), 'text-amber-300');
   if (!cost || (state.currencies[cost.cur]||0) < cost.amt || state.inventory.length + (tier === 'divine' ? 3 : 1) > inventoryCapacity()) return;
   state.currencies[cost.cur] -= cost.amt;
   if (tier==='rare') state.inventory.push(makeItem(null, 'rare', state.level+1));
@@ -107,6 +109,7 @@ export function buyVault(tier) {
 }
 
 export function getSellValue(it) {
+  if (it.rarity==='unique' && !currencyOpen(state, 'chaos')) return { cur:'alchemy', amt:2, gold:150, label:'2 \uE13C + 150 \uE108' };
   if (it.rarity==='unique') return { cur:'chaos', amt:2, gold:150, label:'2 \uE13C + 150 \uE108' };
   if (it.rarity==='rare')   return { cur:'alchemy', amt:1, gold:80, label:'1 \uE13C + 80 \uE108' };
   if (it.rarity==='magic')  return { cur:'transmute', amt:1, gold:40, label:'1 \uE113 + 40 \uE108' };

@@ -56,6 +56,7 @@ import { runtime, state } from '../state/store';
 import { updateDummyDpsPopup, updateTargetBar } from '../ui/hud';
 import { monsterLook, monsterScale, variation } from '../data/monsterLooks';
 import { drawPinnacleArena } from './pinnacleArena';
+import { drawCampaign } from './crucible';
 import type { Enemy } from '../types';
 
 
@@ -1087,6 +1088,7 @@ export function render() {
   }
 
   if (runtime.pinnacleBoss) drawPinnacleArena(ctx, runtime.pinnacleBoss, t);
+  if (runtime.mode === 'map' && runtime.campaign) drawCampaign(ctx, runtime.campaign, runtime.player, t);
 
   // 4) Ground Loot & Skybeams
   runtime.groundLoot.forEach(l => {

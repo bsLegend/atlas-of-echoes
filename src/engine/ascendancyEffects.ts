@@ -381,7 +381,7 @@ export function mitigateElements(type: string, dot: boolean, st: StatsMap) {
     const res = elem==='phys' ? 0 : elem==='chaos' ? st.chaosRes : elem==='fire' && f.alteredFlesh
       ? Math.min(90,st.uniques?.has('loreweave') ? 78 : (st.maxElementRes?.fire ?? st.maxRes)+4,st.rawElementRes?.fire ?? st.rawRes) : st.elementRes?.[elem] ?? st.res;
     const pen = elemental && !dot && runtime.mode==='map' ? runtime.mapStats?.enemyPenPct || 0 : 0;
-    let mult = 1-Math.max(-60,res-pen)/100;
+    let mult = 1-Math.max(-200,res-pen)/100;
     if (elemental && f.reactiveGrowth) {
       const current = a.adaptations[elem];
       const count = current?.until>a.time ? current.count : 0;

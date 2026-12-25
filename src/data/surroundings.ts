@@ -1,6 +1,7 @@
 // What fills the space around the walkable floor of the endgame maps and boss realms. Other places keep the borders in world.ts.
 export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog' | 'rift' | 'legion' | 'dream' | 'throat' | 'vault'
-  | 'wake' | 'maw' | 'engine' | 'blood' | 'shroud' | 'gaze';
+  | 'wake' | 'maw' | 'engine' | 'blood' | 'shroud' | 'gaze'
+  | 'grove' | 'sanctum' | 'embers' | 'frost' | 'fracture' | 'crucible';
 /** A sea of clouds below the floor: colours of shade, body, sunlit tops and the glow in the gaps, then its height. */
 export interface Clouds { colors: [shade: string, body: string, light: string, glow: string]; height: number; stars?: boolean;
   /** Soft, dark mist with wide banks of shadow instead of heaped clouds. */
@@ -27,6 +28,8 @@ export interface Surrounding {
   veins?: number;
   /** Brightness of bare ground outside the floor, from 0 to 1. */
   ground?: number;
+  /** What drifts through the air. */
+  weather?: 'snow' | 'embers' | 'spores' | 'stardust';
 }
 
 const greySea: Water = { shallow: '#7fa9a6', deep: '#1d4554', foam: 1, glow: 0 };
@@ -61,7 +64,18 @@ export const surroundings: Record<string, Surrounding> = {
   echo_engine: { style: 'engine', rock: ['#5b4a34', '#8a6b40', '#c9a05c'], tint: '#dcbf90', clouds: { colors: ['#170d0a', '#4a2e22', '#c98648', '#f0560a'], height: -170 }, veins: 3 },
   echo_convoy: { style: 'blood', tint: '#a98884', water: { shallow: '#4a0a12', deep: '#1c0206', foam: .22, glow: .02, thick: true }, veins: 3, mist: ['#ff8a80', 12, .1], ground: .5 },
   echo_fog: { style: 'shroud', rock: ['#3d3e63', '#6668a0', '#c9caf4'], tint: '#a9aad8', mist: ['#b9b9e6', 16, .42], ground: .22 },
-  echo_pinnacle: { style: 'gaze', rock: ['#28244c', '#3e3870', '#6b60a8'], tint: '#9a92cc', clouds: { colors: ['#010109', '#0a0c28', '#282c74', '#101a5c'], height: -190, stars: true }, veins: 2 }
+  echo_pinnacle: { style: 'gaze', rock: ['#28244c', '#3e3870', '#6b60a8'], tint: '#9a92cc', clouds: { colors: ['#010109', '#0a0c28', '#282c74', '#101a5c'], height: -190, stars: true }, veins: 2 },
+  // The Constellation Path.
+  forgotten_grove: { style: 'grove', tint: '#8fa58c', mist: ['#7fe6d4', 14, .16], ground: .55, veins: 1.6, weather: 'spores' },
+  shattered_sanctum: { style: 'sanctum', rock: ['#7d725f', '#a3957b', '#d8c69c'], tint: '#e4d6ba', clouds: { colors: ['#060a20', '#1c2c66', '#8f97d2', '#1a2f8a'], height: -190 }, veins: 2, weather: 'stardust' },
+  emberfall_depths: { style: 'embers', tint: '#7d6a64', water: { shallow: '#ff5a14', deep: '#b8240a', foam: .05, glow: .44, thick: true }, mist: ['#ff7a3c', 12, .1], ground: .4, veins: 3.4, weather: 'embers' },
+  frostbound_ruins: { style: 'frost', rock: ['#6f9dba', '#a9d0e6', '#f6fbff'], tint: '#e6f3ff', mist: ['#dcefff', 14, .2], ground: .85, weather: 'snow' },
+  astral_fracture: { style: 'fracture', rock: ['#3a345c', '#574e86', '#8d80c4'], tint: '#a79cd4', clouds: { colors: ['#02010c', '#140a38', '#4a2c94', '#2a0f7c'], height: -230, stars: true }, veins: 5, weather: 'stardust' },
+  ...Object.fromEntries(([
+    ['#02040f', '#0c1a3c', '#30589c', '#12357c'], ['#010807', '#07271f', '#1f7058', '#0a5a3c'], ['#0a0702', '#2c200a', '#8c6a26', '#6a4a0c'],
+    ['#0a0203', '#260709', '#7c2420', '#7a0c0c'], ['#05010d', '#1c0836', '#5a2894', '#3f0c86'], ['#060310', '#251646', '#a07ad0', '#6a4a18']
+  ] as Clouds['colors'][]).map((colors, i): [string, Surrounding] => ['crucible_' + i,
+    { style: 'crucible', rock: ['#4a4664', '#6a648c', '#a49cc4'], tint: '#b9b2d6', clouds: { colors, height: -260, stars: true }, veins: 1 + i * .8, weather: 'stardust' }]))
 };
 
 /** A Mirage shows the same place through rose and turquoise glass. Each colour moves towards its counterpart. */

@@ -14,7 +14,7 @@ const store = await server.ssrLoadModule('/src/state/store.ts');
 const { MAX_SAVE_SLOTS } = await server.ssrLoadModule('/src/types.ts');
 const { runtime } = store;
 let raw;
-globalThis.localStorage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+globalThis.localStorage = { getItem: key => /prefs/i.test(key) ? null : raw, setItem: (key, value) => { if (!/prefs/i.test(key)) raw = value; } };
 
 test('legacy migration, slot isolation and reload', () => {
   const hero = save.createNewSave('witch');
@@ -237,6 +237,8 @@ test('retired class keys load and import as the renamed classes', () => {
 test('the Assassin and Elementalist ascendancies keep their IDs', () => {
   for (const [classId, ascendancyId] of [['shadow', 'assassin'], ['witch', 'elementalist']]) {
     const hero = JSON.parse(JSON.stringify(save.createNewSave(classId)));
+    // Saves with these ascendancies predate the campaign.
+    delete hero.campaign; delete hero.ascendancyMilestones;
     Object.assign(hero, { level: 60, ascendancyId, allocatedAscendancyNodes: [] });
     const loaded = save.migrateSave(hero);
     assert.equal(loaded.classId, classId);

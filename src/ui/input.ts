@@ -75,7 +75,13 @@ function usePortal() {
   else if (runtime.overrealm) exitOverrealm();
   else if (runtime.inAbyssDepths) exitAbyssalDepths();
   else if (runtime.inOutlawVault) exitCentralVault();
-  else enterHideout();
+  else {
+    const { campaign } = runtime, cleared = !!campaign?.cleared;
+    // The last gate needs a moment to open.
+    if (cleared && !runtime.portalPos) return;
+    enterHideout();
+    if (cleared) openModal('campaign');
+  }
 }
 
 export function initInput() {

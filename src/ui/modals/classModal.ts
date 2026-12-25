@@ -1,5 +1,6 @@
 import { CLASSES } from '../../data/classes';
-import { createCharacterInSlot, getSaveContainer } from '../../state/save';
+import { tutorialDefault } from '../../state/guidance';
+import { characterCount, createCharacterInSlot, getSaveContainer } from '../../state/save';
 import type { BaseClassId } from '../../types';
 import { openModal } from './modalManager';
 
@@ -17,6 +18,7 @@ export function needsFirstCharacter() {
 export function renderClassModal() {
   document.getElementById('importCharacter').dataset.idx = String(pendingCreateSlotIndex);
   document.querySelector('#modal-class [data-action="close-modal"]').classList.toggle('hidden', needsFirstCharacter());
+  (document.getElementById('classTutorials') as HTMLInputElement).checked = tutorialDefault(characterCount());
   document.getElementById('classCards').innerHTML = Object.values(CLASSES).map(c => `
     <div class="bg-black/55 border border-amber-500/35 rounded-xl p-3.5 flex flex-col justify-between hover:border-amber-300 transition">
       <div>
@@ -35,5 +37,5 @@ export function renderClassModal() {
 }
 
 export function selectClass(cid: string) {
-  createCharacterInSlot(pendingCreateSlotIndex, cid as BaseClassId);
+  createCharacterInSlot(pendingCreateSlotIndex, cid as BaseClassId, (document.getElementById('classTutorials') as HTMLInputElement).checked);
 }

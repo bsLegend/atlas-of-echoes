@@ -230,6 +230,21 @@ function rollAffixTier(tiers: EquipmentTier[], bias: number) {
   return weighted(tiers, t => t === top ? 2 * topWeight : weight(t) * lowerScale);
 }
 
+/** The modifier a Star Essence always adds: damage, Life or a resistance, at the best tier the item level allows. */
+export function addEssenceAffix(it) {
+  const wanted = it.slot === 'weapon' ? (it.tags?.includes('caster') ? ['spellDamage'] : ['localPhys'])
+    : it.slot === 'amulet' || isRingSlot(it.slot) ? ['fireRes','coldRes','lightRes','chaosRes']
+    : it.offhandType === 'focus' ? ['es'] : ['hp'];
+  const open = affixPool(it).filter(a => wanted.includes(a.stat) && a.tiers.some(t => t.minILvl <= it.itemLevel) && !it.mods.some(m => m.affixId === a.affixId));
+  if (!open.length) return null;
+  const a = open[Math.floor(Math.random()*open.length)];
+  const {tier,min,max,bonus} = a.tiers.filter(t => t.minILvl <= it.itemLevel).reduce((best,t) => t.tier < best.tier ? t : best);
+  const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max,...(bonus && {bonus:{...bonus}})};
+  rollAffixValue(it,mod);
+  it.mods.push(mod);
+  return mod;
+}
+
 export function fillAffixes(it, count:number, lootTier?:number, rarityBonus=1, classId='') {
   if (it.jewel) {
     const cap = it.rarity==='rare' ? 2 : 1;

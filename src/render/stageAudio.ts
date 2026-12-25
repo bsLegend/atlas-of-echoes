@@ -19,11 +19,11 @@ export function applyEffects() {
 
 const coast = new Set(['strand', 'beach', 'tropical_island', 'atoll', 'shore', 'underground_sea']);
 const enclosed = new Set(['crimson_temple', 'burial_chambers', 'defiled_cathedral', 'toxic_sewer',
-  'breach_domain', 'echo_engine', 'echo_fog', 'echo_pinnacle', 'overrealm']);
+  'emberfall_depths', 'breach_domain', 'echo_engine', 'echo_fog', 'echo_pinnacle', 'overrealm']);
 
 export function soundscape(id: string, arena = false) {
   const home = id === 'hideout';
-  const battle = arena || id.startsWith('echo_') || id.endsWith('_domain') || id === 'overrealm' || id === 'glasswake';
+  const battle = arena || id.startsWith('echo_') || id.endsWith('_domain') || id === 'overrealm' || id === 'glasswake' || id === 'crucible';
   return {
     music: home ? 'haven' : battle ? 'rift' : 'hunt',
     ambience: home || coast.has(id) ? 'sea' : enclosed.has(id) ? 'deep' : 'wind',

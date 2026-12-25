@@ -1,6 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile:false, server:{ middlewareMode:true, hmr:false, ws:false }, optimizeDeps:{ noDiscovery:true }
@@ -11,7 +12,8 @@ globalThis.document = {body:el,querySelector:()=>null,querySelectorAll:()=>[],ge
 globalThis.window = {addEventListener(){}};
 after(() => { clearTimeout(el._t); return server.close(); });
 const load = path => server.ssrLoadModule('/src/'+path+'.ts');
-const { createNewSave } = await load('state/save');
+const { createNewSave: freshSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const { runtime, setState } = await load('state/store');
 
 const { generateEndgameMap, enterHideout, isWalkable } = await load('engine/mapGen');

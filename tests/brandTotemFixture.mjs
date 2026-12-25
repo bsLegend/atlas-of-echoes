@@ -1,5 +1,6 @@
 import { after } from 'node:test';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }
@@ -54,7 +55,8 @@ globalThis.innerWidth = 1280;
 globalThis.window = { addEventListener() {}, innerWidth: 1280, innerHeight: 720 };
 
 
-const { createNewSave } = await load('state/save');
+const { createNewSave: freshSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const { runtime, setState } = await load('state/store');
 const { PASSIVE_NODES } = await load('data/passiveTree');
 const { rebuildSpatial } = await load('engine/spatial');

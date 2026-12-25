@@ -61,7 +61,19 @@ export const moods: Record<string, Mood> = {
   echo_convoy: { ...candlelit, key: '#ffcbb4', power: 2.7, sky: '#5e5a7c', bounce: '#48161a', shade: '#1e1626', fog: '#12060a', mist: '#ff7c84', haze: .09, lamp: 1 },
   echo_fog: { ...overcast, key: '#ece6ff', power: 2.1, sky: '#8a84ac', bounce: '#34304a', shade: '#28243c', fog: '#1a1828', mist: '#dcd6ff', haze: .24, lamp: .8 },
   echo_pinnacle: { ...moon, key: '#c2bcf4', power: 1, fill: .4, sky: '#2f2a66', bounce: '#1c1838', shade: '#16142e', fog: '#04030e', mist: '#8f86e8', haze: .05 },
-  overrealm: { ...moon, key: '#dcd6f0', sky: '#6c6896', bounce: '#201a30', shade: '#20203a', fog: '#090a18', mist: '#a8b0e8' }
+  overrealm: { ...moon, key: '#dcd6f0', sky: '#6c6896', bounce: '#201a30', shade: '#20203a', fog: '#090a18', mist: '#a8b0e8' },
+  // The Constellation Path.
+  forgotten_grove: { ...canopy, key: '#e6f6d8', power: 2.7, sky: '#4f9a98', bounce: '#1f3a2c', shade: '#122a2c', fog: '#081613', mist: '#8ff0dc', haze: .1, lamp: .7 },
+  shattered_sanctum: { ...evening, key: '#ffd694', power: 3.3, sky: '#4c63b0', bounce: '#4a3a24', fill: .62, shade: '#131c46', fog: '#0a1026', mist: '#ffdca0', haze: .06 },
+  emberfall_depths: { ...candlelit, key: '#ffc8a0', power: 2.3, sky: '#6a5a62', bounce: '#6a2410', shade: '#22161a', fog: '#120807', mist: '#ff8a50', haze: .08, lamp: 1 },
+  frostbound_ruins: { ...overcast, key: '#eef4ff', power: 2.7, from: low, sky: '#7ea6d0', bounce: '#5a7288', shade: '#1a2f4a', fog: '#1a2a3e', mist: '#e4f2ff', haze: .12 },
+  astral_fracture: { ...moon, key: '#dccfff', power: 2.4, sky: '#6a55b4', bounce: '#1f1840', fill: .7, shade: '#1a1440', fog: '#06030f', mist: '#a58cff', haze: .07 },
+  crucible_0: { ...moon, key: '#d8e4ff', power: 2.5, sky: '#4f78c8', fog: '#030714', mist: '#8fc0ff', haze: .05 },
+  crucible_1: { ...moon, key: '#e0f6e4', power: 2.4, sky: '#3f9480', bounce: '#0f2a22', shade: '#0f2c2a', fog: '#020b09', mist: '#7dffc4', haze: .06 },
+  crucible_2: { ...evening, key: '#ffe3ae', power: 2.8, sky: '#8a7a62', bounce: '#3c2c12', shade: '#2a2114', fog: '#0c0803', mist: '#ffd98a', haze: .05 },
+  crucible_3: { ...candlelit, key: '#ffc8b4', power: 2.2, sky: '#7a4c54', bounce: '#3c1212', shade: '#260f14', fog: '#0b0203', mist: '#ff7468', haze: .06, lamp: 1 },
+  crucible_4: { ...moon, key: '#dcc8ff', power: 2.1, sky: '#6440a8', bounce: '#1e0f3c', shade: '#1a0f38', fog: '#05010c', mist: '#b07cff', haze: .07 },
+  crucible_5: { ...evening, key: '#ffe6c0', power: 2.8, sky: '#7a5cb8', bounce: '#3a2848', shade: '#221540', fog: '#080412', mist: '#e0c0ff', haze: .06 }
 };
 
 export const moodOf = (place: string) => moods[place] ?? moon;

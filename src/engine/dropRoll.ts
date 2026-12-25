@@ -1,6 +1,7 @@
 import { ORB_RARITY_FACTOR, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
 import { makeItem, makeJewel } from '../state/items';
 import type { Enemy } from '../types';
+import { allowedCurrency, allowedRarity, jewelsOpen } from './campaign/progress';
 
 export function monsterLootBonus(e: Enemy) {
   const unique = e.isBoss || e.isLeagueBoss || e.rarity === 'boss' || e.rarity === 'unique';
@@ -42,6 +43,8 @@ export type DropInput = {
   rarityBonus: number; level: number; classId: string; dropMult: number;
   opts: { keeper?: boolean; inMirage?: boolean; source?: string; rarity?: string; tierBoost?: number };
   alMods?: Bonuses; pb: Bonuses;
+  /** Set while the campaign still holds something back. Locked drops become ones the character can use. */
+  hero?: Parameters<typeof allowedCurrency>[0];
   shadows?: { currency:number; currencyEcho:number; rare:number; unique:number; upgrade:number };
 };
 export type DropResult =
@@ -91,14 +94,18 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   return { curId, amt, alert };
 }
 
-export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dropMult, opts, alMods, pb, shadows, rarityScale = 1 }: DropInput): DropResult {
+export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dropMult, opts, alMods, pb, shadows, rarityScale = 1, hero }: DropInput): DropResult {
   const multiplier = monster?.multiplier ?? 1;
   const modRarity = (monster?.iir ?? 0) / 100;
   const rarityBonus = (baseRarity + modRarity) * multiplier * rarityScale;
   const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? (opts.keeper ? 0.76 : 0.74) : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
-    const { curId, alert, amt: baseAmt } = rollCurrency(level, rarityBonus, pb, alMods);
+    let { curId, alert, amt: baseAmt } = rollCurrency(level, rarityBonus, pb, alMods);
+    if (hero && allowedCurrency(hero, curId) !== curId) {
+      curId = allowedCurrency(hero, curId);
+      alert = undefined;
+    }
     let amt = baseAmt;
     if (dropMult > 1) {
       amt *= dropMult;
@@ -126,7 +133,8 @@ export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dro
     const bonus = opts.rarity === 'magic' ? 1 : ['rare','boss','unique'].includes(opts.rarity) ? 2 : 0;
     // Player, map and zone rarity decide the tier. The monster's own bonus only affects the item's rarity.
     const iirPct = (baseRarity * rarityScale - 1) * 100;
-    if (Math.random() < 0.0375) {
+    if (hero) rarity = allowedRarity(hero, rarity);
+    if (Math.random() < 0.0375 && (!hero || jewelsOpen(hero))) {
       if (rarity === 'normal') rarity = 'magic';
       return {kind:'item', item:makeJewel(level+bonus,rarity,false,false,undefined,rollGroundTier(rarity,iirPct))};
     }

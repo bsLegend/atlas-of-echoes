@@ -1,3 +1,4 @@
+import { atlasOpen } from '../campaign/progress';
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { REALM_BIOMES } from '../../data/biomes';
@@ -44,7 +45,7 @@ export function computeBossRealmHp(playerLevel: number, tier: number): { hp: num
 export function enterBossRealm(realmId: BossRealmId): boolean {
   const def = BOSS_REALMS[realmId];
   const biome = REALM_BIOMES[realmId];
-  if (!def || !biome || !state) return false;
+  if (!def || !biome || !state || !atlasOpen(state)) return false;
   if (runtime.mode !== 'hideout') {
     showLootBanner('\uE103 Return to Hideout to open a Boss Realm.', 'text-amber-300');
     return false;

@@ -1,4 +1,5 @@
 // The Cosmic Being: a round arena in the void, watched by eyes. The rest of the Deep Echo pipeline lives in deepEchoNodes.ts.
+import { areaItemLevel } from '../campaign/area';
 import { PINNACLE } from '../../data/deepEchoes';
 import { computeMonsterDamage, createEnemyAiFields, rollPack } from '../../data/enemyArchetypes';
 import { PINNACLE_UNIQUES } from '../../data/uniques';
@@ -412,8 +413,8 @@ export function rollPinnacleUniques() {
 
 function dropUniques(at: Point) {
   rollPinnacleUniques().forEach((id, i) => {
-    const item = id === 'watchersEye' ? makeJewel(runtime.monsterLevel, 'unique', false, false, id)
-      : makeItem(null, 'unique', runtime.monsterLevel, 0, { uniqueId: id, source: 'pinnacle' });
+    const item = id === 'watchersEye' ? makeJewel(areaItemLevel(), 'unique', false, false, id)
+      : makeItem(null, 'unique', areaItemLevel(), 0, { uniqueId: id, source: 'pinnacle' });
     const drop = { kind: 'item', prize: true, item, x: at.x, y: at.y, tx: at.x + (i ? 80 : -80), ty: at.y + 70, t: 0 };
     runtime.groundLoot.push(drop);
     recordDropFeed(drop);

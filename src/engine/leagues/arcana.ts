@@ -1,3 +1,4 @@
+import { atlasOpen } from '../campaign/progress';
 import { ARCANA_DAMAGE_TIER, MAX_ARCANA_NOTES, TAROT_PATH_COST, chestLootRolls, chestMultiplier, chestTrials, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
@@ -41,7 +42,7 @@ const offset=(p:Point,a:number,r:number)=>({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a
 const notice=(s:string)=>showLootBanner(s,'text-purple-300');
 export function enterArcana(){
   const path=book().path;
-  if(runtime.mode!=='hideout'||!path||!ended(path)) return;
+  if(!atlasOpen(state)||runtime.mode!=='hideout'||!path||!ended(path)) return;
   const size=27, center=size*TILE_SIZE/2, grid=new Uint8Array(size*size);
   for(let y=2;y<size-2;y++) for(let x=2;x<size-2;x++)
     if(Math.hypot(x-13,y-13)<11.6) grid[y*size+x]=1;

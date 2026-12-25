@@ -12,6 +12,8 @@ import { AURA_LIMIT } from '../data/auraSupports';
 import { DEFAULT_SKILL_KEYS, defaultControls, restoreControls, validSkillKeys } from '../data/controls';
 import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
+import { createCampaign, restoreCampaign } from '../engine/campaign/route';
+import { createTutorial, restoreTutorial, storedGuidance, restoreGuidance, claimFirstRun, guidance, tutorialDefault } from './guidance';
 import { emit } from '../events';
 import { DEEP_ECHO_CLEARS, DEEP_ECHO_IMPLICITS, DEEP_ECHO_MODS, DEEP_ECHO_NODE_IDS } from '../data/deepEchoes';
 import { MAX_SAVE_SLOTS, type DeepEchoItem, type DeepEchoMod, type DeepEchoSaveState, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
@@ -165,7 +167,8 @@ export function createNewSave(classId) {
   const cls = CLASSES[classId] || CLASSES.berserker;
   const hero = {
     classId: cls.id,
-    ascendancyId: null, allocatedAscendancyNodes: [],
+    ascendancyId: null, allocatedAscendancyNodes: [], ascendancyMilestones: [],
+    campaign: createCampaign(), tutorial: createTutorial(false),
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
     treeVersion: 6,
@@ -175,7 +178,7 @@ export function createNewSave(classId) {
     inverseImages: [],
     maxTierUnlocked: 1,
     currencies: {
-      gold: 350, transmute: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
+      gold: 350, transmute: 0, augmentation: 0, alteration: 0, essence: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
       energy_core: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
@@ -519,7 +522,7 @@ export function migrateSave(p) {
     .filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0));
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
-    gold: 0, transmute: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
+    gold: 0, transmute: 0, augmentation: 0, alteration: 0, essence: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
     energy_core: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
@@ -735,6 +738,9 @@ export function migrateSave(p) {
     p.allocatedAscendancyNodes = [];
     p.treeVersion = 6;
   }
+  // A save from before the campaign already plays the Atlas. It counts as complete, with tutorials off.
+  p.campaign = restoreCampaign(p.campaign);
+  p.tutorial = restoreTutorial(p.tutorial);
   reconcileAscendancy(p);
   const savedSockets = p.socketedJewels || {};
   p.socketedJewels = {};
@@ -877,6 +883,7 @@ export function savePrefs() {
       minimapOpacity,
       graphics: storedGraphics(),
       camZoom: runtime?.cam?.targetZoom || 1,
+      guidance: storedGuidance(),
       homeZoom: runtime?.cam?.homeZoom || .55,
       minimapZoom: runtime?.minimapZoom || 1
     }));
@@ -884,6 +891,7 @@ export function savePrefs() {
 }
 
 export function applyPrefs(prefs) {
+  restoreGuidance(prefs?.guidance);
   setDockScale(prefs?.dockScale ?? 100);
   setMinimapOpacity(prefs?.minimapOpacity ?? 100);
   // Early versions stored only a preset name and one glow percentage.
@@ -977,6 +985,8 @@ export function loadSaveContainer(): SaveFileContainer {
     next.activeSlotIndex = !legacy && Number.isInteger(active) && next.slots[active]
       ? active : Math.max(0, next.slots.findIndex(Boolean));
     container = next;
+    // A profile that already has characters is past its first run.
+    if (characterCount()) guidance.claimed = true;
     if (legacy || slots.length !== MAX_SAVE_SLOTS || active !== next.activeSlotIndex) persist(next);
   } catch {
     readFailed = true;
@@ -1033,12 +1043,18 @@ export function switchToSlot(index: number): boolean {
   return activate(snapshot(), index);
 }
 
-export function createCharacterInSlot(index: number, classId: BaseClassId): void {
+export const characterCount = () => container.slots.filter(Boolean).length;
+
+export function createCharacterInSlot(index: number, classId: BaseClassId, tutorials = tutorialDefault(characterCount())): void {
   if (!Number.isInteger(index) || container.slots[index] !== null || !Object.hasOwn(CLASSES, classId)) return;
   const next = snapshot();
   const slots = next.slots.slice();
-  slots[index] = makeSlot(index, createNewSave(classId));
-  activate({ ...next, slots }, index);
+  const hero = createNewSave(classId);
+  hero.tutorial = createTutorial(tutorials);
+  slots[index] = makeSlot(index, hero);
+  if (!activate({ ...next, slots }, index)) return;
+  claimFirstRun(tutorials);
+  savePrefs();
 }
 
 export function importCharacter(index: number, json: string): boolean {

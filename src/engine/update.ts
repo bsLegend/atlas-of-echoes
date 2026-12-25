@@ -42,6 +42,7 @@ import { openRealmChest } from './leagues/bossRealms';
 import { openVaultChamberChest } from './leagues/outlaw';
 
 import { updateLeagues } from './leagues/updateLeagues';
+import { tickCampaign } from './campaign/encounter';
 
 import { updateStrongboxesAndShrines } from './mapEvents';
 
@@ -539,6 +540,7 @@ export function update(dt) {
 
   if (runtime.mode === 'map') {
     updateLeagues(dt);
+    tickCampaign(dt);
     updateArcana(dt);
     updateStrongboxesAndShrines(dt);
     if (!runtime.modalOpen) {

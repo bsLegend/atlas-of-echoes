@@ -5,7 +5,8 @@ export const LAYOUT_LABELS: Record<LayoutArchetypeId,string> = {
   horseshoe_bay:'Horseshoe Bay', ring_lagoon:'Ring and Lagoon', winding_gorge:'Winding Gorge', braided_canyon:'Braided Canyon',
   ring_summit:'Ring and Summit', nave:'Nave and Chapels', ring_cloister:'Ring Cloister', channels:'Parallel Channels',
   cavern:'Cavern', split_shelves:'Split Shelves',
-  open_basin:'Open Basin', linear_strand:'Linear', shard_spiral:'Shard Spiral', arena:'Arena'
+  open_basin:'Open Basin', linear_strand:'Linear', shard_spiral:'Shard Spiral', arena:'Arena', crucible:'Crucible',
+  grove:'Forest Clearings', sanctum:'Temple Courts', embers:'Lava Streets', frostbound:'Frozen Village', fracture:'Broken Islands'
 };
 
 // Repeated entries give the signature monster twice the pack weight.

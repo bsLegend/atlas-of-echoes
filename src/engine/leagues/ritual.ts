@@ -1,3 +1,4 @@
+import { areaItemLevel } from '../campaign/area';
 import { SUPPORT_GEMS, pickRitualSupport } from '../../data/supports';
 import type { RitualOffer } from '../../types';
 
@@ -153,7 +154,7 @@ export function rollRitualOfferings() {
       const picked = pickRitualSupport();
       offers.push({kind:'gem',gemId:picked.id,cost:Math.round(picked.baseTribute*disc)});
     } else if (r < gemChance + 0.04 + highBoost * 0.025) {
-      const item = makeItem(null, 'unique', runtime.monsterLevel + 1, highBoost);
+      const item = makeItem(null, 'unique', areaItemLevel() + 1, highBoost);
       const baseCost = item.utier === 0 ? 4800 : item.utier === 1 ? 2900 : 1550;
       offers.push({ kind:'item', item, cost: Math.round(baseCost * disc) });
     } else if (r < 0.50) {
@@ -170,7 +171,7 @@ export function rollRitualOfferings() {
       const baseCost = cur.tier >= 5 ? 3900 : curId === 'exalted' ? 1850 : cur.tier >= 3 ? 620 : 340;
       offers.push({ kind:'currency', curId, amt:1, cost: Math.round(baseCost * disc) });
     } else {
-      const item = makeItem(null, 'rare', runtime.monsterLevel + 2, 0, { allowFractured: true });
+      const item = makeItem(null, 'rare', areaItemLevel() + 2, 0, { allowFractured: true });
       offers.push({ kind:'item', item, cost: Math.round(540 * disc) });
     }
   }

@@ -13,7 +13,9 @@ globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEve
 globalThis.window = {addEventListener(){}};
 const { attackInterval, cocTiming, cocLinks, nextCocSpell } = await load('engine/castOnCrit');
 const { SimulationClock, TICK_RATE } = await load('engine/clock');
-const { createNewSave, migrateSave } = await load('state/save');
+const { createNewSave: freshSave, migrateSave } = await load('state/save');
+// These tests link their spells to Cyclone.
+const createNewSave = id => JSON.parse(JSON.stringify(freshSave(id)).replaceAll('ground_slam','whirlwind'));
 const { setState, runtime } = await load('state/store');
 const { buyGem, changeSupport } = await load('state/gems');
 const { applyDamage } = await load('engine/combat');

@@ -1,3 +1,4 @@
+import { areaItemLevel } from '../campaign/area';
 import { T17_PACK, TETHER_REFILL_SECONDS, TETHER_SECONDS } from '../../data/deepEchoes';
 import { TILE_SIZE } from '../../data/constants';
 import { computeMonsterDamage, rollPack } from '../../data/enemyArchetypes';
@@ -191,7 +192,7 @@ function onExileKilled(e: Enemy) {
   if (e.rogueExile.isPossessed) legionBurst(e, [pick(LEGION_BURSTS), pick(LEGION_BURSTS)]);
   if (random() < .2 * scale) {
     const rarity = random() < .12 ? 'unique' : 'rare';
-    const item = makeJewel(runtime.monsterLevel, rarity, random() < .4, false, undefined, rollGroundTier(rarity, areaRarity()));
+    const item = makeJewel(areaItemLevel(), rarity, random() < .4, false, undefined, rollGroundTier(rarity, areaRarity()));
     runtime.groundLoot.push({ kind: 'item', item, x: e.x, y: e.y, tx: e.x + 40, ty: e.y - 30, t: 0 });
   }
   if (run.exilesKilled < run.exilesTotal) return;
@@ -309,7 +310,7 @@ function onFogBossKilled(boss: Enemy) {
   const scale = rewardScale();
   for (let i = 0; i < round(3 * scale); i++) {
     const rarity = random() < .7 ? 'rare' : 'magic';
-    const item = makeJewel(runtime.monsterLevel, rarity, true, false, undefined, rollGroundTier(rarity, areaRarity()));
+    const item = makeJewel(areaItemLevel(), rarity, true, false, undefined, rollGroundTier(rarity, areaRarity()));
     runtime.groundLoot.push({ kind: 'item', item, x: boss.x, y: boss.y, tx: boss.x + 90 * cos(i), ty: boss.y + 90 * sin(i), t: 0 });
   }
   const orbs = ['chaos', 'exalted', 'alchemy', 'vaal', 'regal', 'scouring'];

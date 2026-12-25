@@ -1,5 +1,8 @@
 import { TAROT_PATH_COST } from '../../data/arcana';
 import { renderArcana } from './arcanaModal';
+import { renderCampaignModal } from './campaignModal';
+import { ATLAS_LOCKED, atlasOpen } from '../../engine/campaign/progress';
+import { emit } from '../../events';
 import { renderControls } from './controlsModal';
 import { renderGraphics } from './graphicsModal';
 import { openLootFilter } from './lootFilterModal';
@@ -56,6 +59,12 @@ function leavingTree(next?: string) {
 
 export function openModal(id) {
   if ((id === 'hideout' || id === 'navali' || id === 'stash') && runtime.mode !== 'hideout') return;
+  // Everything that starts from the Atlas waits for the last Gatekeeper.
+  if (['map', 'deepEcho', 'arcana', 'atlas', 'realms'].includes(id) && !atlasOpen(state)) {
+    if (runtime.mode === 'map' && !runtime.campaign?.cleared) return;
+    if (id !== 'map') showLootBanner(ATLAS_LOCKED, 'text-amber-300');
+    id = 'campaign';
+  }
   if (id === 'map') id = mapDeviceView();
   leavingTree(id);
   clearRift();
@@ -81,6 +90,7 @@ export function openModal(id) {
   document.querySelectorAll('.modal-box').forEach(b => b.classList.add('hidden'));
   document.getElementById('modal-'+id).classList.remove('hidden');
   if (id === 'arcana') renderArcana();
+  if (id === 'campaign') renderCampaignModal();
   if (id === 'controls') renderControls();
   if (id === 'graphics') renderGraphics();
   if (id === 'hideout') openHideoutEditor();
@@ -117,6 +127,7 @@ export function openModal(id) {
   if (id === 'codex') renderCodexModal();
   if (id === 'outlaw') renderOutlawModal();
   if (id === 'outlaw_bounty') renderOutlawBountyModal();
+  emit('modal-opened', id);
 }
 
 export function closeModal() {

@@ -1,5 +1,6 @@
 import { updateMapTracker } from './mapTracker';
 import { hint, keyHints } from './keyHints';
+import { atlasOpen, currencyOpen } from '../engine/campaign/progress';
 import type { LeagueArt } from '../render/leagueArt';
 import { awakeningDarkness } from '../engine/leagues/deepEchoes';
 import { getSkillSockets } from '../engine/combat';
@@ -399,8 +400,12 @@ export function toggleHudDrawer(which) {
 
 export function updateHUD() {
   const c = state.currencies;
+  setText(document.getElementById('btnMapLabel'), atlasOpen(state) ? 'Atlas' : 'Path');
   setText(document.getElementById('hudGold'), String(c.gold || 0));
   setText(document.getElementById('hudTransmute'), String(c.transmute || 0));
+  setText(document.getElementById('hudAugmentation'), String(c.augmentation || 0));
+  setText(document.getElementById('hudAlteration'), String(c.alteration || 0));
+  setText(document.getElementById('hudEssence'), String(c.essence || 0));
   setText(document.getElementById('hudRegal'), String(c.regal || 0));
   setText(document.getElementById('hudAlchemy'), String(c.alchemy || 0));
   setText(document.getElementById('hudScouring'), String(c.scouring || 0));
@@ -442,7 +447,7 @@ export function updateHUD() {
   }
   setText(document.getElementById('btnMagnet'), state.magnet !== false ? '\uE12E ON' : '\uE12E OFF');
 
-  document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length;
+  document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints() || !optionsFor(state.classId).length;
   const ptBadge = document.getElementById('unspentPtsBadge');
   if (state.unspentPts > 0) { flag(ptBadge, 'hidden', false); setText(ptBadge, `${state.unspentPts} Pt ${hint("tree")}`); ptBadge.onclick = ()=>openModal('tree'); }
   else flag(ptBadge, 'hidden', true);
@@ -768,7 +773,7 @@ export function updateBarsHUD() {
         const isCorrupted = !!nearBox.corrupted;
         const visibleOrbs = isUnique || isCorrupted
           ? []
-          : STRONGBOX_CRAFT_ORBS.filter(o => {
+          : STRONGBOX_CRAFT_ORBS.filter(o => currencyOpen(state, o.id)).filter(o => {
               if (nearBox.rarity === 'normal') return o.id === 'transmute' || o.id === 'alchemy' || o.id === 'vaal';
               if (nearBox.rarity === 'magic') return o.id === 'transmute' || o.id === 'regal' || o.id === 'scouring' || o.id === 'annulment' || o.id === 'divine' || o.id === 'vaal';
               return o.id === 'chaos' || o.id === 'exalted' || o.id === 'scouring' || o.id === 'annulment' || o.id === 'divine' || o.id === 'vaal';

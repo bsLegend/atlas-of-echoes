@@ -9,6 +9,8 @@ import { balanceBonusOrb, CURRENCIES } from '../data/currencies';
 import { dropTier } from '../data/lootTiers';
 import { rollDrop, rollGroundTier, type DropInput, type DropResult } from './dropRoll';
 import { WorkerQueue } from './jobs';
+import { areaItemLevel } from './campaign/area';
+import { allowedCurrency, atlasOpen } from './campaign/progress';
 
 
 import { TILE_SIZE } from '../data/constants';
@@ -370,7 +372,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   const input: DropInput = {
     monster: opts.monster,
     opts:{ source:opts.source, keeper:opts.keeper, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
-    classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
+    classId:state?.classId, level:areaItemLevel(), rarityBonus,
+    ...(state && !atlasOpen(state) && { hero:{ level:state.level, campaign:{ ...state.campaign, stars:{}, history:[], claimed:[] } } }), dropMult, alMods,
     rarityScale:runtime.secretRealm ? SECRET_REALM_LOOT : 1,
     pb:{
       currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,
@@ -436,7 +439,7 @@ export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, 
   const conversion = meta.rewardConversion;
   const orb = () => exileOrbs[Math.floor(Math.random()*exileOrbs.length)];
   const currency = (id:string, amount = 1) => pushStrongboxCurrency(id,amount,x,y,false);
-  const level = runtime.monsterLevel+2;
+  const level = areaItemLevel()+2;
   for (const slot of exileSlots) {
     const copies = Math.max(1, Math.floor(quantity) + Number(Math.random() < quantity % 1));
     for (let i=0; i<copies; i++) {
@@ -489,7 +492,7 @@ function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, is
 }
 
 function pushStrongboxCurrency(curId: string, amt: number, bx: number, by: number, isMirrored: boolean) {
-  curId = balanceBonusOrb(curId);
+  curId = allowedCurrency(state, balanceBonusOrb(curId));
   const cur = CURRENCIES[curId];
   if (!cur) return;
   const finalAmt = wishAmount(runtime.mirage?.wish, curId, amt * (isMirrored ? 2 : 1));
@@ -512,7 +515,7 @@ export function dropStrongboxLoot(box: any) {
 
   const iiqMult = 1.5 * (1 + boxIiqPct / 100);
   const effectiveIir = 1 + (boxIirPct / 100);
-  const mlvl = (runtime.monsterLevel || 1) + totals.chestLevelBonus + (box.rarity === 'unique' ? 1 : 0);
+  const mlvl = areaItemLevel() + totals.chestLevelBonus + (box.rarity === 'unique' ? 1 : 0);
   const scaleCount = (base: number) => Math.min(28, Math.max(1, Math.round(base * iiqMult) + totals.extraItems));
   const boostTier = (base: number) => Math.min(5, base + totals.lootTierBonus);
   const finalizeBoxItem = (it: Record<string, any> | null) => {

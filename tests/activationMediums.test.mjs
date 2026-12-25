@@ -1,6 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile:false, server:{middlewareMode:true,hmr:false,ws:false}, optimizeDeps:{noDiscovery:true}
@@ -11,7 +12,8 @@ const load = name => server.ssrLoadModule('/src/'+name+'.ts');
 const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
-const { createNewSave, migrateSave } = await load('state/save');
+const { createNewSave: freshSave, migrateSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const { runtime, setState } = await load('state/store');
 const { changeSupport, collectMedium, grantGemXp, buyGem, createGem, effectiveSkillLevel } = await load('state/gems');
 const { ascCombat } = await load('engine/ascendancyEffects');

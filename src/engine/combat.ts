@@ -1,3 +1,4 @@
+import { areaItemLevel } from './campaign/area';
 import { current as arcana, reviveArcana, warded, tarotDeath } from './leagues/arcana';
 import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,chaosBonuses,resistanceLoss,targetMemory } from './passiveCombat';
@@ -88,7 +89,8 @@ import { openModal } from '../ui/modals/modalManager';
 
 
 import { emit } from '../events';
-import { ascendancyFlags, checkAscendancyMilestone } from './ascendancy';
+import { ascendancyFlags } from './ascendancy';
+import { campaignCap, campaignXp, onCampaignKill } from './campaign/encounter';
 import { absorbAscendancyDamage, armorMultiplier, ascCombat, empoweredSlam,
   handleLeech, mitigateElements, isElite, onAscendancyHit, persistentDummy, queueAftershocks } from './ascendancyEffects';
 
@@ -301,6 +303,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const useSupps = !isTriggered || !!opts.keepSupps || !!sk.bv;
   let rawSupps = useSupps ? linked : [];
   if (opts.fromArcanistBrand) rawSupps = rawSupps.filter(id=>!['coc','spell_echo','unleash','spell_totem'].includes(id));
+  if (!isTriggered && !opts.fromMedium) emit('skill-cast', skillId);
   const skLvl = effectiveSkillLevel(skillId, st, rawSupps);
   sk = skillAtLevel(sk,skLvl,state.equippedGems?.[skillId]?.active.quality);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
@@ -2472,7 +2475,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
   if (e.isBoss && runtime.secretRealm) onSecretRealmBossKilled(e);
-  else if (e.isBoss && !runtime.deepEcho && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
+  else if (e.isBoss && !runtime.campaign && !runtime.deepEcho && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
     const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
     if (!anyBossLeft && runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
@@ -2497,6 +2500,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   onDeliriumEnemyKilled(e);
   if (typeof onLeagueEnemyKilled === 'function') onLeagueEnemyKilled(e);
   onDeepEchoEnemyKilled(e);
+  onCampaignKill(e);
 
   let activePets = runtime.mapBlessedPets || [];
   let dropMult = 1;
@@ -2554,9 +2558,9 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   const { effMlvl } = getEffectiveXpMonsterLevel(rewardLevel, runtime.mapTier || 1, !!(runtime.inAbyssDepths || runtime.bossRealm));
   const xpMult = calcPoeXpMultiplier(rewardLevel, effMlvl);
   const rarMult = e.rogueExile ? 4.5 * 2.5 : e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
-  let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
+  let rawXp = runtime.campaign ? campaignXp(e) : getMonsterBaseXp(effMlvl) * rarMult;
   if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
-  gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
+  gainXp(Math.max(1, Math.round(rawXp * (runtime.campaign ? 1 : xpMult) * (1 + (pb.xpBonus || 0)))));
 
   if (runtime.deepEcho?.lootless) return;
 
@@ -2619,7 +2623,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance * quantity) {
     if (run) dropMult = overrealmDropMult(run);
-    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel+2, tierBoost, { source: dropSource, inMirage: !!runtime.mirage });
+    const baseCorruptUniq = makeItem(null, 'unique', areaItemLevel()+2, tierBoost, { source: dropSource, inMirage: !!runtime.mirage });
     baseCorruptUniq.corrupted = true;
     if (Math.random() < 0.45) {
       const imp = rollVaalImplicit(baseCorruptUniq);
@@ -2641,18 +2645,18 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   }
 }
 
-export function gainXp(amt) {
-  const leveledGems = grantGemXp(state, amt);
+/** `lift` marks the experience a clear hands out, which only the character receives. */
+export function gainXp(amt, lift = false) {
+  const leveledGems = lift ? [] : grantGemXp(state, amt), cap = campaignCap();
   if (leveledGems.length) combatRevision++;
-  if (state.level < MAX_PLAYER_LEVEL) state.xp += amt;
+  if (state.level < MAX_PLAYER_LEVEL && state.level < cap) state.xp += amt;
   let leveled = false;
   while (state.level < MAX_PLAYER_LEVEL && state.nextXp > 0 && state.xp >= state.nextXp) {
     state.xp -= state.nextXp; state.level++;
     reconcileEnergy(state);
     state.nextXp = getXpForNextLevel(state.level);
-    if (state.level >= MAX_PLAYER_LEVEL) state.xp = 0;
+    if (state.level >= MAX_PLAYER_LEVEL || state.level >= cap) state.xp = 0;
     if (state.level <= 99) state.unspentPts++;
-    checkAscendancyMilestone();
     leveled = true;
   }
   emit('gem-xp', leveledGems);
@@ -2673,6 +2677,7 @@ export function gainXp(amt) {
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
   combatRevision++;
   const p = runtime.player, st = getPlayerStats();
+  if (runtime.campaign?.gatekeeper && (runtime.campaign.target.dead || runtime.campaign.gatekeeper.intro > 0)) return;
   if (arcana()?.arena?.protection>0 || runtime.leagues?.delirium?.protection>0 || awakeningProtects()) return;
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {
@@ -2930,6 +2935,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
         zone: wasInDepths ? 'Abyssal Depths' : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
         mapTier: runtime.mapTier || 1,
+        campaign: !!runtime.campaign,
         monsterLevel: runtime.monsterLevel || state.level,
         inAbyssDepths: wasInDepths,
         inBossRealm: wasInBossRealm,

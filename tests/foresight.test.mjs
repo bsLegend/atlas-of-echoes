@@ -1,6 +1,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { endgame } from './endgameHero.mjs';
 
 const server = await createServer({
   configFile:false, server:{middlewareMode:true,hmr:false,ws:false}, optimizeDeps:{noDiscovery:true}
@@ -10,7 +11,8 @@ const load = name => server.ssrLoadModule('/src/' + name + '.ts');
 const canvas = { getContext:()=>({}), style:{}, classList:{add(){},remove(){},contains:()=>false}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
-const { createNewSave } = await load('state/save');
+const { createNewSave: freshSave } = await load('state/save');
+const createNewSave = id => endgame(freshSave(id));
 const { runtime, setState } = await load('state/store');
 const { makeItem, normalizeItem, uniqueAffixes } = await load('state/items');
 const { canApplyOrbToItem, getHinekoraPreview, renderCraftBench, showHinekoraPreviewTooltip, applyForeseenSnapshot, applyOrbMutation } = await load('ui/modals/crafting');

@@ -8,6 +8,9 @@ import { createBladeVortex } from './bladeVortex';
 import { fuseStacks } from '../engine/activeSkills';
 import { wispOffset } from '../engine/sacredWisps';
 import { createPinnacleArena } from './pinnacleArena';
+import { createCrucible, showSeals } from './crucible';
+import { weather } from './astral/campaign';
+import { surroundings } from '../data/surroundings';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
 import { eventColor } from './eventArt';
 import { createEventModel } from './eventModels';
@@ -398,6 +401,7 @@ export const Engine3D = {
     // interrupt a combat frame. Only prepare the models this level can display.
     const leagues = runtime.leagues;
     if (runtime.mode === 'map' && leagues) {
+      if (runtime.campaign?.gatekeeper) this.crucible ??= createCrucible(this.dynGroup);
       if (runtime.pinnacleBoss) this.pinnacleArena ??= createPinnacleArena(this.dynGroup);
       if (leagues.abysses?.length) {
         this._leaguePool('abyss');
@@ -717,6 +721,8 @@ export const Engine3D = {
       const c = glow(landscapes[landscapeId()]?.[4] || '#8fb4ff'), k = glow(this.mood.key);
       fx.emit(Glow, p.x + (Math.random()-.5)*1500*zDist, Math.random()*70 + 8, p.y + (Math.random()-.5)*1100*zDist, 8, 5, 4, 3.4, 5, [c[0]*.6+k[0]*.5, c[1]*.6+k[1]*.5, c[2]*.6+k[2]*.5], .6);
     }
+
+    if (runtime.mode === 'map') { const id = landscapeId(); weather(fx, surroundings[id]?.weather, p, dt, zDist, glow(landscapes[id]?.[4] || '#8fb4ff')); }
 
     const heroStats = renderStats();
     this._syncHero(t, heroStats, dt, pixelScale);
@@ -1195,6 +1201,8 @@ export const Engine3D = {
       }
     }
 
+    this.crucible?.update(runtime.mode === 'map' ? runtime.campaign?.gatekeeper : null, p, t, dt, fx, batches.beams, placeRing);
+    if (runtime.mode === 'map' && runtime.campaign) showSeals(runtime.campaign, p, t, fx, placeRing);
     this.pinnacleArena?.update(runtime.pinnacleBoss, p, t, fx, batches.beams, placeRing);
 
     if (runtime.inOutlawVault && runtime.outlawVaultState) {

@@ -47,7 +47,10 @@ export const MINIMAP_CUR_COLORS = {
   regal:            { shape:'circle', color:'#a5b4fc', r:3.2 },
   alchemy:          { shape:'circle', color:'#fb923c', r:3.2 },
   scouring:         { shape:'circle', color:'#cbd5e1', r:3.2 },
-  transmute:        { shape:'circle', color:'#93c5fd', r:3.0 }
+  transmute:        { shape:'circle', color:'#93c5fd', r:3.0 },
+  augmentation:     { shape:'circle', color:'#93c5fd', r:3.0 },
+  alteration:       { shape:'circle', color:'#7dd3fc', r:3.0 },
+  essence:          { shape:'circle', color:'#f0abfc', r:4.0 }
 };
 
 export function getMinimapLootMarker(l) {

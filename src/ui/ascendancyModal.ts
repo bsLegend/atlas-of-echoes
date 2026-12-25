@@ -1,6 +1,6 @@
 import type { AscendancyId } from '../types';
 import { on } from '../events';
-import { optionsFor, chooseAscendancy, getTotalAscendancyPoints } from '../engine/ascendancy';
+import { optionsFor, chooseAscendancy, getTotalAscendancyPoints, type AscendancyMilestone } from '../engine/ascendancy';
 import { audio } from '../render/audio';
 import { openModal } from './modals/modalManager';
 import { focusAscendancy, treeDraft } from './modals/treeModal';
@@ -12,11 +12,11 @@ const crests: Record<AscendancyId,string> = {
 };
 
 export function initAscendancyToast() {
-  on<number>('ASCENDANCY_MILESTONE_REACHED', level => {
+  on<AscendancyMilestone>('ASCENDANCY_MILESTONE_REACHED', id => {
     const toast = document.createElement('div');
-    toast.textContent = level === 25
+    toast.textContent = id === 'trial1'
       ? 'Ascendancy Unlocked! +2 Ascendancy Points — Open the Passive Tree (P) to choose your Ascendancy.'
-      : '+2 Ascendancy Points Earned! (' + getTotalAscendancyPoints(level) + '/8 total)';
+      : '+2 Ascendancy Points Earned! (' + getTotalAscendancyPoints() + '/8 total)';
     document.getElementById('ascToasts').append(toast);
     setTimeout(() => toast.remove(), 6500);
   });
@@ -24,7 +24,7 @@ export function initAscendancyToast() {
 
 export function openAscendancyPicker() {
   const options = optionsFor(treeDraft().classId);
-  if (!getTotalAscendancyPoints(treeDraft().level) || treeDraft().ascendancyId || !options.length) return;
+  if (!getTotalAscendancyPoints(treeDraft()) || treeDraft().ascendancyId || !options.length) return;
   document.getElementById('ascCards').innerHTML = options.map(d => {
     const majors = d.nodes.filter(n => n.type === 'major');
     const paths = majors.map(n=>`<li title="${n.description.replaceAll('"','&quot;')}">${n.name}</li>`).join('');

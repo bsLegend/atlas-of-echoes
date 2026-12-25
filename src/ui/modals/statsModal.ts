@@ -254,7 +254,6 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.uniques.has('voidforge')) moreMods.push('Voidforge (+35% More Random Element on Attacks)');
   if (st.uniques.has('omni')) moreMods.push(st.omni + ' Omniscience (+' + Number(st.omniMore.toFixed(1)) + '% More Elemental)');
   if (st.uniques.has('original_sin')) moreMods.push('Original Sin (+15% More Chaos Hit)');
-  if (st.uniques.has('paradoxica')) moreMods.push('Paradoxica (50% Double Attack Damage)');
   if (st.uniques.has('ryslatha')) moreMods.push("Ryslatha's Coil (Attacks roll +30% More or 20% Less)");
   if (st.uniques.has('drillneck')) moreMods.push('Drillneck (+15% More Piercing Bow)');
   if (st.uniques.has('eternity') && (p.eternityBuffs?.reign || 0) > 0) moreMods.push(`Eternal Reign (+${p.eternityBuffs.reign * 10}% More)`);
@@ -370,7 +369,7 @@ export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effD
   const physEhp = Math.round(rawEhp / Math.max(0.10, 1 - combPdrRef / 100));
   const elemEhp = Math.round(rawEhp / Math.max(0.05, 1 - Math.min(95, combinedElemMit) / 100));
 
-  const baseRegenPct = st.uniques.has('skyforth') ? 0 : 1.5 + (st.lifeRegenPct || 0);
+  const baseRegenPct = 1.5 + (st.lifeRegenPct || 0);
   const hpRegenRate = (st.maxHp || 0) * (baseRegenPct / 100) + (st.hpRegen || 0);
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);

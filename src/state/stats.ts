@@ -619,7 +619,7 @@ export function getPlayerStats(): Record<string, any> {
   const omniSteps = Math.floor(omni / 15);
   const omniMore = Math.min(35, omniSteps * 0.8);
   const accuracy = (gear.accuracy || 0) + (omni ? 0 : dex * 5);
-  if (!omni && !uniques.has('brass_dome')) hp += str * 2;
+  if (!omni) hp += str * 2;
   if (!omni) mp += int * 2;
   mpPct += gear.mpPct || 0;
   esPct += (gear.globalDefenses || 0) + (gear.esPct || 0) + (omni ? 0 : Math.floor(int / 10) * 2);
@@ -726,7 +726,6 @@ export function getPlayerStats(): Record<string, any> {
   mp = Math.max(1, mp);
   es = Math.max(0, es);
   speed = Math.max(Math.round(cls.speed * (asc.relentlessPursuit ? 1 : 0.35)), bonuses.move ? Math.round(speed) : speed);
-  if (uniques.has('skyforth')) hpRegen = lifeRegenPct = 0;
   const maxChaosRes = Math.min(90, 75 + (asc.ravenousDoubt ? 5 : 0));
   const rawMaxRes = Math.floor(maxRes + (gear.maxRes || 0) + 1e-6);
   maxRes = uniques.has('loreweave') ? 78 : Math.min(90, Math.max(20, rawMaxRes));
@@ -820,7 +819,7 @@ export function getPlayerStats(): Record<string, any> {
   ailments.allDamageCanShock ||= !!asc.shaperOfStorms;
   ailments.allDamageCanPoison ||= uniques.has('volkuur');
   return {
-    tree, transferred, ...ailments, secretsOfSuffering:uniques.has('interrogation'), elementalCanShock:uniques.has('yoke'),
+    tree, transferred, ...ailments, elementalCanShock:uniques.has('yoke'),
     physCanShock:uniques.has('starforge'), crimsonDance:keystones.has('crimson_dance'),
     perfectAgony:keystones.has('perfect_agony'), elementalOverload:keystones.has('eo'),
     asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
@@ -1160,9 +1159,9 @@ export function spellsDisabled(st) {
   return !!st.uniques?.has('gruthkul_pelt');
 }
 
-// Kaom's Roots and Garb of the Ephemeral: no slow, chill or freeze can lower action speed.
+// Kaom's Roots: no slow, chill or freeze can lower action speed.
 export function keepsActionSpeed(st) {
-  return !!(st.uniques?.has('kaoms_roots') || st.uniques?.has('garb_ephemeral'));
+  return !!st.uniques?.has('kaoms_roots');
 }
 
 export function avoidsSlow(st) {

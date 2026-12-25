@@ -1,4 +1,4 @@
-import {remaining,recent} from './passiveEvents';
+import {remaining,recent,trophyCount} from './passiveEvents';
 import { conditions, statKeys, type Condition } from '../data/passiveModifiers';
 import { gearStats } from '../state/items';
 import { runtime, state } from '../state/store';
@@ -170,6 +170,13 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   if(a(38180)) plus('meleeArea',Math.min(8,recent('meleeKill'))*8);
   if(a(8419)) plus('block',shield?12:dual?18:0);
   if(a(11412)) plus('auraEffect',35);
+  const trophies=a(56967) ? trophyCount() : 0;
+  if(trophies){
+    plus('attackSpeed',2*trophies);
+    plus('moveSpeed',2*trophies);
+    plus('armorPct',4*trophies);
+    plus('evaPct',4*trophies);
+  }
   if(a(27604)&&remaining('inspire')) plus('attackSpeed',35);
   if(a(33940)&&fortified){plus('attackSpeed',25);plus('armorPct',40);}
   if(a(39790)&&p.stationaryT>=.5) plus('regenPct',6);
@@ -180,5 +187,5 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   if(a(29825)) plus('es',Math.floor(local(eq.chest,'eva')/5));
   if(a(51462)) plus('cdr',35);
   return {v,has,a,m,keys,flags,rules,weapon,dual,shield,one,channel,attached,leech,moving,fortified,familyCount:families.size,
-    passiveChains:base.projChain||0};
+    trophies,passiveChains:base.projChain||0};
 }

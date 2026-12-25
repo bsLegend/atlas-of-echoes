@@ -243,6 +243,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   flat = sumBucketsByType(buckets);
 
   let globalMoreMult = (gear.treeMore||1)*(gear.channelMore||1);
+  if(isAttack) globalMoreMult*=gear.trophyMore||1;
   if(sk.tags.includes('Melee')) globalMoreMult*=(gear.meleeMore||1)*(st.keystones?.has('melee_rt')?1.35:1);
   if(isAttack && st.keystones?.has('precise_technique') && player.hp>player.maxHp*.8) globalMoreMult*=1.35;
   if(isSpell) globalMoreMult*=(gear.spellMore||1)*(1+(gear.powerSpell||0)*(st.effPower||0)/100);

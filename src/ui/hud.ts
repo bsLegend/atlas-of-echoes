@@ -43,7 +43,7 @@ import { UNIQUE_TIERS } from '../data/uniques';
 import { LOOT_FILTERS, passesLootFilter } from '../engine/loot';
 
 import { spawnFloater } from '../engine/update';
-import { mark } from '../engine/passiveEvents';
+import { mark, remaining, TROPHY_CAP, TROPHY_DURATION } from '../engine/passiveEvents';
 
 import { audio } from '../render/audio';
 
@@ -940,6 +940,18 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'});
   }
   if (runtime.crawler) count('Virulence','V',runtime.crawler.stacks,40);
+  const trophies = st.tree?.trophies;
+  if (trophies) {
+    const seconds = remaining('trophies');
+    const stacks = trophies+'/'+TROPHY_CAP, duration = Math.ceil(seconds)+'s';
+    buffs.push({
+      key:'trophies', title:'Worthy Foe', category:'Ascendancy', icon:'T',
+      label:'Trophies '+stacks+' ('+duration+')', stacks, duration, timerFraction:seconds/TROPHY_DURATION,
+      stats:[((st.gear.trophyMore-1)*100).toFixed(1)+'% more Attack Damage',
+        2*trophies+'% increased Attack and Movement Speed', 4*trophies+'% increased Armour and Evasion'],
+      accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'
+    });
+  }
   const hive = st.heralds.herald_of_the_hive;
   if (hive) count('Otherworldly Pressure','P',Math.ceil(p.otherworldlyPressure || 0),hive.maxPressure);
   if (p.sacredWisps?.length) count('Sacred Wisps','✧',p.sacredWisps.length,SUPPORT_GEMS.sacred_wisps.sacredWisps.baseMaxWisps+st.maxSacredWispsBonus);

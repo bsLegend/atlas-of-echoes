@@ -1561,8 +1561,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const leapStun = sourceSkillId==='leap_slam' && e.hp>=e.maxHp;
   if (hitOpts.brandedEnemyId!=null && e.id===hitOpts.brandedEnemyId) hitMult *= hitOpts.brandedMoreMult;
   if (foresight) hitMult *= 1.3;
-  const unavoidable = a(56967)&&attack&&targetMemory(e).unavoidable>simulation.time
-    || st.uniques.has('kongors_rage');
+  const unavoidable = st.uniques.has('kongors_rage');
   if (!unavoidable && e.rogueExile?.exileId==='augustina' && Math.random()<0.2) return;
   if (e.rogueExile?.exileId === 'augustina') hitMult *= 0.75;
   if (e.shrineBuffId === 'shrine_divine') hitMult *= 0.25;

@@ -20,6 +20,12 @@ export function recent(key:string,seconds=4,add=false){
   return list.length;
 }
 export function counters(){return events;}
+export const TROPHY_CAP=10, TROPHY_DURATION=30;
+export function trophyCount(){ return remaining('trophies') ? events.count.trophies || 0 : 0; }
+export function gainTrophy(){
+  events.count.trophies=Math.min(TROPHY_CAP,trophyCount()+1);
+  mark('trophies',TROPHY_DURATION);
+}
 export function heal(p,percent:number){
   if(p.hp>0 && p.hp<p.maxHp) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*percent/100);
 }

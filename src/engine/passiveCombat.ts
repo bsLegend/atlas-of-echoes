@@ -1,6 +1,6 @@
 import {runtime} from '../state/store';
 import {simulation} from './clock';
-import {counters,heal,mark,ready,recent,remaining} from './passiveEvents';
+import {counters,gainTrophy,heal,mark,ready,recent,remaining} from './passiveEvents';
 import {elementalCount,spread,type AilmentInstance} from './ailments';
 import {nearby} from './ascendancyEffects';
 import {SKILLS} from '../data/skills';
@@ -169,10 +169,9 @@ export function hitEvents(st,e,added,attack,spell,melee,crit,dmg,hit,gain:Gain,n
   const {has,a,m}=st.tree as Tree;
   const p=runtime.player;
   if(attack) mark('attack');
-  if(has(39085)||a(33645)||a(40813)||a(39834)||a(56967)||a(16848)||has(12128)){
+  if(has(39085)||a(33645)||a(40813)||a(39834)||a(16848)||has(12128)){
     const effects=targetMemory(e);
     const until=simulation.time+4;
-    if(attack&&a(56967)) effects.unavoidable=until;
     if(added.some(i=>i.type==='ignite')&&a(33645)) effects.fire=until;
     if(hit.chaos&&a(40813)) effects.chaos=until;
     if(has(39085)){
@@ -226,6 +225,7 @@ export function killEvents(st,e,dot){
   const {has,a,m}=st.tree as Tree;
   const p=runtime.player;
   recent('kill',4,true);
+  if(a(56967)&&!e.isDummy&&!e.inStasis&&elite(e)) gainTrophy();
   if(st.uniques?.has('esh_mirror')&&e.ailments?.shockEffect) recent('shockedKill',4,true);
   if(e.ailments?.isFrozen) mark('shatter');
   if(has(18703)&&Math.random()<.25) mark('onslaught',5);

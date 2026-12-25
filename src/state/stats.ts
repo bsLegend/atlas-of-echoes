@@ -288,6 +288,7 @@ export function getPlayerStats(): Record<string, any> {
     'projectileSpeed','bowDamage','slamDamage','block','lifeOnHit','manaLeech','areaDamage','meleeDamage','attackPhys',
     'igniteDamage','poisonDamage','bleedMulti','stunDuration']) if(v[key]) gear[key]=(gear[key]||0)+v[key];
   gear.treeDot=v.dotDamage||0;
+  if(tree.trophies) gear.trophyMore=1.03**tree.trophies;
   if(a(19417)) gear.mainPhysical=.15*((state.equipped.weapon?.physMin||0)+(state.equipped.weapon?.physMax||0));
   if(a(59920)) gear.treeMore=1.35;
   if(a(55867)) gear.treeMore=(gear.treeMore||1)*(1+.03*Math.min(10,tree.familyCount));

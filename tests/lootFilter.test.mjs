@@ -200,8 +200,8 @@ test('All jewels with Any mods shows every jewel under the strictest preset', as
 test('saved rules for global defenses on armor follow the local rename',async()=>{
   const { sanitizeGearRules, importFilter, exportFilter } = await load('data/lootFilter');
   const rule = (target,stat) => ({action:'highlight',target,mods:[{stat,maxTier:2}]});
-  const old = [rule('slot:chest','armorPct'),rule('slot:helm','eva'),rule('slot:amulet','esPct'),rule('slot:offhand','armor')];
-  const now = [rule('slot:chest','localArmorPct'),rule('slot:helm','localEvasionFlat'),rule('slot:amulet','esPct'),rule('slot:offhand','localArmorFlat')];
+  const old = [rule('slot:chest','armorPct'),rule('slot:helm','eva'),rule('slot:amulet','esPct'),rule('slot:offhand','armor'),rule('slot:offhand','block')];
+  const now = [rule('slot:chest','localArmorPct'),rule('slot:helm','localEvasionFlat'),rule('slot:amulet','esPct'),rule('slot:offhand','localArmorFlat'),rule('slot:offhand','localBlockPct')];
   assert.deepEqual(sanitizeGearRules({strict:old},['strict']),{strict:now});
   assert.deepEqual(importFilter(exportFilter('strict',{},old),['strict']).gear,now);
   assert.deepEqual(sanitizeGearRules({strict:[...old,rule('slot:chest','missing')]},['strict']),{});

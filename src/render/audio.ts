@@ -4,7 +4,7 @@ import { CURRENCIES, shouldPlayCurrencySound } from '../data/currencies';
 export const PULL_TIMING = { descent: 0.55, turn: 1.85, crack: 2.2, upgrade: 2.28, hit: 2.65, flash: 2.7, reveal: 3.15, stagger: 0.07 };
 
 export const audio = {
-  ctx:null, effects:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
+  ctx:null, drops:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
   toneLow:null, toneHigh:null, shaper:null, noiseBuf:null, decayNoiseBuf:null,
   muted:false, volume:0.75,
   _lastPlayed: Object.create(null), _voiceEnds: [],
@@ -12,7 +12,7 @@ export const audio = {
   _samplePromises: Object.create(null) as Record<string, Promise<AudioBuffer | null> | null>,
   _combatTakes: new Uint8Array(BANK_SIZE),
   _combatRetryAt: 0,
-  _sampleUrls: { combat: 'assets/audio/combat.mp3?v=2', t0: 'assets/audio/T0.mp3', t1: 'assets/audio/T1.mp3' } as Record<string, string>,
+  _sampleUrls: { combat: 'assets/audio/combat.mp3?v=3', t0: 'assets/audio/T0.mp3', t1: 'assets/audio/T1.mp3' } as Record<string, string>,
   _nowMs() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); },
   _canPlay(key, minGapMs = 55) {
     const now = this._nowMs();
@@ -89,9 +89,7 @@ export const audio = {
       this.toneLow.connect(this.toneHigh);
       this.toneHigh.connect(this.comp);
       warmOut.connect(this.limiter);
-      this.effects = this.ctx.createGain();
-      this.limiter.connect(this.effects);
-      this.effects.connect(this.master);
+      this.limiter.connect(this.master);
       this.master.connect(this.ctx.destination);
 
       this.dry = this.ctx.createGain(); this.dry.gain.value = 0.72;
@@ -142,6 +140,20 @@ export const audio = {
       } else {
         this.delayBus.connect(this.wet);
       }
+      // Separate dry, reverb and echo sends before the shared compressor.
+      // Inherit the context, voice limits and buffers without duplicating them.
+      const send = (target: AudioNode) => {
+        const gain = this.ctx.createGain();
+        gain.connect(target);
+        return gain;
+      };
+      this.drops = Object.assign(Object.create(this), {
+        dry: send(this.dry), wet: send(this.wet), delayBus: send(this.delayBus),
+        samples: send(this.master)
+      });
+      this.dry = send(this.dry);
+      this.wet = send(this.wet);
+      this.delayBus = send(this.delayBus);
       this._loadSample('t0');
       this._loadSample('t1');
       this._loadSample('combat');
@@ -180,7 +192,7 @@ export const audio = {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(1.0, now);
       src.connect(g);
-      g.connect(this.effects || this.master || this.ctx.destination);
+      g.connect(this.drops?.samples || this.master || this.ctx.destination);
       this._cleanup(src, [src, g]);
       src.start(now);
       return;
@@ -189,7 +201,7 @@ export const audio = {
     if (url && typeof Audio === 'function') {
       try {
         const el = new Audio(url);
-        el.volume = (this.effects?.gain.value ?? 1) * Math.max(0, Math.min(1, typeof this.volume === 'number' ? this.volume : 0.75));
+        el.volume = (this.drops?.samples.gain.value ?? 1) * Math.max(0, Math.min(1, typeof this.volume === 'number' ? this.volume : 0.75));
         const playRes = el.play();
         if (playRes && typeof playRes.catch === 'function') {
           playRes.catch(() => { fallbackFn?.(); });
@@ -198,6 +210,14 @@ export const audio = {
       } catch (e) {}
     }
     fallbackFn?.();
+  },
+  setEffectsMix(effects: number, drops: number) {
+    if (!this.drops) return;
+    for (const bus of ['dry', 'wet', 'delayBus'] as const) {
+      this[bus].gain.value = effects;
+      this.drops[bus].gain.value = drops;
+    }
+    this.drops.samples.gain.value = drops;
   },
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = this.muted ? 0 : v; },
   _route(node, wetMix = 0.5, delayMix = 0, pan = 0) {
@@ -347,7 +367,15 @@ export const audio = {
   playItemUse(tier = 4) {
     this.playDrop(Math.min(tier, 4), null, true);
   },
+  playTreeNode(tier: number) {
+    this._dropCue(tier);
+  },
   playDrop(tier, uniqueTier = null, original = false) {
+    // Item use and the summon cutscene use the effects channel.
+    const mixer = original ? this : this.drops ?? this;
+    if (mixer.dry?.gain.value !== 0) mixer._dropCue(tier, uniqueTier, original);
+  },
+  _dropCue(tier, uniqueTier = null, original = false) {
     if (uniqueTier === true) uniqueTier = 2;
     const isHighPriority = tier >= 4 || uniqueTier === 0 || uniqueTier === 1;
     if (!this._canPlay(`drop_${tier}_${uniqueTier ?? 'c'}`, isHighPriority ? 40 : 65)) return;
@@ -427,19 +455,21 @@ export const audio = {
     this.playChoirPad([293.66, 440.00, 587.33, 739.99], 1.75, 0.062, 0.05, 'high');
   },
   playT0Drop() {
-    if (!this._canPlay('t0_drop', 40)) return;
-    this._playSample('t0', () => this._playDivineSynthFallback());
+    if (this.drops?.samples.gain.value === 0 || !this._canPlay('t0_drop', 40)) return;
+    this._playSample('t0', () => (this.drops ?? this)._playDivineSynthFallback());
   },
   playSolidRiver() {
+    if (this.drops?.dry.gain.value === 0) return;
+    const mixer = this.drops ?? this;
     this.playT0Drop();
-    this.playNoise(1.25, 490, 0.9, 'lowpass', 0.18, 'high');
-    this.playSubImpact(135, 38, 0.8, 0.22, 0.9, 'high');
+    mixer.playNoise(1.25, 490, 0.9, 'lowpass', 0.18, 'high');
+    mixer.playSubImpact(135, 38, 0.8, 0.22, 0.9, 'high');
     [987.77,1479.98,1975.53].forEach((hz,i) =>
-      this.playChime(hz, 1.4, 0.075, {delay:0.6+i*0.16, wet:0.82, pan:(i-1)*0.45, priority:'high'}));
+      mixer.playChime(hz, 1.4, 0.075, {delay:0.6+i*0.16, wet:0.82, pan:(i-1)*0.45, priority:'high'}));
   },
   playT1Drop() {
-    if (!this._canPlay('t1_drop', 40)) return;
-    this._playSample('t1', () => this._playT1SynthFallback());
+    if (this.drops?.samples.gain.value === 0 || !this._canPlay('t1_drop', 40)) return;
+    this._playSample('t1', () => (this.drops ?? this)._playT1SynthFallback());
   },
   playDivineDrop() {
     this.playT0Drop();
@@ -456,7 +486,7 @@ export const audio = {
     this.playNoise(.16, 360, .7, 'lowpass', .12, 'low');
   },
   playCombat(key: CombatCue) {
-    if (this.muted || !this.volume || !this.effects?.gain.value) return;
+    if (this.muted || !this.volume || !this.dry?.gain.value) return;
     const cue = COMBAT_CUES[key];
     if (!this._canPlay('combat_' + key, cue.gap)) return;
     const bank = this._sampleBuffers.combat;
@@ -545,7 +575,13 @@ export const audio = {
   playOutlawCachePop(){ if (!this._canPlay('ol_cache', 110)) return; this.playSubImpact(106, 42, 0.72, 0.20, 0, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.045, priority:'high' })); },
   playSequenceCraft(){ if (!this._canPlay('seq_craft', 120)) return; this.playSubImpact(116, 44, 0.75, 0.20, 0, 'high'); [440, 554.37, 659.25, 880].forEach((f,i)=>this.playChime(f, 0.85, 0.09, { wet:0.72, delay:i*0.05, priority:'high' })); },
   playMirrorReflect(){ if (!this._canPlay('mist_ref', 140)) return; this.playSubImpact(124, 48, 0.85, 0.22, 0, 'high'); this.playNoise(0.26, 4200, 1.4, 'highpass', 0.14, 'high'); [659.25, 880, 1174.66, 1567.98].forEach((f,i)=>this.playChime(f, 1.15, 0.095, { wet:0.85, delay:i*0.045, priority:'high' })); },
-  playDeepEchoDrop(){ if (!this._canPlay('deep_drop', 140)) return; this.playSubImpact(72, 30, 1.1, 0.22, 0, 'high'); [440, 659.25, 987.77, 1318.51].forEach((f,i)=>this.playChime(f, 1.7, 0.10, { wet:0.92, delay:i*0.11, priority:'high' })); },
+  playDeepEchoDrop() {
+    if (this.drops?.dry.gain.value === 0 || !this._canPlay('deep_drop', 140)) return;
+    const mixer = this.drops ?? this;
+    mixer.playSubImpact(72, 30, 1.1, 0.22, 0, 'high');
+    [440, 659.25, 987.77, 1318.51].forEach((f,i) =>
+      mixer.playChime(f, 1.7, 0.10, { wet:0.92, delay:i*0.11, priority:'high' }));
+  },
   playDeepEchoAwakening(){ if (!this._canPlay('deep_wake', 1000)) return; this.playSubImpact(52, 17, 2.8, 0.42, 0.12, 'high'); this.playSubImpact(38, 15, 3.4, 0.30, 0.34, 'high'); this.playNoise(1.4, 160, 0.8, 'lowpass', 0.24, 'high'); this.playChoirPad([73.42, 110, 146.83, 174.61], 4.2, 0.075, 0.6, 'high'); },
   playPinnacleRoar(){ if (!this._canPlay('pin_roar', 800)) return; this.playSubImpact(64, 20, 2.2, 0.38, 0, 'high'); this.playNoise(1.1, 240, 0.9, 'lowpass', 0.22, 'high'); this.playChoirPad([55, 82.41, 116.54, 155.56], 2.6, 0.07, 0.4, 'high'); },
   playPinnacleFall(){ if (!this._canPlay('pin_fall', 1000)) return; this.playSubImpact(46, 14, 3.6, 0.46, 0.12, 'high'); this.playNoise(1.8, 140, 0.8, 'lowpass', 0.22, 'high'); [73.42, 110, 138.59].forEach((f,i)=>this.playChime(f, 4.5, 0.15, { wet:1, delay:0.2+i*0.5, priority:'high' })); this.playChoirPad([36.71, 55, 77.78, 110], 5.5, 0.075, 0.9, 'high'); },

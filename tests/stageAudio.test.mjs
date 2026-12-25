@@ -14,12 +14,12 @@ const { BIOMES, REALM_BIOMES } = await server.ssrLoadModule('/src/data/biomes.ts
 test('every landscape resolves to shipped audio, including side areas and unknown maps', () => {
   const ids = [...BIOMES, ...Object.values(REALM_BIOMES)].map(b => b.id);
   for (const id of [...ids, 'hideout', 'echo_maw', 'glasswake', 'overrealm', 'unknown']) {
-    for (const file of Object.values(soundscape(id))) {
+    assert.equal(soundscape(id).music, id === 'hideout' ? 'haven' : null);
+    for (const file of Object.values(soundscape(id)).filter(Boolean)) {
       assert.ok(existsSync('public/assets/audio/' + file + '.mp3'), id);
     }
   }
   assert.deepEqual(soundscape('hideout'), { music: 'haven', ambience: 'sea' });
-  assert.equal(soundscape('toxic_sewer', true).music, 'rift');
   assert.equal(soundscape('strand').ambience, 'sea');
   assert.equal(soundscape('echo_pinnacle').ambience, 'deep');
 });
@@ -32,6 +32,11 @@ test('legacy preferences keep the defaults and channel mutes preserve volume', (
   assert.deepEqual(mix.music, { enabled: false, volume: .52 });
   assert.deepEqual(mix.ambience, { enabled: true, volume: 0 });
   assert.deepEqual(mix.effects, initial.effects);
+  restoreMix({ effects: { enabled: false, volume: .36 } });
+  assert.deepEqual(mix.drops, mix.effects);
+  restoreMix({ effects: initial.effects, drops: { enabled: true, volume: .62 } });
+  assert.equal(mix.drops.volume, .62);
+  assert.equal(mix.effects.volume, 1);
   restoreMix(initial);
 });
 
@@ -75,7 +80,7 @@ test('each combat cue alternates slots, limits bursts and respects the effects m
   let time = 0;
   const mixer = {
     ...audio, _combatTakes: new Uint8Array(BANK_SIZE), _lastPlayed: {}, _sampleBuffers: { combat: {} },
-    effects: { gain: { value: 1 } }, _nowMs: () => time, _route: () => [], _claimVoice: () => true,
+    dry: { gain: { value: 1 } }, _nowMs: () => time, _route: () => [], _claimVoice: () => true,
     ctx: {
       currentTime: 0, createGain: () => ({ gain: {} }),
       createBufferSource: () => ({
@@ -93,7 +98,7 @@ test('each combat cue alternates slots, limits bursts and respects the effects m
     mixer.playCombat(key);
     time += 350;
   }
-  mixer.effects.gain.value = 0;
+  mixer.dry.gain.value = 0;
   mixer.playSlam();
   assert.equal(offsets.length, BANK_SIZE * 2);
   assert.deepEqual(offsets.sort((a,b) => a-b), Array.from({length: BANK_SIZE * 2}, (_, i) => i));

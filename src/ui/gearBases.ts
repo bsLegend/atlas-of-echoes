@@ -1,4 +1,5 @@
 import { baseNames, offhandBases } from '../data/gearBases';
+import { ARMOR_BASES, armorDropPool } from '../data/armorBases';
 import { bases as jewelNames, clusterSize, sizes, socketCount, themes } from '../data/jewels';
 import { fmtStats } from '../data/passiveTree';
 import { STAT_META } from '../data/statsMeta';
@@ -15,7 +16,6 @@ export type GearBase = {
 
 const TOP_LEVEL = 100;
 const levels = Array.from({ length:TOP_LEVEL }, (_, i) => i+1);
-const defenses = [['str','Armor'], ['dex','Evasion'], ['int','Energy Shield']];
 const amount = ({ min, max }:Range) => min === max ? String(min) : min+'–'+max;
 
 function blank(slot:string, name:string, extra:Record<string, any> = {}) {
@@ -39,23 +39,37 @@ function weaponEntries(): GearBase[] {
       stats:[
         `Physical Damage: ${b.physMin}–${b.physMax}`,
         `Crit Chance: ${b.baseCrit}% • Attacks/s: ${b.baseAps.toFixed(2)}`,
-        ...(b.reqInt ? [`Requires Level ${b.minILvl}, ${b.reqInt} Int`] : []),
-        ...(b.cannotRollCaster ? ['Cannot roll Caster Modifiers'] : [])
+        ...(b.cannotRollCaster ? [`Requires Level ${b.minILvl}`, 'Cannot roll Caster Modifiers'] : [])
       ],
       implicits:(b.implicit || []).map(statLine)
     };
   });
 }
 
-function armorEntry(slot:string, defense?:string[], offhandType?:OffhandType): GearBase {
+function armorEntries(slot:string): GearBase[] {
+  return ARMOR_BASES.filter(b => b.slot === slot).map(b => {
+    const shield = slot === 'offhand';
+    const item = blank(slot, b.name, { baseId:b.id, defenseBase:b.defenseBase, ...(shield && { offhandType:'shield' }) });
+    identifyBase(item);
+    const last = levels.findLast(l => armorDropPool(slot, b.defenseBase, l).includes(b));
+    return {
+      id:b.id, name:b.name, type:shield ? 'shield' : slot, item, minILvl:b.minILvl,
+      ...(last < TOP_LEVEL && { maxILvl:last }),
+      stats:[b.armor ? 'Armor: '+b.armor : b.evasion ? 'Evasion: '+b.evasion : 'Energy Shield: '+b.es],
+      implicits:shield ? [statLine(offhandBases.shield.implicit)] : []
+    };
+  });
+}
+
+function plainEntry(slot:string, offhandType?:OffhandType): GearBase {
   const offhand = offhandBases[offhandType];
-  const name = (offhand?.name || baseNames[slot]) + (defense ? ` (${defense[1]})` : '');
-  const item = blank(slot, name, { ...(defense && { defenseBase:defense[0] }), ...(offhandType && { offhandType }) });
+  const name = offhand?.name || baseNames[slot];
+  const item = blank(slot, name, offhandType && { offhandType });
   identifyBase(item);
   const [normal, magic, rare] = ['normal','magic','rare'].map(r => computeBaseStatSpec(slot, r, 1, item));
   const unit = STAT_META[rare.stat]?.unit || '';
   return {
-    id:[offhandType || slot, defense?.[0]].filter(Boolean).join('_'), name,
+    id:offhandType || slot, name,
     type:offhandType || (slot.startsWith('ring') ? 'ring' : slot), item, minILvl:1,
     stats:amount(normal) === amount(rare) ? [statLine(rare)]
       : [statLine(rare)+' on Rare', `Magic ${amount(magic)}${unit} • Normal ${amount(normal)}${unit}`],
@@ -88,10 +102,10 @@ function jewelEntries(): GearBase[] {
 
 export const gearBases: GearBase[] = [
   ...weaponEntries(),
-  ...defenses.map(d => armorEntry('offhand', d, 'shield')),
-  armorEntry('offhand', undefined, 'focus'),
-  armorEntry('offhand', undefined, 'quiver'),
-  ...['helm','chest','gloves','boots'].flatMap(slot => defenses.map(d => armorEntry(slot, d))),
-  ...['belt','amulet','ring1','ring2'].map(slot => armorEntry(slot)),
+  ...armorEntries('offhand'),
+  plainEntry('offhand', 'focus'),
+  plainEntry('offhand', 'quiver'),
+  ...['helm','chest','gloves','boots'].flatMap(armorEntries),
+  ...['belt','amulet','ring1','ring2'].map(slot => plainEntry(slot)),
   ...jewelEntries()
 ];

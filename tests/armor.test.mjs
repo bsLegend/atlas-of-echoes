@@ -26,7 +26,8 @@ test('legacy gear and cluster jewels retain their defense rolls after loading', 
   const oldBase = 'defenseBase'.replace('se', 'ce');
   const chest = normalizeItem({ slot: 'chest', [oldBase]: 'dex' });
   assert.equal(chest.defenseBase, 'dex');
-  assert.equal(chest.baseStat.stat, 'eva');
+  assert.equal(chest.baseId, 'body_dex_1');
+  assert.equal(chest.stats.eva, 24);
   assert.ok(!(oldBase in chest));
   const jewel = normalizeItem({ jewel: 'Small', cluster: { theme: 'armor'.replace('or', 'our'), count: 2 } });
   assert.equal(jewel.cluster.theme, 'armor');

@@ -4,7 +4,9 @@ import { affixPool } from './affixes';
 // PoEDB equipment crafts mapped to native item pools and their level-scaled ranges.
 // Reserve the two highest ordinary tiers for drops and random currency rolls.
 const craftable = new Set(`
-  hp mp armor eva es armorPct evaPct esPct moveSpeed block hpRegen
+  hp mp armor es armorPct evaPct esPct
+  localArmorFlat localArmorPct localEvasionFlat localEvasionPct localEsFlat localEsPct
+  moveSpeed block hpRegen
   fireRes coldRes lightRes chaosRes elemRes str dex int allAttributes
   accuracy iir attackSpeed castSpeed manaRegenRate crit critMulti spellCrit attackCrit
   physAttack fireAttack coldAttack lightAttack chaosAttack localPhys elementalAttack

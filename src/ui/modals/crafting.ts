@@ -6,6 +6,7 @@ import { jewelDetails, boneText } from '../jewels';
 import { gearBases } from '../gearBases';
 import { energyCap, rollEnergy } from '../../data/energy';
 import { affixPool, family } from '../../data/affixes';
+import { armorById } from '../../data/armorBases';
 import { weapons } from '../../data/weapons';
 import { CURRENCIES, VAAL_OUTCOMES } from '../../data/currencies';
 
@@ -31,7 +32,7 @@ import { showLootBanner, updateHUD } from '../hud';
 
 import { renderInvModal, refreshEquipmentEnergy } from './invModal';
 
-import { foresightChanges, hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml, renderWeaponOverview } from '../tooltip';
+import { foresightChanges, hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml, renderDefenseOverview, renderWeaponOverview } from '../tooltip';
 
 
 
@@ -190,7 +191,8 @@ export function applyOrbMutation(it, orb) {
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   if (it.slot) normalizeItem(it);
   if (it.weaponType) baseMap.weapon = it.baseName || weapons[it.weaponType][0];
-  if (it.offhandType) baseMap.offhand = it.offhandType[0].toUpperCase()+it.offhandType.slice(1);
+  if (armorById.has(it.baseId)) baseMap[it.slot] = it.baseName;
+  else if (it.offhandType) baseMap.offhand = it.offhandType[0].toUpperCase()+it.offhandType.slice(1);
   let bannerText = null, bannerCls = 'text-amber-300', vaalOutcome = null, fracturedMod = null;
 
   if (orb === 'transmute' || orb === 'alchemy') {
@@ -380,7 +382,7 @@ export function getHinekoraPreview(it, orb) {
   if (cached && (orb !== 'divine' || implicitRolls(it) === implicitRolls(cached.outcomeItem)) &&
       preservesFractures(it, cached.outcomeItem) &&
       (!cached.reflectedTwin || preservesFractures(it, cached.reflectedTwin))) {
-    if (it.baseId && cached.outcomeItem.totalDps == null) normalizeItem(cached.outcomeItem);
+    if (it.slot === 'weapon' && cached.outcomeItem.totalDps == null) normalizeItem(cached.outcomeItem);
     return cached;
   }
   const clone = cloneDroppedItem(it);
@@ -792,6 +794,8 @@ function showModifierIndex(it, ilvl: number, subtitle: string, intro: string, al
   document.getElementById('modifierIndexItem').textContent = subtitle;
 
   const mods = it.mods || [];
+  const armor = armorById.get(it.baseId);
+  const defenses = armor ? [['armor',armor.armor],['eva',armor.evasion],['es',armor.es]] as const : [];
   const locked = mods.filter(m => m.fractured);
   const excluded = [it.baseStat?.stat, ...locked.flatMap(m => [m.stat,m.bonus?.stat])].filter(Boolean);
   const affixes = it.jewel ? jewelPool(it).filter(a=>!excluded.includes(a.stat)).map(a=>({
@@ -817,7 +821,8 @@ function showModifierIndex(it, ilvl: number, subtitle: string, intro: string, al
     return ancientNote(m) + (level > 1 ? ` · iLvl ${level}+` : '');
   };
   list.innerHTML = [
-    modifierSection('Base stat · Implicit', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
+    modifierSection('Base stat · Implicit', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }]
+      : defenses.filter(([,val]) => val).map(([stat,val]) => ({ stat, min:val, max:val }))),
     modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, ...(m.bonus ? {display:boneText(m),label:m.desecrated ? 'Desecrated' : 'Hybrid'} : it.jewel ? jewelRow(it,m.stat) : {label:localDamageLabel(it,m.stat)}) }))),
     `<p class="text-[11px] text-slate-400">${intro} ${guidance}${clusterNote}</p>`,
     modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
@@ -1098,7 +1103,7 @@ export function renderCraftBench() {
         <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">\uE100 Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">\uE10B Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">\uE10D Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
-    ${it.baseId ? `<section class="tl-panel bench-weapon overflow-y-auto rounded-lg p-2 text-[11px]" aria-live="polite"><h4 class="font-arpg text-amber-200 mb-1">Weapon DPS Overview</h4>${renderWeaponOverview(it)}</section>` : ''}
+    ${armorById.has(it.baseId) ? `<section class="tl-panel rounded-lg p-2 text-[11px]" aria-live="polite">${renderDefenseOverview(it)}</section>` : it.slot === 'weapon' && it.baseId ? `<section class="tl-panel bench-weapon overflow-y-auto rounded-lg p-2 text-[11px]" aria-live="polite"><h4 class="font-arpg text-amber-200 mb-1">Weapon DPS Overview</h4>${renderWeaponOverview(it)}</section>` : ''}
     ${cap ? `<section class="craft-energy">
       <div class="flex items-center justify-between gap-2">
         <b>Energy &nbsp; ${it.energy} / ${cap}</b>

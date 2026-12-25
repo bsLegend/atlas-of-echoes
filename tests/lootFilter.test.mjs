@@ -196,3 +196,13 @@ test('All jewels with Any mods shows every jewel under the strictest preset', as
   const entry = {kind:'item',item:makeJewel(80,'rare',true)};
   assert.equal(gearAction(entry,[{target:'jewel:'+entry.item.jewel,action:'hide',mods:[]},rule]),'hide');
 });
+
+test('saved rules for global defenses on armor follow the local rename',async()=>{
+  const { sanitizeGearRules, importFilter, exportFilter } = await load('data/lootFilter');
+  const rule = (target,stat) => ({action:'highlight',target,mods:[{stat,maxTier:2}]});
+  const old = [rule('slot:chest','armorPct'),rule('slot:helm','eva'),rule('slot:amulet','esPct'),rule('slot:offhand','armor')];
+  const now = [rule('slot:chest','localArmorPct'),rule('slot:helm','localEvasionFlat'),rule('slot:amulet','esPct'),rule('slot:offhand','localArmorFlat')];
+  assert.deepEqual(sanitizeGearRules({strict:old},['strict']),{strict:now});
+  assert.deepEqual(importFilter(exportFilter('strict',{},old),['strict']).gear,now);
+  assert.deepEqual(sanitizeGearRules({strict:[...old,rule('slot:chest','missing')]},['strict']),{});
+});

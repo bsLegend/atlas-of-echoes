@@ -8,7 +8,8 @@ import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSi
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { localDamageLabel } from '../data/statsMeta';
-import { affixPool, hybridPhysTiers, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, type EquipmentTier } from '../data/affixes';
+import { affixPool, hybridPhysTiers, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, isLocalDefense, type EquipmentTier } from '../data/affixes';
+import { armorById, armorDropPool, hasArmorBase } from '../data/armorBases';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
@@ -121,6 +122,7 @@ export function rollLuckyRange(min, max, lootTier?: number) {
   return best;
 }
 
+// Armor and shields use this only to upgrade saves from before they had bases.
 export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any> = {}) {
   const scale = rarity === 'rare' ? 1 : rarity === 'magic' ? 0.9 : 0.8;
   const range = (stat:string, lo:number, hi:number) =>
@@ -308,12 +310,15 @@ function syncAffixes(it) {
   }
 }
 
-export function getVaalPool(item: string | Pick<Item,'slot'|'cannotRollCaster'>) {
+export function getVaalPool(item: string | Pick<Item,'slot'|'cannotRollCaster'|'offhandType'|'defenseBase'>) {
   const slot = typeof item==='string' ? item : item.slot;
   if (slot==='jewel') return corruptions;
   const lookupSlot = slot === 'ring' ? 'ring1' : slot;
   const pool = VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
-  return typeof item!=='string' && item.cannotRollCaster ? pool.filter(m=>!m.tags.includes('caster')) : pool;
+  if (typeof item === 'string') return pool;
+  // The defense type of a shield also limits its corruption.
+  if (item.offhandType === 'shield' && (item.defenseBase || 'int') !== 'int') return pool.filter(m=>m.stat !== 'es');
+  return item.cannotRollCaster ? pool.filter(m=>!m.tags.includes('caster')) : pool;
 }
 
 export function rollVaalImplicit(item, excluded: string[] = []) {
@@ -387,6 +392,63 @@ export function attachWeaponBase(it, roll?: number) {
   it.baseAps = base.baseAps;
 }
 
+const defenseStats = {
+  str:{armor:'localArmorFlat',armorPct:'localArmorPct'},
+  dex:{eva:'localEvasionFlat',evaPct:'localEvasionPct'},
+  int:{es:'localEsFlat',esPct:'localEsPct'}
+};
+
+// Old rolls of the item's own defense become local at the same tier and the same position in its range.
+// Rolls of another defense can no longer drop, but existing ones keep working as global stats.
+function localizeDefenses(it) {
+  const pool = affixPool(it);
+  for (const m of it.mods) {
+    const stat = !m.sequence && !m.desecrated && defenseStats[it.defenseBase][m.stat || m.statKey];
+    if (!stat) continue;
+    const {tiers} = pool.find(a=>a.stat === stat);
+    const {tier,min,max} = tiers.find(t=>t.tier === m.tier) || tiers.find(t=>t.tier === 3);
+    const roll = m.max > m.min ? Math.max(0,Math.min(1,(m.val-m.min)/(m.max-m.min))) : .5;
+    const val = Math.round(min+roll*(max-min));
+    Object.assign(m,{id:stat,affixId:stat,stat,statKey:stat,kind:'prefix',tier,min,max,val,value:val});
+  }
+}
+
+export function attachArmorBase(it) {
+  let base = armorById.get(it.baseId);
+  if (!base) {
+    it.defenseBase ||= it.baseStat?.stat === 'es' ? 'int' : it.baseStat?.stat === 'eva' ? 'dex' : 'str';
+    // Saved items take the best base for their level, so loading never rolls.
+    base = armorDropPool(it.slot,it.defenseBase,it.ilvl).at(-1);
+    localizeDefenses(it);
+    if (it.foreseeing) it.foreseeing.previews = {};
+    const family = ' '+(it.slot === 'offhand' ? 'Shield' : baseNames[it.slot]);
+    if (it.rarity === 'normal') it.name = base.name;
+    else if (it.name?.endsWith(family)) it.name = it.name.slice(0,1-family.length)+base.name;
+  }
+  delete it.baseStat;
+  it.baseId = base.id;
+  it.baseName = base.name;
+  it.name ||= base.name;
+  it.defenseBase = base.defenseBase;
+  it.baseArmor = base.armor;
+  it.baseEvasion = base.evasion;
+  it.baseEs = base.es;
+}
+
+/** Final defenses of an armor or shield: (base + local flat) * (1 + local %). */
+export function recomputeLocalDefenses(it) {
+  const local: Record<string,number> = {};
+  for (const m of [...(it.implicits || []),...(it.prefixes || []),...(it.suffixes || [])]) {
+    const stat = m.statKey || m.stat;
+    local[stat] = (local[stat] || 0)+(m.value ?? m.val ?? 0);
+  }
+  // Multiply before dividing so half-point results round up.
+  const total = (base:number, flat:number, pct:number) => Math.round(((base || 0)+(flat || 0))*(100+(pct || 0))/100);
+  it.armor = total(it.baseArmor,(local.localArmorFlat || 0)+2*(local.hybridLife || 0),local.localArmorPct);
+  it.evasion = total(it.baseEvasion,local.localEvasionFlat,local.localEvasionPct);
+  it.es = total(it.baseEs,local.localEsFlat,local.localEsPct);
+}
+
 function rebuildWeapon(it, st, base) {
   const local = {...st};
   const spread: Record<string,number> = {};
@@ -453,9 +515,17 @@ export function rebuildItemStats(it) {
   if (it.desecratedMod && it.desecratedMod.stat && !it.mods?.some(m => m && m.desecrated)) {
     st[it.desecratedMod.stat] = (st[it.desecratedMod.stat] || 0) + it.desecratedMod.val;
   }
+  const armorBase = armorById.has(it.baseId);
   if (st.hybridLife) {
     st.hp = (st.hp || 0)+st.hybridLife;
-    st.armor = (st.armor || 0)+2*st.hybridLife;
+    // On an armor base this Armor is local.
+    if (!armorBase) st.armor = (st.armor || 0)+2*st.hybridLife;
+  }
+  if (armorBase) {
+    recomputeLocalDefenses(it);
+    for (const key in st) if (isLocalDefense(key)) delete st[key];
+    // Player stats, passives and item comparison read the final defenses from here, once.
+    for (const [stat,val] of [['armor',it.armor],['eva',it.evasion],['es',it.es]]) if (val) st[stat] = (st[stat] || 0)+val;
   }
 
   if (base) {
@@ -570,7 +640,7 @@ export function normalizeItem(it) {
     it.baseStat.min ??= it.baseStat.val;
     it.baseStat.max ??= it.baseStat.val;
   }
-  if (!it.baseStat && it.slot !== 'weapon') {
+  if (!it.baseStat && it.slot !== 'weapon' && !armorById.has(it.baseId)) {
     const spec = computeBaseStatSpec(it.slot || 'helm', it.rarity || 'normal', it.ilvl || 1, it);
     const curVal = (it.stats && it.stats[spec.stat]) ? Math.min(spec.max, it.stats[spec.stat]) : spec.min;
     it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
@@ -608,7 +678,9 @@ export function normalizeItem(it) {
       m.max = Math.max(m.val, Math.round(m.val * 1.3));
     }
   });
-  if (!it.stats || it.slot === 'weapon') rebuildItemStats(it);
+  const armor = hasArmorBase(it);
+  if (armor) attachArmorBase(it);
+  if (!it.stats || it.slot === 'weapon' || armor) rebuildItemStats(it);
   else syncAffixes(it);
   return it;
 }
@@ -710,11 +782,15 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (s === 'weapon') item.weaponType = opts.weaponType ||
     (starters[clsId] && Math.random()<0.25 ? starters[clsId] : pick(Object.keys(weapons)));
   if (s === 'offhand') item.offhandType = opts.offhandType || pick(['shield','focus','quiver']);
-  if (['helm','gloves','boots','chest'].includes(s) || item.offhandType === 'shield') item.defenseBase = opts.defenseBase || pick(['str','dex','int']);
+  const armor = hasArmorBase(item);
+  if (armor) item.defenseBase = opts.defenseBase || pick(['str','dex','int']);
   identifyBase(item);
   normalizeEnergy(item as Item);
   if (s === 'weapon') attachWeaponBase(item);
-  else {
+  else if (armor) {
+    item.baseId = pick(armorDropPool(s,item.defenseBase,ilvl)).id;
+    attachArmorBase(item);
+  } else {
     const spec = computeBaseStatSpec(s, rarity, ilvl, item);
     item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max)};
   }
@@ -729,7 +805,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   fillAffixes(item,count,lootTier,opts.rarityBonus,clsId);
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const baseName = item.baseName || identity?.name || baseNames[s];
-  item.name = s === 'weapon' && rarity === 'normal' ? baseName : (rarity === 'normal' ? 'Iron' : pick(pre))+' '+baseName;
+  item.name = (s === 'weapon' || armor) && rarity === 'normal' ? baseName : (rarity === 'normal' ? 'Iron' : pick(pre))+' '+baseName;
   let isFractured = false;
   if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < Math.min(0.85, FRACTURED_DROP_CHANCE + (opts.fracturedBonus || 0))) {
     const fIdx = Math.floor(Math.random() * mods.length);

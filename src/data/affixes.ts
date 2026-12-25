@@ -6,7 +6,12 @@ import { isTwoHanded } from './weapons';
 
 const res = 'fireRes coldRes lightRes chaosRes';
 const attributes = 'str dex int';
-const def = 'armor eva es armorPct evaPct esPct';
+// Each armor and shield base rolls only the defense it is built on.
+const localDefenses = {
+  str:'localArmorFlat localArmorPct', dex:'localEvasionFlat localEvasionPct', int:'localEsFlat localEsPct'
+};
+const localDefenseStats = new Set(Object.values(localDefenses).join(' ').split(' '));
+export function isLocalDefense(stat:string) { return localDefenseStats.has(stat); }
 const flat = 'physAttack fireAttack coldAttack lightAttack';
 const weaponFlat = flat+' chaosAttack';
 export const localDamageTypes = new Map(weaponFlat.split(' ').map(stat=>[stat,stat.slice(0,-6)]));
@@ -14,10 +19,10 @@ export function isWeaponLocal(stat:string) {
   return localDamageTypes.has(stat) || ['localPhys','hybridPhys','physDmgPct','attackSpeed'].includes(stat);
 }
 const pools: Record<string,[string,string]> = {
-  chest:['hp '+def+' hybridLife', res+' physDr hpRegen '+attributes+' ailmentReduction'],
-  helm:['hp mp '+def+' iir spellLevel projectileLevel meleeLevel', res+' accuracy '+attributes+' cdr'],
-  gloves:[flat+' hp '+def+' physLeech physManaLeech convPhysToLight convPhysToCold convPhysToFire', 'attackSpeed accuracy '+res+' '+attributes],
-  boots:['moveSpeed hp mp '+def, res+' '+attributes+' hpRegen avoidSlow'],
+  chest:['hp', res+' physDr hpRegen '+attributes+' ailmentReduction'],
+  helm:['hp mp iir spellLevel projectileLevel meleeLevel', res+' accuracy '+attributes+' cdr'],
+  gloves:[flat+' hp physLeech physManaLeech convPhysToLight convPhysToCold convPhysToFire', 'attackSpeed accuracy '+res+' '+attributes],
+  boots:['moveSpeed hp mp', res+' '+attributes+' hpRegen avoidSlow'],
   amulet:['hp es armorPct evaPct esPct spellDamage physFlat fireFlat coldFlat lightFlat iir meleeLevel projectileLevel spellLevel minionLevel skillLvl',
     'allAttributes '+attributes+' crit critMulti elemRes '+res+' castSpeed manaRegenRate'],
   ring:['hp mp es '+flat+' elementalAttack iir',res+' elemRes '+attributes+' castSpeed attackSpeed accuracy manaRegenRate lifeOnKill manaOnKill'],
@@ -25,7 +30,7 @@ const pools: Record<string,[string,string]> = {
   attack:['localPhys '+weaponFlat+' hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
   caster:['spellDamage fireSpellPct coldSpellPct lightSpellPct chaosSpellPct physSpellPct fireSpell coldSpell lightSpell mp elementalLevel chaosLevel minionLevel spellLevel',
     'castSpeed spellCrit critMulti manaRegenRate int extraElemental extraChaos'],
-  shield:['hp '+def+' block',res+' elemRes maxRes physDr '+attributes],
+  shield:['hp block',res+' elemRes maxRes physDr '+attributes],
   quiver:['hp '+flat+' bowDamage projectileSpeed','attackSpeed bowCrit bowMulti dex accuracy extraProj pierce'],
   focus:['es esPct spellDamage mp spellLevel minionLevel','castSpeed spellCrit '+res+' manaRegenRate int']
 };
@@ -33,7 +38,7 @@ const pools: Record<string,[string,string]> = {
 // First value is the floor, followed by inclusive ceilings in T5 to T1 order.
 const bounds: Record<string,number[]> = {
   hp:[12,28,48,70,95,125], mp:[10,24,40,58,80,105], es:[8,20,36,55,80,110],
-  armor:[20,55,110,175,250,350], eva:[20,55,110,175,250,350],
+  armor:[20,55,110,175,250,350],
   moveSpeed:[10,10,15,20,25,35], localPhys:[15,30,55,85,120,165],
   accuracy:[20,60,130,220,330,480], hybridLife:[5,12,20,30,40,55],
   elemRes:[2,4,6,9,12,15], allAttributes:[2,5,8,11,14,18],
@@ -57,6 +62,21 @@ export const hybridPhysTiers = [
   tier:5-i, minILvl:[1,20,40,60,78][i], weight:[100,70,42,19,6][i], min, max,
   bonus:{stat:'accuracy',min:accuracyMin,max:accuracyMax}
 }));
+
+const localDefensePct = [[15,26],[27,42],[43,62],[63,85],[86,110]];
+const localDefenseFlat = [[10,25],[26,55],[56,95],[96,150],[151,220]];
+const localEsFlat = [[5,12],[13,26],[27,44],[45,68],[69,98]];
+const flatDefenseScale = { gloves:.45, boots:.45, helm:.65, shield:.75, chest:1 };
+function localDefenseTiers(stat:string, pool:string): EquipmentTier[] {
+  const pct = stat.endsWith('Pct');
+  const ranges = pct ? localDefensePct : stat === 'localEsFlat' ? localEsFlat : localDefenseFlat;
+  const scale = pct ? 1 : flatDefenseScale[pool];
+  return ranges.map(([min,max],i)=>({
+    tier:5-i, minILvl:[1,22,42,64,82][i],
+    // Rounding small slots must not make neighboring tiers overlap.
+    min:i ? Math.round(ranges[i-1][1]*scale)+1 : Math.round(min*scale), max:Math.round(max*scale), weight:[100,70,42,19,6][i]
+  }));
+}
 
 const hybridMana = [34,37,41,45];
 
@@ -88,6 +108,7 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
     }));
   }
   if (stat === 'hybridPhys') return hybridPhysTiers;
+  if (isLocalDefense(stat)) return localDefenseTiers(stat,pool);
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return [
     {tier:2,minILvl:50,min:20,max:29,weight:4},
@@ -100,8 +121,7 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
   const b = bounds[stat] || [3,8,14,21,30,40];
   const flatDamage = pool === 'attack' && localDamageTypes.has(stat);
   const damageScale = flatDamage && isTwoHanded(weapon) ? 2 : 1;
-  const scale = (['chest','shield'].includes(pool) && def.split(' ').includes(stat)) ||
-    (pool === 'chest' && stat === 'hp') || (pool === 'focus' && stat.startsWith('es')) ? 2 : 1;
+  const scale = (pool === 'chest' && stat === 'hp') || (pool === 'focus' && stat.startsWith('es')) ? 2 : 1;
   return [1,20,40,60,78].map((minILvl,i)=>({
     tier:5-i, minILvl, min:(b[i]*scale+(i ? 1 : 0))*damageScale,
     max:b[i+1]*scale*damageScale, weight:[100,70,42,19,6][i]
@@ -127,6 +147,9 @@ function buildPool(key:string, weapon:string, base:string) {
     prefix += ' elemDmgPct hybridSpell fireSpellLevel coldSpellLevel lightSpellLevel chaosSpellLevel physSpellLevel';
     suffix += ' dotMulti';
   }
+  if (key in flatDefenseScale) prefix += ' '+localDefenses[base || 'str'];
+  // This hybrid includes Armor.
+  if (key === 'chest' && (base || 'str') === 'str') prefix += ' hybridLife';
   if (key === 'helm' && base === 'int') suffix += ' crit';
   if (key === 'gloves' && ['int','dex'].includes(base)) suffix += ' critMulti';
   if (key === 'shield' && base === 'int') { prefix += ' spellDamage'; suffix += ' spellCrit'; }
@@ -152,10 +175,10 @@ export function affixPool(it) {
 }
 
 export const CLASS_SMART_STATS = {
-  berserker:['hp','armor','localPhys','physAttack','attackSpeed','hpRegen','meleeLevel','str'],
-  ranger:['eva','moveSpeed','attackSpeed','bowDamage','bowMulti','bowCrit','projectileLevel','dex'],
-  duelist:['mp','es','spellDamage','critMulti','cdr','manaRegenRate','castSpeed','elementalLevel'],
-  shadow:['attackCrit','critMulti','attackSpeed','eva','moveSpeed','chaosAttack','poisonChance','lifeOnKill'],
-  templar:['hp','armor','hpRegen','physAttack','spellDamage','meleeLevel','cdr','lifeOnKill'],
-  witch:['es','mp','manaRegenRate','manaOnKill','chaosSpellPct','physSpellPct','spellCrit','minionLevel']
+  berserker:['hp','armor','localArmorFlat','localPhys','physAttack','attackSpeed','hpRegen','meleeLevel','str'],
+  ranger:['localEvasionFlat','moveSpeed','attackSpeed','bowDamage','bowMulti','bowCrit','projectileLevel','dex'],
+  duelist:['mp','es','localEsFlat','spellDamage','critMulti','cdr','manaRegenRate','castSpeed','elementalLevel'],
+  shadow:['attackCrit','critMulti','attackSpeed','localEvasionFlat','moveSpeed','chaosAttack','poisonChance','lifeOnKill'],
+  templar:['hp','armor','localArmorFlat','hpRegen','physAttack','spellDamage','meleeLevel','cdr','lifeOnKill'],
+  witch:['es','localEsFlat','mp','manaRegenRate','manaOnKill','chaosSpellPct','physSpellPct','spellCrit','minionLevel']
 };

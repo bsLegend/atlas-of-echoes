@@ -190,7 +190,7 @@ export function getPlayerStats(): Record<string, any> {
       const impStats: Record<string, any> = {};
       it.implicits.forEach(imp => {
         if (imp && imp.stat && typeof imp.val === 'number') {
-          if (it.baseId && isWeaponLocal(imp.stat)) return;
+          if (it.baseId && it.slot === 'weapon' && isWeaponLocal(imp.stat)) return;
           // Native critical chance increases are relative. Explicit crit rolls add points.
           if (imp.source === 'base' && it.slot === 'weapon' && (imp.stat === 'crit' || imp.stat === 'attackCrit')) {
             const pct = imp.val * (asc.wisdomOfTheMaji ? 1.25 : 1);

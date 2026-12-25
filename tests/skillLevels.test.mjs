@@ -11,9 +11,9 @@ const { update } = await load('engine/update');
 const gem = (id,l)=>skillAtLevel(SKILLS[id],l);
 const close = (a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' vs '+b);
 
-test('all 81 active skill curves stay finite through level 40 without mutating level one',()=>{
+test('all 82 active skill curves stay finite through level 40 without mutating level one',()=>{
   const skills = Object.values(SKILLS).filter(sk=>skillAtLevel(sk,2)!==sk);
-  assert.equal(skills.length,81);
+  assert.equal(skills.length,82);
   for (const sk of skills) {
     const original = structuredClone(sk);
     let last = 0;

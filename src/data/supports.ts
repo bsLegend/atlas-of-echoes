@@ -1197,7 +1197,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (skill.type==='bane' && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.bv && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || gem.fork || gem.extraChains || suppId === 'return_proj')) return false;
-  if (skill.type === 'ball_lightning' && ['chain','fork','greater_chain','greater_fork'].includes(suppId)) return false;
+  if ((skill.type === 'ball_lightning' || skill.type === 'echo_twister') && ['chain','fork','greater_chain','greater_fork'].includes(suppId)) return false;
   if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall' || linkedSupps.some(id => isActivationMediumId(id)))) return false;
   const tags = gem.totemKind ? skill.tags : getEffectiveSkillTags(skill, linkedSupps);
   if (tags.includes('Totem') && ['spell_echo','multistrike','unleash','coc','greater_multistrike'].includes(suppId)) return false;

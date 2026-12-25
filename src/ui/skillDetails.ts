@@ -2,10 +2,11 @@ import type { computeSkillMetrics } from './tooltip';
 import { gemArt } from './gemArt';
 import { SUPPORT_GEMS, getEffectiveSkillTags, getSupportDefs } from '../data/supports';
 import { ELEM_LIST, ELEM_META } from '../data/statsMeta';
-import { ARC_DAMAGE_PER_CHAIN, SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, ECHO_TWISTER, SKILLS } from '../data/skills';
 import { MAX_BLADE_RADIUS, RADIUS_PER_BLADE } from '../engine/bladeVortex';
 import { state } from '../state/store';
 import { brandedTargetMultiplier } from '../engine/brands';
+import { twisterLifetime } from '../engine/echoTwister';
 
 type Metrics = ReturnType<typeof computeSkillMetrics>;
 const row = (label:string,value:string|number) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -63,7 +64,7 @@ export function skillSummary(m:Metrics,dpsLabel:string,warning:string) {
 function impactStats(m:Metrics) {
   const {sk,projectiles:p}=m;
   if (!sk.proj || m.lob || sk.type==='winter_orb') return null;
-  const all = ['ball_lightning','freezing_pulse','frostbolt','soulrend','frost_orb','scourge_arrow'].includes(sk.id);
+  const all = ['ball_lightning','echo_twister','freezing_pulse','frostbolt','soulrend','frost_orb','scourge_arrow'].includes(sk.id);
   const innate = sk.id==='lightning_strike' && p.replacesPierce ? 0 : sk.pierces || 0;
   return {pierce:all ? 'All' : innate+p.extraPierce, chains:all ? 0 : p.extraChains, fork:!all && p.fork};
 }
@@ -90,6 +91,9 @@ function flight(m:Metrics) {
   if (m.projectileSpeed) rows+=row('Speed',number(m.projectileSpeed)+' px/s');
   if (tornado) rows+=row('Primary pierce','All')+row('Secondary arrows',3*projCount);
   if (id==='spark') rows+=row('Wall bounces',3)+row('Lifetime',seconds(2*m.castParams.durMult));
+  if (id==='echo_twister') rows+=row('Lifetime',seconds(twisterLifetime(m.castParams.durMult)))
+    +row('Radius out',m.aoeRadius+' px')+row('Radius on echo',Math.round(m.aoeRadius*ECHO_TWISTER.echoScale)+' px')
+    +row('Hit interval',seconds(ECHO_TWISTER.hitInterval)+' per enemy');
   const impact=impactStats(m);
   if (!impact) return group('Projectiles',rows+row('Chaining, pierce & fork','None'));
   const interaction = row('Pierce',impact.pierce)

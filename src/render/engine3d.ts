@@ -3,7 +3,7 @@ import { destinyCourt } from './destinyCourt';
 import { arcanaScene } from './arcanaScene';
 import { hiddenTarot } from '../engine/leagues/arcana';
 import { effectBatch, modelInstances } from './instances';
-import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
+import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial, twisterColor, twisterEchoes } from './combatArt';
 import { center } from '../data/hideout';
 import { createBladeVortex } from './bladeVortex';
 import { fuseStacks } from '../engine/activeSkills';
@@ -64,6 +64,8 @@ import { renderStats } from './renderStats';
 import { runtime, state } from '../state/store';
 
 
+
+const GOLD: [number, number, number] = [1, .74, .26];
 
 // Status light, kept dim enough that the sculpt stays readable underneath.
 function enemyGlow(e, actor) {
@@ -835,6 +837,10 @@ export const Engine3D = {
     // Elemental & stylized 3D Projectiles (oriented along travel direction)
     // Light from a volley is shared out, so hundreds of arrows glow like dozens.
     const volley = Math.min(1, 26 / Math.max(1, runtime.projectiles.length)), reachSq = (cullR+100)**2;
+    // Zone decals are shared by every effect, so crowded twisters use fewer layers.
+    let twisters = 0;
+    for (const pr of runtime.projectiles) if (pr.isEchoTwister) twisters++;
+    const funnel = twisters > 20 ? 2 : twisters > 8 ? 3 : 4;
     setOwner(true);
     if (own) for (const pr of runtime.projectiles) {
       const px = pr.x-p.x, py = pr.y-p.y;
@@ -848,6 +854,25 @@ export const Engine3D = {
         fx.sprite(Orb,pr.x,height,pr.y,24,c);
         fx.light(pr.x,pr.y,170,c,1.1*volley);
         for (let i=fx.count(dt*34);i>0;i--) fx.emit(Fire,pr.x,height,pr.y,Math.random()*20-10,12,Math.random()*20-10,11,.34,c,.8,0,0,-6);
+        continue;
+      }
+      if (pr.isEchoTwister) {
+        const echo = twisterEchoes(pr), r = pr.pulseRadius, hue = glow(twisterColor(pr)), phase = pr.twister.period*40;
+        for (let i=0;i<funnel;i++) {
+          const k = i/(funnel-1), sway = 5*k*Math.sin(t*5+phase+i);
+          fx.vortex(pr.x+sway,5+58*k,pr.y+sway*.5,r*(.4+.6*k),hue,echo ? 1.9 : 1.4);
+        }
+        // The vortex shader only turns one way, so the stars show the rewind.
+        for (let i=0;i<funnel;i++) {
+          const k = (i+.7)/funnel, a = (echo ? -8 : 6)*t+phase+i*2.4, q = r*(.4+.55*k);
+          fx.sprite(Star,pr.x+q*Math.cos(a),8+56*k,pr.y+q*Math.sin(a),echo ? 9 : 7,GOLD,.9);
+        }
+        fx.light(pr.x,pr.y,r*3,hue,(echo ? 1.5 : 1)*Math.max(volley,.3));
+        // Vortex light alone looks pale on bright ground, so dark dust gives the funnel its body.
+        for (let i=fx.count(dt*60*Math.max(volley,.35));i>0;i--) {
+          const a = Math.random()*6.28, k = Math.random(), q = r*(.2+.5*k), v = echo ? -130 : 130;
+          fx.emit(Smoke,pr.x+q*Math.cos(a),6+50*k,pr.y+q*Math.sin(a),pr.vx*.6-Math.sin(a)*v,14,pr.vy*.6+Math.cos(a)*v,r*.26,.38,[hue[0]*.05,hue[1]*.06,hue[2]*.16],.34,0,2,14,0);
+        }
         continue;
       }
       if (bowShot(pr)) {

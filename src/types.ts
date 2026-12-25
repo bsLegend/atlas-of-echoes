@@ -964,6 +964,9 @@ export interface Projectile {
   isTornadoPrimary?: boolean;
   isTornadoSecondary?: boolean;
   isBallLightning?: boolean;
+  isEchoTwister?: boolean;
+  /** Echo Twister path. Age and `turnAt` are in seconds, `side` is the first weave direction and `weave` its strength. */
+  twister?: { ang: number; speed: number; radius: number; age: number; turnAt: number; minLife: number; side: number; period: number; weave: number };
   isFreezingPulse?: boolean;
   isWinterOrbProj?: boolean;
   isEtherealKnife?: boolean;

@@ -4,7 +4,7 @@ import { drawArcana } from './arcana';
 import { hiddenTarot } from '../engine/leagues/arcana';
 import { keyHints } from '../ui/keyHints';
 import { gearAction } from '../data/lootFilter';
-import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
+import { bowShot, fractures, paintArrow, paintMote, twisterColor, twisterEchoes } from './combatArt';
 import { paintGate } from './waygate';
 import { floorPlan, planArea, sanctuarySky, skyCrop } from './sanctuary';
 import { CURSE_DEFS } from '../data/curses';
@@ -1707,6 +1707,16 @@ export function render() {
       ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(0, 0, 11 + Math.sin(t * 24) * 2, 0, Math.PI * 2); ctx.stroke();
+    } else if (pr.isEchoTwister) {
+      ctx.rotate(-ang);
+      const echo = twisterEchoes(pr), r = pr.pulseRadius, spin = (echo ? -12 : 9)*t;
+      ctx.strokeStyle = twisterColor(pr);
+      for (let k = 0; k < 4; k++) {
+        const w = r*(.4+.2*k), a = spin+k*1.3;
+        ctx.lineWidth = echo ? 5 : 3.5;
+        ctx.beginPath(); ctx.ellipse(3*Math.sin(t*5+k), -k*14, w, w*.42, 0, a, a+Math.PI*1.5); ctx.stroke();
+        paintMote(ctx, w*Math.cos(a), -k*14+w*.42*Math.sin(a), 2.2, '#ffd76a');
+      }
     } else if (pr.isFreezingPulse) {
       const ratio = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist || 480)));
       ctx.globalAlpha = own * Math.max(0.45, 1 - ratio * 0.45);

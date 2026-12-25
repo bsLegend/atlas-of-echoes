@@ -21,7 +21,7 @@ const families: Partial<Record<keyof typeof marks,string>> = {
   gate:'brand_recall mana_siphon phase_dash swiftbrand return_proj conversion frostblink',
   swords:'whirling_blades cleave punishment melee_phys_dmg multistrike greater_multistrike close_combat elem_dmg_attacks flat_phys double_strike',
   hammer:'ground_slam hammer_of_gods leap_slam earthbreaker pulverise earthquake tectonic_slam',
-  wind:'whirlwind tornado_shot freezing_pulse phase_run wind_burst wind_rhythm faster_casting momentum swift_affliction creeping_frost vortex',
+  wind:'whirlwind tornado_shot freezing_pulse phase_run wind_burst wind_rhythm faster_casting momentum swift_affliction creeping_frost vortex echo_twister',
   bow:'split_arrow frost_shot blink_arrow poachers_mark lmp gmp pierce focused_ballista faster_projectiles slower_projectiles scourge_arrow',
   rain:'rain_of_arrows barrage volley greater_volley vicious_proj blazing_salvo bladefall',
   wall:'flame_wall cursed_ground',
@@ -64,6 +64,7 @@ const activeCuts: Record<string,string> = {
   leap_slam:'M0 15Q3 -1 19 3L12 7Q5 7 0 15ZM9 13L15 7 24 16 18 22 14 18 7 24 5 22 11 15Z',
   soul_vortex:'M0 12Q2 -2 17 1L21 5 24 3 22 9 15 8 8 24 5 23 11 7Q5 7 0 12Z',
   tornado_shot:'M0 3Q13 7 24 1L19 9 3 7ZM5 10L19 12 8 17ZM9 18L15 17 10 24Z',
+  echo_twister:'M1 3Q12 -2 23 3L20 7Q12 3 4 7ZM5 9Q12 6 19 9L17 13Q12 10 7 13ZM8 15Q12 13 16 15L14 19Q12 17 10 19ZM11 20H14L12 24ZM21 11L24 17 20 16Q19 21 15 22Q18 18 17 15Z',
   toxic_rain:'M4 1H9L0 16ZM14 1H19L9 14ZM17 10Q30 24 17 24Q7 24 17 10Z'
 };
 const cache=new Map<string,string>();

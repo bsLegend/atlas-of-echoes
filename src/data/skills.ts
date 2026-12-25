@@ -286,6 +286,8 @@ const definitions = {
   ethereal_knives: { id:'ethereal_knives', name:'Ethereal Knives', icon:'\uE11D', cls:'shadow',     kind:'spell', isSpell:true, type:'ethereal_knives', elem:'phys', tags:['Spell','Projectile','Physical'], baseCrit:10, cd:0.6, range:420, proj:10, speed:680, color:'#cbd5e1', desc:'Fires 10–15 physical blades. Each enemy can be hit once per cast.' },
   winter_orb:      { id:'winter_orb',      name:'Winter Orb',      icon:'\uE10C', cls:'duelist', kind:'spell', isSpell:true, type:'winter_orb', elem:'cold', tags:['Spell','Projectile','Orb','AoE','Channelling','Duration'], baseCrit:7.5, cd:0.25, range:574.6, proj:2, speed:640, color:'#38bdf8', desc:'Channel up to 8 stages. Fires two bolts with 20% increased frequency per stage and 80% more while channelling.' },
   tornado_shot:    { id:'tornado_shot',    name:'Tornado Shot',    icon:'\uE10E', cls:'ranger',       kind:'attack', type:'tornado_shot', elem:'phys', tags:['Attack','Bow','Projectile'], cd:1.25, range:520, proj:1, speed:1086.5, color:'#e2e8f0', desc:'Piercing arrows burst into 3 secondary arrows whose reach scales with projectile speed.' },
+  echo_twister:    { id:'echo_twister',    name:'Echo Twister',    icon:'\uE10E', cls:'ranger',       kind:'attack', type:'echo_twister', elem:'phys', tags:['Attack','Bow','Projectile','AoE','Duration'], cd:1.25, range:375, proj:2, speed:300, aoeRadius:50, color:'#93b4ff',
+    desc:'Looses twisters that weave forward, dragging enemies along, then rewind along their path 40% larger. Each cast hits an enemy at most once every 0.25s.' },
   ball_lightning:  { id:'ball_lightning',  name:'Ball Lightning',  icon:'\uE102', cls:'duelist', kind:'spell', isSpell:true, type:'ball_lightning', elem:'light', tags:['Spell','Projectile','Orb','AoE'], baseCrit:5, aoeRadius:100, cd:0.6, range:560, proj:1, speed:240, color:'#60a5fa', desc:'Slow infinitely-piercing lightning orb that zaps all enemies within radius every 0.15s. Hits on Shocked enemies Overload onto 5 other enemies.' },
   freezing_pulse:  { id:'freezing_pulse',  name:'Freezing Pulse',  icon:'\uE10C', cls:'duelist', kind:'spell', isSpell:true, type:'freezing_pulse', elem:'cold', tags:['Spell','Projectile'], baseCrit:7.5, cd:0.65, range:480, proj:1, speed:540, color:'#7dd3fc', desc:'Wide piercing wave of freezing cold. Deals 100% damage up close, falling off to 50% at max range.' },
   frostbolt:       { id:'frostbolt',       name:'Frostbolt',       icon:'\uE113', cls:'duelist', kind:'spell', isSpell:true, type:'frostbolt', elem:'cold', tags:['Spell','Projectile','Orb'], baseCrit:7.5, cd:0.75, range:620, proj:1, speed:187.5, color:'#0ea5e9', desc:'Slow infinitely-piercing frost orb that can Chill. Casting Ice Nova near Frostbolts casts it from up to 2 orbs!' },
@@ -341,6 +343,17 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 export const ARC_DAMAGE_PER_CHAIN = 0.2;
+/** Echo Twister tuning. Times are in seconds, distances in pixels. */
+export const ECHO_TWISTER = {
+  outTime:1.25, minLife:0.75,
+  echoScale:1.4, growTime:0.15,
+  hitInterval:0.25, checkInterval:0.05,
+  weave:45, weaveStart:0.3, weaveEase:0.2, periods:[0.9,0.8,1,0.85,0.95],
+  pull:14, rarePull:0.5,
+  cap:40,
+  /** Measured average on a stationary boss 50 to 350 px away. The damage estimate uses it. */
+  hitsPerCast:4.4
+};
 const OVERLOAD_TARGETS:Record<string,number> = { arc:5, ball_lightning:5 };
 export const overloadTargets = (skillId?:string) => OVERLOAD_TARGETS[skillId] ?? 2;
 export const ESSENCE_DRAIN_RECOVERY = 0.008;

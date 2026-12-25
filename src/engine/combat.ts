@@ -589,7 +589,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const aoeMult = castParams.aoeMult * (st.tree.a(57175)&&sk.tags.includes('Projectile')?1.5:1) * aoeBoostMult * (opts.fromArcanistBrand ? 0.6 : 1);
   const durMult = castParams.durMult;
   const pMods = getSuppProjMods(supps, st, sk, opts.fromTotemId!=null);
-  if(st.tree.m('lightning_new1')&&castParams.isSpell&&sk.tags.includes('Lightning')&&counters().count.lightning%4===0) pMods.extraChains++;
   if (sk.tags.includes('Bow') && st.uniques.has('reach_council') && Math.random()<UNIQUE_EFFECTS.reachChance) pMods.extraProj += UNIQUE_EFFECTS.reachProjectiles;
   const projSpdMult = projectileSpeedMultiplier(pMods,st);
   const proxyHit = opts.fromTotemId!=null || opts.fromArcanistBrand || opts.fromWisp ? {

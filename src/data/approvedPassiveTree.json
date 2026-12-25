@@ -28499,10 +28499,6 @@
         {
           "desc": "Shocks spread to nearby enemies on kill.",
           "id": "lightning_new0"
-        },
-        {
-          "desc": "Every fourth lightning spell chains one additional time.",
-          "id": "lightning_new1"
         }
       ]
     },

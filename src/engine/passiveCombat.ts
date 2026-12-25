@@ -79,7 +79,6 @@ export function onCast(st,sk,params,opts,triggered:boolean,paid:number,summon,ga
       if(a(28535)&&inc('triggers')%3===0) echo(.75);
       if(a(16940)&&recent('triggerHeal',1)<4){heal(p,3);recent('triggerHeal',1,true);}
     }
-    if(sk.tags.includes('Lightning')) inc('lightning');
   }
   if(sk.tags.includes('AoE')&&a(47778)&&Math.random()<.3) echo(1,.3);
   return scale;

@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, setup } from './brandTotemFixture.mjs';
+import { load, setup, r } from './brandTotemFixture.mjs';
 
 const { makeItem, normalizeItem, rebuildItemStats } = await load('state/items');
 const { benchRecipes } = await load('data/bench');
 const { applyBenchCraft } = await load('state/bench');
-const { applyOrbMutation, getHinekoraPreview } = await load('ui/modals/crafting');
+const { applyOrbMutation, getHinekoraPreview, craftItem, confirmVaalCraft } = await load('ui/modals/crafting');
 const { renderAffixGroups } = await load('ui/tooltip');
 
 function gear(rarity='rare',slot='boots',opts={}) {
@@ -106,4 +106,20 @@ test('invalid attempts spend nothing and weapon rolls retain both endpoints',()=
   assert.ok(!benchRecipes({...it,itemLevel:1}).some(r=>r.id==='physAttack-3'));
   assert.ok(applyBenchCraft(it,w,'physAttack-3'));
   assert.ok(it.mods[0].damageMax>it.mods[0].val);
+});
+
+test('corrupting an item with an unrevealed bone exits crafting',()=>{
+  const hero=setup();
+  const item=makeItem('boots','rare',85);
+  hero.inventory=[item];
+  hero.currencies.abyss_bone=hero.currencies.vaal=1;
+  r.craftTarget={loc:'inv',key:0};
+  r.craftOpen=true;
+  assert.ok(craftItem('abyss_bone'));
+  assert.ok(item.desecratedPending);
+  assert.ok(r.craftOpen);
+  assert.ok(confirmVaalCraft());
+  assert.ok(item.corrupted);
+  assert.equal(r.craftOpen,false);
+  assert.equal(r.craftTarget,null);
 });

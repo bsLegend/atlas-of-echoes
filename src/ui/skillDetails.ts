@@ -96,8 +96,7 @@ function flight(m:Metrics) {
     +row('Chains',impact.chains)
     +row('Fork',impact.fork ? `${fork?.forkCount??2} shots × ${p.forkDepth} ${p.forkDepth===1?'stage':'stages'}` : 'None')
     +row('Return',p.canReturn ? percent(p.returnDamageMult)+' damage' : 'No')
-    +(id==='ice_spear' ? row('Pierce lost at second form',1) : '')
-    +(m.lightningChain && impact.pierce!=='All' ? row('Every fourth lightning spell','+1 chain') : '');
+    +(id==='ice_spear' ? row('Pierce lost at second form',1) : '');
   return group('Projectiles',rows)+group(tornado ? 'Secondary arrow hits' : 'On impact',interaction);
 }
 

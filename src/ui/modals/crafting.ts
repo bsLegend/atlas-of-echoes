@@ -539,7 +539,6 @@ export function craftItem(orb) {
     if (eqSlot) {
       state.equipped[eqSlot] = null;
       state.inventory.push(it);
-      runtime.craftTarget = { loc: 'inv', key: state.inventory.length - 1 };
     }
   }
   if (!state.equipped.weapon && state.equipped.offhand) {
@@ -557,7 +556,10 @@ export function craftItem(orb) {
   } else {
     audio.playItemUse(CURRENCIES[orb].tier);
   }
-  hideTooltip(); updateHUD(); renderInvModal(); saveGame();
+  hideTooltip(); updateHUD();
+  if (orb === 'vaal') closeCraftBench();
+  else renderInvModal();
+  saveGame();
   return true;
 }
 

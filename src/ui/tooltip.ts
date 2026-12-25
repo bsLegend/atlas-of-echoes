@@ -665,7 +665,6 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     castParams, maxBrands:st.maxBrands, maxBrandsPerEnemy:st.maxBrandsPerEnemy,
     additionalStrikes:sk.tags.includes('Melee') && !totem
       ? (st.tree.v.meleeTargets||0)+suppDefs.reduce((n,g)=>n+(g.ancestralTargets||0),0) : 0,
-    lightningChain:st.tree.m('lightning_new1') && castParams.isSpell && sk.tags.includes('Lightning'),
     timingLabel: castParams.isMovement && !sk.cd ? (castParams.isAttack ? "Attack time" : "Cast time") : castParams.maxCharges>1 ? "Recharge" : "Cooldown",
     maxCharges:castParams.maxCharges, stepTime:castParams.stepCd,
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, costResource, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,

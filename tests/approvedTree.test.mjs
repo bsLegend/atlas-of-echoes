@@ -21,7 +21,7 @@ test('approved graph inventory, reciprocal edges, terminal masteries, stat mappi
   assert.equal(builds.length,18);
   assert.equal(data.asc.flatMap(d=>d.list).length,306);
   assert.equal(Object.keys(data.pools).length,23);
-  assert.equal(new Set(Object.values(data.pools).flatMap(p=>p.effects.map(e=>e.id))).size,159);
+  assert.equal(new Set(Object.values(data.pools).flatMap(p=>p.effects.map(e=>e.id))).size,158);
   const portals=data.nodes.filter(n=>n.pair);
   assert.equal(portals.length,19);
   assert.equal(nodes[70109].links.length,24);
@@ -220,6 +220,20 @@ test('Avatar of Fire converts Arc and scales fire hits',()=>{
   assert.ok(arc.dmgMap.fire>0);
   assert.equal(arc.dmgMap.light,0);
   assert.ok(Math.abs(cast('fireball').totalDmg/base-1.3)<1e-6);
+});
+
+
+test('retired Lightning Mastery refunds once and keeps the separate chain choice',()=>{
+  const hero=createNewSave('witch');
+  const mastery=Object.values(nodes).find(n=>n.masteryCat==='lightning' && n.type==='mastery');
+  hero.allocatedNodes.push(...passivePath(new Set(hero.allocatedNodes),mastery.id).slice(1));
+  hero.allocatedMasteries[mastery.id]='lightning_new1';
+  hero.unspentPts=0;
+  const result=roundTrip(roundTrip(hero));
+  assert.equal(result.unspentPts,1);
+  assert.deepEqual(result.allocatedNodes,hero.allocatedNodes.slice(0,-1));
+  assert.deepEqual(result.allocatedMasteries,{});
+  assert.ok(getMasteryEffect('lightning','light_chain'));
 });
 
 test('retired nodes and mastery refund once, preserving connected allocations',()=>{

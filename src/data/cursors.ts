@@ -1,6 +1,6 @@
 // Cursor shapes, presets and limits. Shapes are drawn on a 64 by 64 grid.
 export type CursorShape = 'astrolabe' | 'riftfang' | 'eye' | 'hunter' | 'beacon' | 'comet' | 'arrow' | 'cross' | 'ring' | 'diamond';
-export type CursorPreset = 'astrolabe' | 'riftfang' | 'eye' | 'hunter' | 'beacon';
+export type CursorPreset = 'azure' | 'astrolabe' | 'riftfang' | 'eye' | 'hunter' | 'beacon';
 
 export interface CursorSettings {
   /** 'classic' is the plain browser crosshair, 'custom' is any edited look. */
@@ -35,6 +35,7 @@ const base = { gap: 3, dot: 2.5, rotation: 0, outline: '#05070f', outlineWidth: 
   halo: 0, trail: 0, pulse: false, ripple: false, press: true, shake: true, menus: true };
 
 export const cursorPresets: Record<CursorPreset, CursorSettings> = {
+  azure: { ...base, mode: 'azure', shape: 'riftfang', size: 44, thickness: 3, main: '#38e1ff', accent: '#ffe2ad', outlineWidth: 2, glow: 50, ripple: true, shake: false },
   astrolabe: { ...base, mode: 'astrolabe', shape: 'astrolabe', size: 64, thickness: 3, main: '#ffd76a', accent: '#38e1ff', backing: 25 },
   riftfang: { ...base, mode: 'riftfang', shape: 'riftfang', size: 60, thickness: 3, main: '#ff3b5c', accent: '#ffe2ad', trail: 8 },
   eye: { ...base, mode: 'eye', shape: 'eye', size: 68, thickness: 3, dot: 3, main: '#cf8bff', accent: '#7dffea', backing: 40, halo: 90, pulse: true },
@@ -42,8 +43,11 @@ export const cursorPresets: Record<CursorPreset, CursorSettings> = {
   beacon: { ...base, mode: 'beacon', shape: 'beacon', size: 84, thickness: 4, dot: 4, main: '#ff35d3', accent: '#ffff5c', outlineWidth: 3.5, glow: 70, backing: 45, halo: 140, pulse: true, ripple: true }
 };
 
+/** The cursor of new players and of Restore defaults. */
+export const defaultCursor: CursorPreset = 'azure';
+
 export const cursorPresetNames: Record<CursorPreset | 'classic', string> = {
-  astrolabe: 'Astrolabe', riftfang: 'Riftfang', eye: 'Void Eye', hunter: "Hunter's Mark", beacon: 'Beacon', classic: 'Classic'
+  azure: 'Azure Fang', astrolabe: 'Astrolabe', riftfang: 'Riftfang', eye: 'Void Eye', hunter: "Hunter's Mark", beacon: 'Beacon', classic: 'Classic'
 };
 export const cursorShapeNames: Record<CursorShape, string> = {
   astrolabe: 'Astrolabe', riftfang: 'Riftfang', eye: 'Void Eye', hunter: "Hunter's Mark", beacon: 'Beacon',

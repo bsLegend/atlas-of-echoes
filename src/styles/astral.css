@@ -1531,7 +1531,7 @@ body .skill-details {
 .cursor-stage .dark { background: radial-gradient(circle at 40% 30%, #26304a, #0a0e19); }
 .cursor-stage .fire { background: radial-gradient(circle, #fff3b0, #ff9a2e 40%, #b3261e); }
 .cursor-stage .snow { background: radial-gradient(circle at 60% 40%, #ffffff, #bcd6ea); }
-.cursor-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cursor-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cursor-presets button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; font-size: 12px; }
 .cursor-presets b { height: 52px; font: 300 40px/48px Inter, sans-serif; }
 .cursor-loadouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

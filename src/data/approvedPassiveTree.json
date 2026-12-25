@@ -32402,7 +32402,7 @@
           "l": [
             58998
           ],
-          "desc": "All hits can shock. Shocks increase damage taken by at least 18%."
+          "desc": "All hits can shock. Shocks increase damage taken by at least 25%."
         },
         {
           "cx": 0,
@@ -33964,7 +33964,7 @@
           "l": [
             14870
           ],
-          "desc": "Each active totem regenerates 2% of your life per second."
+          "desc": "Each active totem regenerates 2% of your life per second. Totem hits penetrate 4% elemental resistances per active totem, up to 20%."
         },
         {
           "cx": 0,
@@ -34205,7 +34205,7 @@
             26714,
             14870
           ],
-          "desc": "Summon one additional totem."
+          "desc": "Summon one additional totem. Totem skills have 20% increased area."
         },
         {
           "cx": 0,

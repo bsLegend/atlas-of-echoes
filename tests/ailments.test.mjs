@@ -135,7 +135,7 @@ test('overlapping Shatters hit every target and rebuilding cells removes stale t
       id,x:156+id,y:5,hp:100000,maxHp:100000,mods:[],rarity:'normal'
     }));
     rebuildSpatial();
-    for (const e of runtime.enemies) spread(e,[{type:'chill',magnitude:0.2,remaining:2,maxDuration:2}]);
+    for (const e of runtime.enemies) spread(e,[{type:'freeze',magnitude:1,remaining:2,maxDuration:2}]);
     const reference = structuredClone(runtime.enemies[0]);
     applyDamage(reference,100,'cold',[],null,false,false,{cold:100});
     for (let i=0; i<8; i++) applyDamage(reference,90,'cold',[],null,false,true,{cold:90});
@@ -153,6 +153,35 @@ test('overlapping Shatters hit every target and rebuilding cells removes stale t
     rebuildSpatial();
     assert.deepEqual(findEnemiesNear(160,5,80),runtime.enemies.slice(2));
     assert.deepEqual(findEnemiesNear(800,5,80),[runtime.enemies[1]]);
+  } finally {
+    Math.random = rand;
+    Object.assign(runtime,{ enemies, mode, effects, floaters });
+    rebuildSpatial();
+  }
+});
+
+test('only an enemy that was already Frozen can Shatter',()=>{
+  setState(createNewSave('duelist'));
+  const { enemies, mode, effects, floaters } = runtime;
+  const rand = Math.random;
+  try {
+    Math.random = ()=>0.99;
+    runtime.mode = 'map';
+    const bursts = (type, dmgMap) => {
+      runtime.effects = [];
+      runtime.floaters = [];
+      runtime.enemies = [enemy({id:1,x:156,y:5,hp:100000,maxHp:100000,mods:[],rarity:'normal'})];
+      rebuildSpatial();
+      const [e] = runtime.enemies;
+      if (type) spread(e,[{type,magnitude:type==='freeze' ? 1 : 0.2,remaining:2,maxDuration:2}]);
+      applyDamage(e,100,'cold',[],null,true,false,dmgMap);
+      return runtime.effects.filter(ef=>ef.type==='nova').length;
+    };
+    for (const type of [null,'chill','shock']) assert.equal(bursts(type,{cold:100}),0);
+    assert.equal(bursts(null,{cold:1e6}),0,'the hit that freezes must not Shatter');
+    assert.equal(bursts('freeze',{cold:100}),1);
+    assert.equal(bursts('freeze',{phys:100}),1);
+    assert.equal(bursts('freeze',{light:100}),0);
   } finally {
     Math.random = rand;
     Object.assign(runtime,{ enemies, mode, effects, floaters });

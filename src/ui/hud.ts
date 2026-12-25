@@ -50,7 +50,7 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { dropTier, LOOT_TIERS } from '../data/lootTiers';
 
-import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
+import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, keepsActionSpeed, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
@@ -868,7 +868,7 @@ function formatAuraBuffStats(au: Record<string, any>, sc: number): string[] {
   if (x.skillDurationPct) lines.push(`+${Math.min(40, Math.round(x.skillDurationPct * sc))}% Increased Skill Effect Duration`);
   if (x.moreSpellDmg) lines.push(`+${Math.min(40, Math.round(x.moreSpellDmg * sc))}% More Spell Damage`);
   if (x.spellCritPct) lines.push(`+${Math.min(80, Math.round(x.spellCritPct * sc))}% Increased Spell Critical Strike Chance`);
-  if (x.herald === 'ice') lines.push('Chilled enemies shatter in a Cold AoE on kill');
+  if (x.herald === 'ice') lines.push('Frozen enemies shatter in a Cold AoE on kill');
   if (x.herald === 'thunder') lines.push('Shocked enemies call lightning bolts on kill');
   if (x.herald === 'ash') lines.push('Direct overkill burns nearby foes for 4s (does not chain)');
   if (x.zealotryGround) lines.push('Creates Consecrated Ground when hitting Rares or Bosses');
@@ -1780,7 +1780,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       isDebuff: true,
     });
   }
-  if (!st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && !st.keystones?.has('unwavering') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
+  if (!keepsActionSpeed(st) && !st.masteryFlags?.has('prot_immune_slow') && !st.keystones?.has('unwavering') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
     const sec = p.hinderT.toFixed(1);
     buffs.push({
       key: 'hindered',

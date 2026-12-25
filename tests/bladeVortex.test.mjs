@@ -47,7 +47,7 @@ test('blades expire independently and unequipping clears the vortex',()=>{
 
 test('delayed pulses follow the player, respect the boundary and retain fractional time',()=>{
   start();
-  const inside = enemy(400), outside = enemy(411);
+  const inside = enemy(400), outside = enemy(413);
   cast();
   assert.equal(r.projectiles.length,0);
   close(r.player.bvHitTimer,0.6/1.3);
@@ -82,7 +82,7 @@ test('Unleash and Echo add blades once, quality affects pulses and the sheet alw
   assert.equal(r.player.unleashSeals,0);
   close(r.player.bvHitTimer,0.6/2.75);
   close(r.player.bvBlades[0],5.8);
-  close(r.player.bvRadius,132);
+  close(r.player.bvRadius,132*1.1);
   const m = computeSkillMetrics(id);
   close(m.vortex.rate,2.75/0.6);
   close(m.totalDps,m.avgHit*7.5);

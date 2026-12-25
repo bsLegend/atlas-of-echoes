@@ -18,7 +18,7 @@ import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
 
-import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, ARC_OVERLOAD_TARGETS, AURAS, gearSkillLevel, OVERLOAD_TARGETS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META, localDamageLabel } from '../data/statsMeta';
 
@@ -32,7 +32,7 @@ import { skillDetails, skillSummary, skillTagPills } from './skillDetails';
 import { boneText, jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, winterOrbMaxStages } from '../state/stats';
+import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, spellsDisabled, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -534,7 +534,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const pureDot = sk.doesNotHit || skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
   const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
-  const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
+  const critMulti = st.keystones.has('eo') || st.uniques.has('ungil_harmony') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const variance=suppDefs.find(g=>g.minDmgMult);
   const mean=variance ? (variance.minDmgMult+variance.maxDmgMult)/2 : 1;
@@ -585,7 +585,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     sk = {...sk,explosions:counts.explosions,targets:counts.targets,quality};
   }
   const aoeMult = castParams.aoeMult;
-  const aoeRadius = sk.aoeRadius ? Math.round(sk.aoeRadius*aoeMult) : sk.type==='rf' || sk.type==='toxic' ? Math.round(sk.range*aoeMult) : vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
+  const aoeRadius = sk.aoeRadius ? Math.round(sk.aoeRadius*aoeMult) : sk.type==='rf' || sk.type==='toxic' ? Math.round(sk.range*aoeMult) : vortex ? Math.round(bladeRadius(skLvl, aoeMult, sk.bv.maxBlades)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
     : (sk.type === 'dash_leap' || sk.type === 'dash_flicker') ? Math.round(135 * aoeMult)
     : sk.type === 'dash_flame' ? Math.round(65 * aoeMult)
@@ -609,7 +609,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(SKILLS[id],st);
     const hit = computeSkillDamageBreakdown(id, st, [], level, { forTooltip: true })?.totalDmg || 0;
     return total + hit * (1 + st.crit / 100 * (critMulti / 100 - 1));
-  }, 0) / links.length : 0;
+  }, 0) / links.length * (hasCwc ? 1 : 1+SUPPORT_GEMS.coc.triggerRepeatChance/100) : 0;
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const curse = sk.tags.includes('Curse');
@@ -629,7 +629,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     linked:hexes.map(id=>SKILLS[id].name).join(', ')
   } : null;
   const dotDps = pureDot ? baseDmg : sk.dot ? computeSkillDamageBreakdown(skillId,st,supps,skLvl,{dot:sk.dot}).totalDmg : 0;
-  const firstHit = sk.chains ? 1+.15*(sk.chains+projectiles.extraChains) : 1;
+  const firstHit = sk.chains ? 1+ARC_DAMAGE_PER_CHAIN*(sk.chains+projectiles.extraChains) : 1;
   const singleDps = bane ? bane.dps : curse ? 0 : pureDot ? dotDps : avgHit*hitsPerSec*firstHit*(skillId==='double_strike'?2:1)+dotDps;
   const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
   const projHitFactor = sk.targets ? 1 : hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
@@ -652,8 +652,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   }
   if (sk.id === 'frostbolt') combos.push('\uE113 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
   if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('\uE107 Flame Wall grants +40% Fire to passing projectiles');
-  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Chilled foes trigger Shatter AoE');
-  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload chain arcs');
+  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Frozen foes trigger Shatter AoE');
+  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload arcs to '+(sk.id==='arc' ? ARC_OVERLOAD_TARGETS : OVERLOAD_TARGETS)+' other enemies');
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
@@ -739,7 +739,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1, expanded = false
   if (!m) return;
   const sk = m.sk;
   const utilityBrand = sid==='arcanist_brand' || sid==='brand_recall';
-  const warning = weaponError(sk,state.equipped,m.supps);
+  const warning = weaponError(sk,state.equipped,m.supps) || (m.castParams.isSpell && !m.curseInfo?.mode.startsWith('Aura') && spellsDisabled(getPlayerStats()) ? "Gruthkul's Pelt disables your Spells" : '');
   const dpsLabel = m.vortex ? 'Sustained DPS (10 blades)' : sid==='wintertide_brand' ? 'DPS at stage 1'
     : sid==='penance_brand_of_dissipation' ? 'DPS at 1 Energy' : m.brand ? 'Branded target DPS' : expanded ? 'Est. Effective DPS' : 'Est. DPS';
   const box = document.getElementById('itemTooltip');

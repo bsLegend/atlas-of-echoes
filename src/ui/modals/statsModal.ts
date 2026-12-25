@@ -32,7 +32,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { MAX_DODGE, armourReduction, getPlayerStats } from '../../state/stats';
+import { MAX_DODGE, armourReduction, getPlayerStats, keepsActionSpeed } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 import { formatPlaytime } from '../playtime';
@@ -276,6 +276,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.keystones.has('rt')) critNotes.push('Resolute Technique (Never Crits)');
   else if (st.powerCrit > 0) critNotes.push(`+${st.effPower * 50}% Inc from ${st.effPower} Power Charges`);
   if (st.keystones.has('eo')) critNotes.push('Elemental Overload locks Crit Multi to 100%');
+  else if (st.uniques.has('ungil_harmony')) critNotes.push("Ungil's Harmony: Critical Strikes deal no extra Damage");
   else if (st.uniques.has('maligaro')) critNotes.push("Maligaro's Virtuosity locks Crit Multi to 300%");
 
   return `
@@ -444,7 +445,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
         ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood Auto <45%)' : ''}`, 'text-amber-200')}
         ${statRow('Ailment Immunities', [
           st.purityImmune ? 'Chill & Bleed Immune (Purity)' : null,
-          (st.uniques.has('kaoms_roots') || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
+          (keepsActionSpeed(st) || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
           st.uniques.has('abyssus') ? '\uE114 Abyssus +40% Physical Hit Damage Taken' : null,
           st.uniques.has('defiance_dest') ? 'Defiance: +15% Missing HP Pre-Hit' : null,
           st.uniques.has('aegis') ? 'Aegis recovers 2% of Armour as ES on block or hit (10% Max ES cap)' : null
@@ -457,7 +458,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
 export function renderStatsOtherTab({ st, p, cls }) {
   const baseClsSpd = cls.speed || 240;
   const spdRatio = Math.round((st.speed / baseClsSpd) * 100);
-  const hindered = !st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && (p.hinderT || 0) > 0;
+  const hindered = !keepsActionSpeed(st) && !st.masteryFlags?.has('prot_immune_slow') && (p.hinderT || 0) > 0;
   const movSkillIds = Array.from(new Set((state.hotbar || []).filter(sid => sid && SKILLS[sid]?.tags?.includes('Movement')))) as string[];
   const primaryMovId = movSkillIds[0] || (state.hotbar?.[5] && SKILLS[state.hotbar[5]] ? state.hotbar[5] : null);
   const movObj = primaryMovId ? SKILLS[primaryMovId] : null;

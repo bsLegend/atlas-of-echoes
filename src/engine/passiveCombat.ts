@@ -4,6 +4,7 @@ import {counters,heal,mark,ready,recent,remaining} from './passiveEvents';
 import {elementalCount,spread,type AilmentInstance} from './ailments';
 import {nearby} from './ascendancyEffects';
 import {SKILLS} from '../data/skills';
+import {UNIQUE_EFFECTS} from '../data/uniqueEffects';
 import type {passiveEffects} from './passiveEffects';
 
 type Tree=ReturnType<typeof passiveEffects>;
@@ -114,7 +115,7 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
   if(burning) apply(rules.burn);
   if(ail?.shockEffect) apply(rules.shock);
   if(ail?.poisonStacks) apply(rules.poison);
-  const inc=(cursed?v.cursedDamage||0:0)+(chilled?v.chilledDamage||0:0)+(e.rarity==='rare'?v.rareDamage||0:0)
+  const inc=(cursed?v.cursedDamage||0:0)+(chilled?(v.chilledDamage||0)+(!periodic&&st.uniques?.has('hyperboreus')?UNIQUE_EFFECTS.hyperboreusChilledDamage:0):0)+(e.rarity==='rare'?v.rareDamage||0:0)
     +(e.hp<e.maxHp*.5?v.lowDamage||0:0)+(attack?(mod.attackDamage||0)+(mod[weapon+'Damage']||0)
     +(dual?mod.dualDamage||0:0)+(one?mod.oneDamage||0:mod.twoDamage||0):0)
     +(spell?mod.spellDamage||0:0)+(melee?mod.meleeDamage||0:0)+(slam?mod.slamDamage||0:0)

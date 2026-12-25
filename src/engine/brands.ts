@@ -2,7 +2,7 @@
 import { ARCANIST_BRAND_SPELLS, SKILLS } from '../data/skills';
 import { getSupportDefs } from '../data/supports';
 import { runtime, state } from '../state/store';
-import { computeSkillCastParams, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, getPlayerStats, withArea } from '../state/stats';
 import { audio } from '../render/audio';
 import { simulation } from './clock';
 import { applyDamage, castSkill, getSuppProjMods } from './combat';
@@ -68,7 +68,7 @@ export function winterMultiplier(stages:number) {
   return 1+.2*stages;
 }
 
-export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skLvl, st, ownerTotemId, dmgScale=1) {
+export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skLvl, st, ownerTotemId, dmgScale=1, triggerAreaPct?:number) {
   const list = runtime.brands;
   const cap = Math.floor(st.maxBrands);
   if (!(cap>0)) return;
@@ -82,7 +82,7 @@ export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skL
   list.push({ id:nextId++, skillId, anchorX:x, anchorY:y, x,y, attachedEnemyId:null,
     detachedMax, detachedRemaining:detachedMax, attachedMax, attachedRemaining:attachedMax,
     activationTimer:0, supps:[...params.supps], skLvl, recalledRangeBonusPct:0, arcanistSeqIndex:0,
-    ownerTotemId, createdTick:simulation.tick, dmgScale });
+    ownerTotemId, createdTick:simulation.tick, dmgScale, triggerAreaPct });
   audio.playBrand();
 }
 
@@ -116,7 +116,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
   if (id==='wintertide_brand') {
     if (host) {
       b.winterStages=Math.min(sk.stages,(b.winterStages||0)+1);
-      b.winterRadius=sk.range*computeSkillCastParams(id,st,supps,l).aoeMult;
+      b.winterRadius=sk.range*computeSkillCastParams(id,withArea(st,b.triggerAreaPct),supps,l).aoeMult;
       b.winterDps=calculateSkillDamage(runtime.player,id,st,supps,l,{dmgScale:b.dmgScale*winterMultiplier(b.winterStages)}).totalDmg;
     }
     return;
@@ -150,7 +150,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     b.attachedRemaining = 0;
     audio.playPenance();
   }
-  const {aoeMult} = computeSkillCastParams(id,st,supps,l);
+  const {aoeMult} = computeSkillCastParams(id,withArea(st,b.triggerAreaPct),supps,l);
   const {totalDmg:dmg,dmgMap:map,dominantElem:elem} = castDamage(id,st,supps,l,scale);
   if(st.tree?.has(29861)) rememberBrandHit(b,dmg,elem,map);
   if (id==='armageddon_brand') {

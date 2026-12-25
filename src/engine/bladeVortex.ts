@@ -1,7 +1,7 @@
 import { SKILLS } from '../data/skills';
 import { effectiveSkillLevel } from '../state/gems';
 import { clearBladeVortex, runtime, state } from '../state/store';
-import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats, withArea } from '../state/stats';
 import { hitEnemiesInRadius } from './spatial';
 
 const id = 'blade_vortex';
@@ -12,8 +12,11 @@ export function bladeInterval(count: number, quality = state.equippedGems[id]?.a
   return bv.baseHitInterval / (1 + rate * count);
 }
 
-export function bladeRadius(level: number, mult: number) {
-  return (SKILLS[id].range + 5 * Math.floor((level-1) / 7)) * mult;
+export const RADIUS_PER_BLADE = 0.02;
+export const MAX_BLADE_RADIUS = 0.2;
+
+export function bladeRadius(level: number, mult: number, blades: number) {
+  return (SKILLS[id].range + 5 * Math.floor((level-1) / 7)) * mult * (1 + Math.min(MAX_BLADE_RADIUS, RADIUS_PER_BLADE * blades));
 }
 
 export function addBlades(params: ReturnType<typeof computeSkillCastParams>, level: number, scale: number, triggered: boolean, repeat = false, proxyHit?: Record<string, any>) {
@@ -27,7 +30,8 @@ export function addBlades(params: ReturnType<typeof computeSkillCastParams>, lev
   }
   p.bvDuration = bv.baseDuration * params.durMult;
   if (!repeat) p.bvProxyHit = proxyHit;
-  p.bvRadius = bladeRadius(level, params.aoeMult * (p.bvProxyHit?.fromArcanistBrand ? .6 : 1));
+  const mult = params.aoeMult * (p.bvProxyHit?.fromArcanistBrand ? .6 : 1);
+  p.bvRadius = bladeRadius(level, mult, p.bvBlades.length);
   p.bvSupports = params.supps;
   p.bvScale = scale;
   if (!repeat) p.bvTriggered = triggered;
@@ -42,6 +46,7 @@ export function addBlades(params: ReturnType<typeof computeSkillCastParams>, lev
   for (let i = 0; i < count; i++) p.bvBlades.push(p.bvDuration);
   p.bvBlades.sort((a,b) => a-b);
   while (p.bvBlades.length > bv.maxBlades) p.bvBlades.shift();
+  p.bvRadius = bladeRadius(level, mult, p.bvBlades.length);
   if (empty) p.bvHitTimer = bladeInterval(p.bvBlades.length);
 }
 
@@ -57,7 +62,7 @@ export function updateBladeVortex(dt: number, st = getPlayerStats()) {
   const links = p.bvSupports;
   const level = effectiveSkillLevel(id, st, links);
   const fromArcanistBrand = p.bvProxyHit?.fromArcanistBrand;
-  p.bvRadius = bladeRadius(level, computeSkillCastParams(id, st, links, level).aoeMult * (fromArcanistBrand ? .6 : 1));
+  p.bvRadius = bladeRadius(level, computeSkillCastParams(id, withArea(st, p.bvProxyHit?.triggerAreaPct), links, level).aoeMult * (fromArcanistBrand ? .6 : 1), count);
   p.bvHitTimer -= dt;
   while (p.bvBlades.length && p.bvHitTimer <= 1e-9) {
     p.bvHitTimer += bladeInterval(count);

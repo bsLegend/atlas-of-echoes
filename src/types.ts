@@ -486,6 +486,11 @@ export interface SupportDef {
   projSpeedPct?: number;
   forkCount?: number;
   forkDepth?: number;
+  /** Physical explosion of enemies killed by a supported hit. lifePct is a fraction of maximum life. */
+  killExplosion?: { lifePct: number; radius: number };
+  /** Increased area and repeat chance (percent) of spells triggered through Cast on Critical Strike. */
+  triggerAreaPct?: number;
+  triggerRepeatChance?: number;
   explodeOnKill?: { chance: number; lifePct: number; elem: 'chaos' | 'fire'; radius: number };
   buffOnKillShocked?: 'innervation';
   moreDmgOnFullEs?: number;
@@ -1173,6 +1178,8 @@ export interface MirageEncounters {
 
 export interface BrandInstance {
   dmgScale: number;
+  /** Increased area from the trigger that placed the brand. */
+  triggerAreaPct?: number;
   id: number;
   skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'penance_brand_of_dissipation' | 'arcanist_brand' | 'wintertide_brand';
   winterStages?: number;
@@ -1588,6 +1595,8 @@ export interface RuntimeState {
   winterOrbFireCd?: number;
   winterOrbChannelTimer?: number;
   winterOrbSupps?: string[];
+  /** Increased area from the trigger that added the last stage. */
+  winterOrbAreaPct?: number;
   winterOrbLvl?: number;
   consecratedZones?: Array<{ x: number; y: number; r: number; t: number; maxT: number }>;
   zealotryGroundCd?: number;

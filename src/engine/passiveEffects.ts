@@ -5,6 +5,8 @@ import { currentAscendancy } from './ascendancy';
 import { getMasteryEffect } from '../data/passiveTree';
 
 type Values=Record<string,number>;
+// Hierophant: Ritual of Awakening (34434) and Pursuit of Faith (1105).
+const RITUAL_PEN_PER_TOTEM=4, RITUAL_MAX_PEN=20, PURSUIT_TOTEM_AREA=20;
 const add=(v:Values,k:string,n:number)=>{v[k]=(v[k]||0)+n;};
 function merge(v:Values,x){
   for(const k in x) if(typeof x[k]==='number') add(v,k,x[k]);
@@ -164,8 +166,8 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   if(a(27604)&&remaining('inspire')) plus('attackSpeed',35);
   if(a(33940)&&fortified){plus('attackSpeed',25);plus('armorPct',40);}
   if(a(39790)&&p.stationaryT>=.5) plus('regenPct',6);
-  if(a(34434)) plus('regenPct',totems*2);
-  if(a(1105)) plus('maxTotems',1);
+  if(a(34434)){plus('regenPct',totems*2);plus('totemElemPen',Math.min(RITUAL_MAX_PEN,totems*RITUAL_PEN_PER_TOTEM));}
+  if(a(1105)){plus('maxTotems',1);plus('totemArea',PURSUIT_TOTEM_AREA);}
   if(a(28782)&&remaining('crit')>1){plus('moveSpeed',20);plus('dodge',15);}
   if(a(23225)) plus('atkSpd',20);
   if(a(29825)) plus('es',Math.floor(local(eq.chest,'eva')/5));

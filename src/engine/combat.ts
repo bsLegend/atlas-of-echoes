@@ -12,7 +12,7 @@ import { witherMultiplier, curseTaken } from './curseModifiers';
 import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
 import { cutCooldown, nearbyTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
-import type { Enemy, TotemInstance } from '../types';
+import type { Enemy, KillExplosion, SupportDef, TotemInstance } from '../types';
 import { placeBrand, recallBrands,rememberBrandHit } from './brands';
 import { addWither, impulse, startChannel, supportHit } from './supportEffects';
 import { fireFocusedBallistas, damageTotem, placeTotems, totemParams } from './totems';
@@ -32,7 +32,7 @@ import { ENEMY_ARCHETYPES, ENEMY_CHAOS_HIT_MULT, RARITY_SKILL_CD_MULT } from '..
 
 import { RARE_MODS } from '../data/rareMods';
 
-import { ARC_DAMAGE_PER_CHAIN, ARC_OVERLOAD_TARGETS, CONTAGION_MIN_SPREAD_SECONDS, OVERLOAD_TARGETS, SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, CONTAGION_MIN_SPREAD_SECONDS, overloadTargets, SKILLS } from '../data/skills';
 import { gainPressure, gainVirulence, heraldKill } from './heralds';
 import { echoWisps, summonWisps } from './sacredWisps';
 
@@ -1287,6 +1287,9 @@ export function recordDummyDamage(dmg: number) {
   recomputeDummyDps();
 }
 
+/** Less damage taken from hits while channelling Cyclone. */
+const CYCLONE_LESS_DAMAGE_TAKEN = 0.1;
+
 // A batch lives only for one synchronous group of hits. Gear, passives and
 // timers cannot tick between targets, but hit procs can change player stats.
 // Invalidate batches for nested casts, incoming damage and special kills.
@@ -1753,7 +1756,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (e.isDummy) recordDummyDamage(dmg);
     else {
       e.hp -= dmg;
-      if (e.hp<=0) killEnemy(e,batch,{...hitOpts,isDot:true});
+      if (e.hp<=0) killEnemy(e,batch,{...hitOpts,isDot:true,
+        killExplosion:elem==='fire' ? killExplosion(getSupportDefs(hitOpts.killSupports || []),true) : undefined});
     }
     return;
   }
@@ -1761,7 +1765,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     const pr = hitOpts.projectileSource;
     const debuff = hitOpts.debuff ?? pr?.debuff;
     if (debuff) applySkillDebuff(e,sourceSkillId,'chaos',debuff.dps,debuff.duration,pr?.proxyHit);
-    if (pr?.wallBurn) applySkillDebuff(e,'flame_wall','fire',pr.wallBurn.secondary,pr.wallBurn.duration);
+    if (pr?.wallBurn) applySkillDebuff(e,'flame_wall','fire',pr.wallBurn.secondary,pr.wallBurn.duration,{killSupports:pr.wallBurn.killSupports});
     if (sourceSkillId==='soulrend' && !proxy && p.maxEs>0) {
       p.es = Math.min(p.maxEs,p.es+.04*dmg);
       p.esLeechT = 2;
@@ -1958,7 +1962,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (canCombo && wasShocked && (hasLight || isCrit)) {
     const show = showCombo(e.x,e.y,true);
     if (show) spawnFloater(e.x, e.y - 34, '\uE102 OVERLOAD!', '#fde047', true);
-    const others = sourceSkillId==='arc' ? ARC_OVERLOAD_TARGETS : OVERLOAD_TARGETS;
+    const others = overloadTargets(sourceSkillId);
     findEnemiesNear(e.x, e.y, 195, others+1).filter(n=>n!==e).slice(0,others).forEach(n => {
       if (show) runtime.effects.push({mine:true, type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
       n.hp -= rawDmg * 0.75 * taken(n,st.uniques.has('yoke')) * (n.rogueExile?.isBodyguard ? 0.65 : 1);
@@ -2143,8 +2147,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (e.hp <= 0) {
     if(!proxy&&melee) recent('meleeKill',4,true);
     if(!proxy&&a(34484)) handleLeech(Math.max(0,-e.hp)*.15,false);
-    killEnemy(e, batch,{...hitOpts,area:target.area,hitSupports:periodic ? undefined : suppDefs});
+    killEnemy(e, batch,{...hitOpts,area:target.area,killExplosion:killExplosion(suppDefs,false)});
   }
+}
+
+// Burning damage only sets off burning explosions, and hits only the others.
+function killExplosion(links:SupportDef[],burning:boolean) {
+  return links.find(g=>g.killExplosion && !!g.killExplosion.burning===burning)?.killExplosion;
 }
 
 function killBonuses(petIds) {
@@ -2212,13 +2221,13 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r,life:0.24,maxLife:0.24,color:'#c084fc'});
     hitEnemiesInRadius(e.x,e.y,r,e.maxHp*boom.lifePct,boom.elem,[],null,false,true,null,{fromTotemId:hitOpts.fromTotemId});
   }
-  // Only the killing hit counts. The burst carries no supports, so it cannot spread this effect.
-  const boom = hitOpts.hitSupports?.find(g=>g.killExplosion)?.killExplosion;
+  // Only the killing hit or burn counts. The burst carries no supports, so it cannot spread this effect.
+  const boom = hitOpts.killExplosion as KillExplosion;
   if (boom && (runtime._explodeDepth || 0)<2 && !e.isDummy && !e.inStasis) {
     runtime._explodeDepth = (runtime._explodeDepth || 0)+1;
     try {
-      runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r:boom.radius,life:0.24,maxLife:0.24,color:'#dc2626'});
-      hitEnemiesInRadius(e.x,e.y,boom.radius,e.maxHp*boom.lifePct,'phys',[],null,false,true,null,{fromTotemId:hitOpts.fromTotemId});
+      runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r:boom.radius,life:0.24,maxLife:0.24,color:boom.elem==='fire' ? '#f97316' : '#dc2626'});
+      hitEnemiesInRadius(e.x,e.y,boom.radius,e.maxHp*boom.lifePct,boom.elem,[],null,false,true,null,{fromTotemId:hitOpts.fromTotemId});
     } finally {
       runtime._explodeDepth--;
     }
@@ -2620,6 +2629,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     remember(id,.15);
     if(remaining(id+'start')) rawDmg*=.5;
   }
+  if (!isDot && p.cycloneT>0) rawDmg *= 1-CYCLONE_LESS_DAMAGE_TAKEN;
   if(channel&&has(42795)){
     const stages=runtime.effects.find(e=>e.type==='gem_channel')?.stages||runtime.winterOrbStacks||0;
     rawDmg*=1-.05*Math.min(5,stages);

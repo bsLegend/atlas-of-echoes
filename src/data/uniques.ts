@@ -235,7 +235,7 @@ export const UNIQUES = [
   { id:'mageguard', name:"Daresso's Courage", slot:'offhand', utier:3, armor:160, eva:160, block:12, elemRes:15, fx:'daresso_courage', affixLines:["+30% Chance to Block Spell Damage on Low Life"] },
   { id:'titucius', name:"Titucius' Span", slot:'offhand', utier:3, armor:320, block:12, physDr:8, fx:'titucius', affixLines:["Extra Armour against Projectile Attacks"] },
   { id:'kaltenhalt', name:'Kaltenhalt', slot:'offhand', utier:3, eva:180, coldRes:40, maxRes:1, fx:'kaltenhalt', affixLines:["Reflects Cold Damage to Melee Attackers"] },
-  { id:'skirmish', name:'Skirmish', slot:'offhand', utier:3, manaOnKill:8, int:20, fireRes:20, fx:'skirmish', affixLines:["+1 to maximum number of Summoned Totems"] },
+  { id:'skirmish', name:'Skirmish', slot:'offhand', utier:3, manaOnKill:8, int:20, fireRes:20, fx:'skirmish', affixLines:["+1 to maximum number of Summoned Totems", "Can also be equipped with a One-Handed Weapon"] },
   { id:'hyrri_bite', name:"Hyrri's Bite", slot:'offhand', utier:3, str:20, dex:20, int:20, aoe:12, attackSpeed:10, fx:'hyrri_bite', affixLines:["Great all-around leveling Quiver"] },
   { id:'maloney_mech', name:"Maloney's Mechanism", slot:'offhand', utier:1, attackSpeed:12, hp:55, fx:'maloney_mech', affixLines:["Trigger a Socketed Bow Skill when you Attack (0.5s CD)"] },
   { id:'rearguard', name:'Rearguard', slot:'offhand', utier:2, armor:220, block:14, projectileSpeed:25, fx:'rearguard', affixLines:["Block Chance with a Bow"] },

@@ -18,7 +18,7 @@ import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
 
-import { ARC_DAMAGE_PER_CHAIN, ARC_OVERLOAD_TARGETS, AURAS, gearSkillLevel, OVERLOAD_TARGETS, SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, AURAS, gearSkillLevel, overloadTargets, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META, localDamageLabel } from '../data/statsMeta';
 
@@ -653,7 +653,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (sk.id === 'frostbolt') combos.push('\uE113 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
   if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('\uE107 Flame Wall grants +40% Fire to passing projectiles');
   if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Frozen foes trigger Shatter AoE');
-  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload arcs to '+(sk.id==='arc' ? ARC_OVERLOAD_TARGETS : OVERLOAD_TARGETS)+' other enemies');
+  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload arcs to '+overloadTargets(sk.id)+' other enemies');
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {

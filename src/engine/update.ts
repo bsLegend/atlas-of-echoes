@@ -351,7 +351,7 @@ export function update(dt) {
     }
   }
   if (p.rfActive && runtime.mode === 'map') {
-    const selfBurn = (.9*p.maxHp+.7*p.maxEs) * (1 - st.elementRes.fire / 100) * dt;
+    const selfBurn = (.75*p.maxHp+.7*p.maxEs) * (1 - st.elementRes.fire / 100) * dt;
     const absorbed = Math.min(p.es,selfBurn);
     p.es -= absorbed;
     p.hp -= selfBurn-absorbed;
@@ -566,7 +566,7 @@ export function update(dt) {
       p.rfRadius = skillAtLevel(SKILLS.righteous_fire,rfLvl).range*rfParams.aoeMult;
       p.rfMore = (19+rfLvl)/100;
       const rfDps = computeSkillDamageBreakdown('righteous_fire',st,rfParams.supps,rfLvl).totalDmg;
-      hitEnemiesInRadius(p.x,p.y,p.rfRadius,rfDps*.25,'fire',[],'righteous_fire',false,true);
+      hitEnemiesInRadius(p.x,p.y,p.rfRadius,rfDps*.25,'fire',[],'righteous_fire',false,true,null,{killSupports:rfParams.supps});
     }
   }
 
@@ -718,6 +718,8 @@ export function update(dt) {
     }
 
     const beforeDots = e.hp;
+    // The killing tick can also be the last one of the ignite.
+    const killExplosion = e.ailments?.killExplosion;
     legacyScorch(e,st,playerDistanceSq<=200**2);
     const a = e.ailments;
     if (a) {
@@ -753,7 +755,7 @@ export function update(dt) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) {
       e._lastOverkill = 0;
-      killEnemy(e, dotKills ??= createHitBatch([]),{isDot:true});
+      killEnemy(e, dotKills ??= createHitBatch([]),{isDot:true,killExplosion});
       if (runtime.enemies.length === 0) break;
       continue;
     }
@@ -1235,7 +1237,7 @@ export function update(dt) {
             Math.abs(dx*Math.sin(ef.ang)-dy*Math.cos(ef.ang))<=32) {
           pr.ignited = true;
           const extraFire = ef.added*(3+Math.random()*2);
-          pr.wallBurn = {secondary:ef.secondary,duration:ef.duration};
+          pr.wallBurn = {secondary:ef.secondary,duration:ef.duration,killSupports:ef.supps};
           if (!pr.dmgMap) pr.dmgMap = { phys:0, fire:0, cold:0, light:0, chaos:0, [pr.elem || 'phys']: pr.dmg };
           pr.dmgMap = { ...pr.dmgMap, fire: (pr.dmgMap.fire || 0) + extraFire };
           const base = (pr.dmgMap as Record<PropertyKey, any>)[AILMENT_BASE];
@@ -1447,7 +1449,7 @@ export function update(dt) {
       if (ef.tick>=.2 || ef.life<=0) {
         const amount = ef.dmg*ef.tick;
         ef.tick = 0;
-        const opts = {...ef.proxyHit,isDot:true};
+        const opts = {...(ef.type==='wall' && {killSupports:ef.supps}),...ef.proxyHit,isDot:true};
         if (ef.target) {
           if (ef.target.dead) ef.life = 0;
           else {

@@ -103,8 +103,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   burning_damage: {
     id: 'burning_damage', name: 'Burning Damage', short: 'BRN', icon: 'BRN', color: '#f87171', manaCostMult: 1.25,
     tags: ['Support','Fire'], supportedTags: DAMAGING_TAGS, excludedTags: ['Curse','Hex','Mark','Guard','Stance'],
-    moreBurnDotPct: 36,
-    desc: "+36% More Ignite, Righteous Fire & Burning Damage. Includes Flame Wall."
+    moreBurnDotPct: 36, killExplosion: { lifePct: 0.03, radius: 110, elem: 'fire', burning: true },
+    desc: "+36% More Ignite, Righteous Fire & Burning Damage. Includes Flame Wall. Enemies killed by supported Burning Damage explode for 3% of their maximum Life as Fire Damage."
   },
   fire_penetration: {
     id: 'fire_penetration', name: 'Fire Penetration', short: 'FPN', icon: 'FPN', color: '#f87171', manaCostMult: 1.30,
@@ -436,9 +436,9 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   spell_totem: {
     id:'spell_totem', name:'Spell Totem', short:'ST', color:'#a855f7', tags:['Support','Spell','Totem'],
     supportedTags:['Spell'], requiredTags:['Spell'], excludedTags:['Attack','Movement','Travel','Blink','Aura','Herald','Guard','Trigger','Totem'],
-    totemKind:'spell', manaCostMult:2.00, moreDmg:0.5, moreCastSpeed:0.75, totemDuration:8, totemPlacementTime:0.6,
+    totemKind:'spell', manaCostMult:2.00, moreDmg:0.6, moreCastSpeed:0.75, totemDuration:8, totemPlacementTime:0.6,
     totemEmergeTime:0.4, totemPlacementRange:320, totemTargetRange:360,
-    desc:'Summon a spell totem for 8s. 50% less damage and 25% less cast speed.'
+    desc:'Summon a spell totem for 8s. 40% less damage and 25% less cast speed.'
   },
   ballista_totem: {
     id:'ballista_totem', name:'Ballista Totem', short:'BT', color:'#d97706', tags:['Support','Bow','Projectile','Totem'],
@@ -701,7 +701,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     manaCostMult:1.30,
     id: 'brutality', name: 'Brutality Support', short: 'BRT', color: '#dc2626',
     elemMore: { elem: 'phys', mult: 1.42 }, onlyPhys: true, cannotInflictElemAilments: true,
-    killExplosion: { lifePct: 0.03, radius: 110 },
+    killExplosion: { lifePct: 0.03, radius: 110, elem: 'phys' },
     desc: '+42% More Physical Damage; enemies killed by supported Hits explode for 3% of their maximum Life as Physical Damage; cannot deal Elemental/Chaos Damage or inflict Elemental Ailments',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,

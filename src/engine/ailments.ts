@@ -1,6 +1,6 @@
 import { SUPPORT_GEMS } from '../data/supports';
 import { witherMultiplier, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
-import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, StatsMap, SupportDef } from '../types';
+import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, KillExplosion, StatsMap, SupportDef } from '../types';
 export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
 
 export interface HitAilmentContext {
@@ -43,14 +43,21 @@ function refresh(a: EnemyAilmentState, start = 0) {
     a.shockEffect = a.chillEffect = a.scorchEffect = a.brittleEffect = a.sapEffect = 0;
     a.poisonStacks = a.bleedStacks = a.combustion = 0;
     a.bonechill = false;
+    a.killExplosion = undefined;
     a.isIgnited = a.isFrozen = false;
   }
-  let secondShock = 0, secondChill = 0;
+  let secondShock = 0, secondChill = 0, strongestIgnite = 0;
+  // An earlier ignite can still be the strongest one.
+  for (let index = 0; index < start; index++) {
+    if (a.instances[index].type==='ignite') strongestIgnite = Math.max(strongestIgnite,a.instances[index].magnitude);
+  }
   for (let index = start; index < a.instances.length; index++) {
     const i = a.instances[index];
     const m = i.magnitude;
     switch (i.type) {
-      case 'ignite': a.isIgnited = true; a.combustion = Math.max(a.combustion,i.combustion || 0); break;
+      case 'ignite': a.isIgnited = true; a.combustion = Math.max(a.combustion,i.combustion || 0);
+        if (m>strongestIgnite) { strongestIgnite = m; a.killExplosion = i.killExplosion; }
+        break;
       case 'poison': a.poisonStacks++; break;
       case 'bleed': a.bleedStacks = Math.min(a.crimsonDance ? 8 : 1, a.bleedStacks+1); break;
       case 'freeze': a.isFrozen = true; break;
@@ -80,7 +87,7 @@ function stateFor(e: Enemy) {
 // also need the original ignite, so compare only like-for-like ignites.
 function covers(x:AilmentInstance, y:AilmentInstance) {
   return x.type===y.type && x.bonechill===y.bonechill && !x.aura && x.remaining>=y.remaining &&
-    x.magnitude>=y.magnitude && x.combustion===y.combustion;
+    x.magnitude>=y.magnitude && x.combustion===y.combustion && x.killExplosion===y.killExplosion;
 }
 
 function storeApplications(e: Enemy, instances: AilmentInstance[], copy:boolean, rulesChanged=false) {
@@ -160,7 +167,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   const a = stateFor(e);
   const added: AilmentInstance[] = [];
   const mods: StatsMap = {};
-  let more = 1+(ctx.crueltyPct||0)/100, overcharge = 1, combustion = 0, blocked = false;
+  let more = 1+(ctx.crueltyPct||0)/100, overcharge = 1, combustion = 0, blocked = false, killExplosion:KillExplosion;
   for (const g of supports) {
     for (const [k,v] of Object.entries(g.ailmentStats || {})) mods[k] = (mods[k]||0)+v;
     mods.igniteChance = (mods.igniteChance||0)+(g.igniteChancePct||0);
@@ -179,6 +186,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     }
     overcharge *= g.shockDamageMultiplier || 1;
     combustion = Math.max(combustion,g.combustionFireResPen || 0);
+    if (g.killExplosion?.burning) killExplosion = g.killExplosion;
     blocked ||= !!g.cannotInflictElemAilments;
   }
   const stat = (k:string) => (s[k]||0)+(mods[k]||0);
@@ -199,7 +207,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     magnitude *= 1-(e.ailmentResistance||0);
     if (remaining>0 && magnitude>0) added.push({type,magnitude,remaining,maxDuration:remaining,sourceCrit:isCrit,
       bonechill:type==='chill' && supports.some(g=>g.bonechill),
-      combustion:type==='ignite' ? combustion/100 : 0, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
+      combustion:type==='ignite' ? combustion/100 : 0, killExplosion:type==='ignite' ? killExplosion : undefined, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
   }
   const elemental = (d:StatsMap) => (d.fire||0)+(d.cold||0)+(d.light||0);
   const total = (d:StatsMap) => elemental(d)+(d.phys||0)+(d.chaos||0);

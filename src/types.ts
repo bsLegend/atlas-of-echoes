@@ -254,6 +254,15 @@ export type SkillTag =
 
 export type AilmentType = 'decay'|'ignite'|'bleed'|'poison'|'shock'|'chill'|'freeze'|'scorch'|'brittle'|'sap';
 
+export interface KillExplosion {
+  /** Fraction of maximum life. */
+  lifePct: number;
+  radius: number;
+  elem: 'phys' | 'fire';
+  /** Only burning damage over time triggers it, never a hit. */
+  burning?: boolean;
+}
+
 export interface AilmentInstance {
   bonechill?:boolean;
   type: AilmentType;
@@ -263,6 +272,8 @@ export interface AilmentInstance {
   aggravated?: boolean;
   sourceCrit?: boolean;
   combustion?: number;
+  /** Explosion of enemies this ignite kills. */
+  killExplosion?: KillExplosion;
   aura?: boolean;
 }
 
@@ -279,6 +290,8 @@ export interface EnemyAilmentState {
   poisonStacks: number;
   bleedStacks: number;
   combustion: number;
+  /** Explosion of the ignite that currently deals damage. */
+  killExplosion?: KillExplosion;
   crimsonDance?: boolean;
   strikeTwice?: boolean;
   heavySnows?: boolean;
@@ -486,8 +499,8 @@ export interface SupportDef {
   projSpeedPct?: number;
   forkCount?: number;
   forkDepth?: number;
-  /** Physical explosion of enemies killed by a supported hit. lifePct is a fraction of maximum life. */
-  killExplosion?: { lifePct: number; radius: number };
+  /** Explosion of enemies killed by a supported hit, or only by supported burning damage. */
+  killExplosion?: KillExplosion;
   /** Increased area and repeat chance (percent) of spells triggered through Cast on Critical Strike. */
   triggerAreaPct?: number;
   triggerRepeatChance?: number;

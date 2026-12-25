@@ -100,7 +100,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (player?.innervationT>0) flat.light += (24+7*skLvl)*effectiveness;
   const unique = st.uniques;
   const elements = ['fire','cold','light'] as const;
-  const dot = opts.dot ?? (sk.doesNotHit || skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
+  const dot = opts.dot ?? (sk.doesNotHit || skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .8*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
 
   let buckets: Float64Array;
   let appliedConversions: ConversionEntry[] = [];

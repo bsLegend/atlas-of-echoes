@@ -247,6 +247,8 @@ export function fitsOffhand(cls, main, off) {
   if (!off) return true;
   if (main?.weaponType === 'bow') return off.offhandType === 'quiver';
   if (!hasItemTag(main,'one_hand_weapon')) return false;
+  // The extra totem should also serve totem builds without a bow.
+  if (off.fx === 'skirmish') return true;
   if (hasItemTag(off,'shield')) return true;
   if (!hasItemTag(off,'one_hand_weapon')) return false;
   const pair = [main.weaponType, off.weaponType];

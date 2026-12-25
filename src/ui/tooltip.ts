@@ -649,10 +649,6 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || sk.type === 'phase_run' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? (singleDps-dotDps)*projHitFactor+dotDps : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps + wispDps;
 
   const combos = [];
-  if (st.secretsOfSuffering && !cannotInflictElem) {
-    combos.push('Critical hits can Scorch, Brittle and Sap instead of Ignite, Chill, Freeze and Shock');
-    cannotInflictElem = true;
-  }
   for (const [key,label] of [['igniteChance','Ignite'],['shockChance','Shock'],['freezeChance','Freeze'],['bleedChance','Bleed'],['poisonChance','Poison']]) {
     const bonus = sk.ailmentStats?.[key];
     if (bonus && (!cannotInflictElem || label==='Bleed' || label==='Poison')) combos.push('Base skill bonus +'+bonus+'% chance to '+label);

@@ -195,13 +195,11 @@ export const starters: Record<string, WeaponType> = {
 };
 export const uniqueOffhands: Record<string, OffhandType> = {
   voidfletcher: 'quiver',
-  rigwalds_quills: 'quiver',
   signal_fire: 'quiver',
   soul_strike: 'quiver',
   drillneck: 'quiver',
   skirmish: 'quiver',
   hyrri_bite: 'quiver',
-  maloney_mech: 'quiver',
   rearguard: 'quiver',
   asphyxia_wrath: 'quiver',
   blackgleam: 'quiver',

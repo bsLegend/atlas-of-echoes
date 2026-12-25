@@ -115,7 +115,7 @@ test("Death's Opus keeps foreseen local rolls, implicit and DPS after reload", (
 });
 
 test('unlocked Volatile Vaals also scale weapons with only local stats', t => {
-  const item = makeItem('weapon','unique',85,0,{uniqueId:'paradoxica'});
+  const item = makeItem('weapon','unique',85,0,{uniqueId:'rebuke_vaal'});
   const before = item.totalDps;
   t.mock.method(Math,'random',()=>0.99);
   assert.equal(applyOrbMutation(item,'volatile_vaal').volatileDestroyed,false);

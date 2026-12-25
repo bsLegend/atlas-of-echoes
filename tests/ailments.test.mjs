@@ -272,16 +272,16 @@ test('Freeze duration and boss floor',()=>{
   close(e.ailments.instances.find(i=>i.type==='freeze').remaining,0.9);
 });
 
-test('Secrets replaces standard ailments and respects minima, caps and Elemental Focus',()=>{
-  const e=enemy(), s={secretsOfSuffering:true}, opts={isCrit:true};
+test('Scorch, Brittle and Sap respect minima, caps and Elemental Focus',()=>{
+  const e=enemy(), s={scorchChance:100,brittleChance:100,sapChance:100}, opts={};
   const all={fire:1000,light:1000,cold:1000};
   assert.deepEqual(hit(e,{fire:0.01,cold:1,light:0.1},s,opts),[]);
   assert.deepEqual(hit(e,all,s,{...opts,supports:getSupportDefs(['elemental_focus'])}),[]);
-  assert.deepEqual(hit(e,all,s,opts).map(i=>i.type),['scorch','brittle','sap']);
+  assert.deepEqual(hit(e,all,s,opts).map(i=>i.type),['chill','scorch','brittle','sap']);
   close(e.ailments.scorchEffect,0.3);
   close(e.ailments.brittleEffect,0.06);
   close(e.ailments.sapEffect,0.2);
-  close(taken(e,true),1.15);
+  close(taken(e,true),1.2);
   tickEnemyAilments(e,4,false);
   close(taken(e,true),1);
 });
@@ -366,11 +366,10 @@ test('passive bonuses and unique flags reach combat stats',()=>{
   }
   save.allocatedNodes.push(31473,44955);
   save.equipped.weapon = null; // Isolate passives from random bow ailments.
-  save.equipped.amulet={fx:'interrogation'};
   save.equipped.gloves={fx:'haemo',stats:{bleedChance:25}};
   save.equipped.boots={fx:'legacy_fury'};
   const s=getPlayerStats();
-  assert.ok(s.perfectAgony && s.crimsonDance && s.secretsOfSuffering);
+  assert.ok(s.perfectAgony && s.crimsonDance);
   assert.equal(s.bleedChance,50);
   assert.equal(s.freezeChance,18);
   assert.equal(s.bleedDamage,70);

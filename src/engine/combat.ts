@@ -2,7 +2,6 @@ import { current as arcana, reviveArcana, warded, tarotDeath } from './leagues/a
 import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,resistanceLoss,targetMemory } from './passiveCombat';
 import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
-import { castUniqueSkill } from './uniqueEffects';
 import { mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
 import { evalLinear, skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { calculateSkillDamage } from './skillDamage';
@@ -1510,7 +1509,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0));
   const foresight = asc.fatefulVision && e.foresight>0;
   const isCrit = !hitOpts.fromCrawler && !periodic && !(melee&&has(31961)||attack&&has(63620)) && ((foresight && !srcSk?.isSecondary) || Math.random()*100 < critChance);
-  const doubleChance = st.seqDoubleDmg + (attack && st.uniques.has('paradoxica') ? 50 : 0);
+  const doubleChance = st.seqDoubleDmg;
   const doubleDmgMult = doubleChance > 0 && Math.random()*100 < doubleChance ? 2 : 1;
   let hitMult = ((dmgMap && srcSk?.baseMin!=null) || supps.includes('volatility') ? 1 : 0.9 + Math.random()*0.2) * (isCrit && !st.elementalOverload ? critMulti : 1) * doubleDmgMult;
   if (sourceSkillId==='elemental_hit') {
@@ -1798,7 +1797,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // Apply Ailments (Brutality & Elemental Focus cannot inflict Elemental ailments)
   const buffDuration = (1 + (st.skillDurationPct || 0) / 100) * (supps.includes('less_duration') ? 0.65 : 1) * (supps.includes('more_duration') ? 1.45 : 1);
-  const stats = target.mod.bleedDamage||target.mod.poisonDamage||target.mod.dotDamage||hitOpts.shockRing || hitOpts.guaranteedIgnite || hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
+  const stats = target.mod.bleedDamage||target.mod.poisonDamage||target.mod.dotDamage||hitOpts.shockRing || hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
     ? { ...st } : st;
   const base = variance===1 ? components[AILMENT_BASE] || components : scaleDmgMap(components[AILMENT_BASE] || components,variance);
   const baseTotal = ELEM_LIST.reduce((sum,k)=>sum+(base[k]||0),0);
@@ -1810,7 +1809,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (srcSk?.ailmentStats) for (const [k,v] of Object.entries<number>(srcSk.ailmentStats)) stats[k] = (stats[k]||0)+v;
   if (sourceSkillId==='mana_siphon' || hitOpts.shockRing) stats.siphonShock = true;
   if (hitOpts.shockRing) stats.shockChance=100;
-  if (hitOpts.guaranteedIgnite) stats.igniteChance=100;
   if (sourceSkillId==='hexblast') stats.allDamageCanIgnite=stats.allDamageCanFreeze=stats.allDamageCanShock=true;
   if (hitOpts.projectileSource?.isFreezingPulse) {
     const pr = hitOpts.projectileSource;
@@ -1918,13 +1916,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (melee && isCrit && proc('cospri',0.25)) {
     castCritSpell(SKILLS.ice_nova, e, {grantedByUnique:true});
   }
-  if (attack && isCrit && proc('the_saviour',0.20)) {
-    const sa = Math.atan2(e.y - runtime.player.y, e.x - runtime.player.x);
-    runtime.projectiles.push({ x:runtime.player.x, y:runtime.player.y, vx:Math.cos(sa)*620, vy:Math.sin(sa)*620, dmg:rawDmg*0.40, dmgMap:secondary('phys',0.40), elem:'phys', supps:[], isTriggered:true, color:'#fde047', life:0.75, hitSet:new Set() });
-  }
-  if (melee && proc('mjolner',0.25,0.30)) {
-    castSkill('arc', e.x, e.y, true, { x: runtime.player.x, y: runtime.player.y }, 1, {grantedByUnique:true});
-  }
   if (melee && proc('ngamahu',0.15,0.20)) {
     for (let k=0; k<3; k++) {
       const a = Math.random()*Math.PI*2;
@@ -1940,8 +1931,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       [AILMENT_BASE]: { cold: baseTotal * 0.225, chaos: baseTotal * 0.225 }
     });
   }
-
-  if (isCrit && !spellsDisabled(st) && proc('choir_storm',UNIQUE_EFFECTS.choirCooldown)) castUniqueSkill('lightning_bolt',e,st);
 
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
   // Only Frozen enemies can Shatter.

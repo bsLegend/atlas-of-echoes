@@ -218,21 +218,6 @@ test('The Ivory Tower grants 30 energy shield per 100 reserved life',()=>{
 
 const alwaysCrit = hero => { hero.equipped.belt = {id:'b',slot:'belt',rarity:'rare',stats:{crit:500}}; };
 
-test('Choir of the Storm strikes once per 0.5s and never from triggered hits',()=>{
-  const [a,b] = compare('choir_storm',hero=>{
-    alwaysCrit(hero);
-    const bolts = () => r.effects.filter(f=>f.color==='#fde047' && f.type==='nova').length;
-    const e = enemy(), seen = [];
-    e.hp = e.maxHp = 1e9;
-    critical(e,{triggered:true}); seen.push(bolts());
-    critical(e); critical(e); seen.push(bolts());
-    wait(.6); critical(e); seen.push(bolts());
-    return seen;
-  });
-  assert.deepEqual(a,[0,0,0]);
-  assert.deepEqual(b,[0,1,2]);
-});
-
 test('Ungil\'s Harmony raises crit chance by 300% and crits deal normal damage',()=>{
   const [a,b] = compare('ungil_harmony',()=>{
     const m = computeSkillMetrics('fireball');
@@ -261,8 +246,8 @@ test('Kintsugi takes 35% less damage until a hit lands within 4 seconds',()=>{
   near(b[0]/a[0],.65); near(b[1],a[1]); near(b[2]/a[2],.65);
 });
 
-test('Garb of the Ephemeral ignores chilled ground, hinder and freeze',()=>{
-  const [a,b] = compare('garb_ephemeral',()=>{
+test('Kaom\'s Roots ignore chilled ground, hinder and freeze',()=>{
+  const [a,b] = compare('kaoms_roots',()=>{
     const free = getPlayerStats().speed;
     r.hazards = [{type:'chill',x:200,y:200,r:100,life:9}];
     Object.assign(r.player,{hinderT:3,freezeT:1});
@@ -273,20 +258,6 @@ test('Garb of the Ephemeral ignores chilled ground, hinder and freeze',()=>{
   });
   assert.deepEqual(a,{action:.65,slowed:true,frozen:true});
   assert.deepEqual(b,{action:1,slowed:false,frozen:false});
-});
-
-test('Abberath\'s Hooves ignite nearby enemies only while moving',()=>{
-  const walk = moving => compare('abberath_hooves',()=>{
-    const close = enemy(240), far = enemy(600);
-    close.hp = close.maxHp = 5000;
-    tickUniqueEffects(getPlayerStats(),moving);
-    const once = close.hp;
-    tickUniqueEffects(getPlayerStats(),moving);
-    return {hurt:close.hp<5000,once:close.hp===once,ignited:!!close.ailments?.isIgnited,far:far.hp<far.maxHp};
-  });
-  assert.deepEqual(walk(true)[0],{hurt:false,once:true,ignited:false,far:false});
-  assert.deepEqual(walk(true)[1],{hurt:true,once:true,ignited:true,far:false});
-  assert.deepEqual(...walk(false));
 });
 
 test('Death\'s Oath damages nearby enemies over time without hitting them',()=>{
@@ -311,11 +282,11 @@ test('Corpsewalker leaves a corpse per second while moving',()=>{
 });
 
 test('moving in the game loop drives the walking effects',()=>{
-  const [a,b] = compare('abberath_hooves',hero=>{
-    const e = enemy(230);
+  const [a,b] = compare('corpsewalker',hero=>{
+    hero.unlockedSkills.detonate_dead = 1;
     r.keys = {[hero.controls.up]:true};
     try { update(1/30); } finally { r.keys = {}; }
-    return e.hp<e.maxHp;
+    return r.effects.some(f=>f.type==='remnant' && f.hp>0);
   });
   assert.deepEqual([a,b],[false,true]);
 });
@@ -326,7 +297,6 @@ const STAT_COVERED = {
   deaths_opus:['localPhys','localFlatPhys','localAps','localCrit'],
   wasp_nest:['localPhys','localFlatChaos','localAps','localCrit'],
   atziri_disf:['localPhys','localFlatPhys','localAps'],
-  alpha_howl:['avoidSlow'],
   brightbeak:['localAps'],
   twyzel:['extraProj'],
   rebuke_vaal:['localFlatPhys','localFlatCold','localFlatLight','localFlatChaos'],
@@ -340,7 +310,6 @@ const STAT_COVERED = {
   thousand_ribbons:['hp','mp','elemRes'],
   meginord_girdle:['physAttack'],
   sadima:['iiq'], aurseize:['iir'], goldwyrm:['iiq'],
-  atziri_step:['eva','dodge','moveSpeed'],
   sin_trek:['eva','es','moveSpeed'],
   le_heup:['allAttributes','dmgPct','elemRes','iir'],
   rearguard:['block'],
@@ -348,25 +317,25 @@ const STAT_COVERED = {
 };
 
 // Uniques whose text still promises something the game does not do. Remove an entry when it is implemented.
-const STILL_OPEN = new Set(`pledge_hands atziri_refl shavs lightning_coil farruls_fur shadows_dust darkness_enth stranglegasp impresence
-  kitava_feast disintegrator hegemony_era brain_rattler kongors_rage oro_sacrifice oni_goroshi terminus_est
+const STILL_OPEN = new Set(`pledge_hands shavs lightning_coil shadows_dust darkness_enth impresence
+  kitava_feast hegemony_era brain_rattler kongors_rage oro_sacrifice terminus_est
   deb_dirge voltaxic_rift reach_council chin_sol lioneye_glare nuro_harp silverbranch arborix piscators tulfall
-  shimmeron nebuloch nebulis balefire doryani_cat bino_knife divinarius vulconus touch_anguish howa the_scourge
-  beltimber grelwood ichimonji dreamfeather replica_dream soul_taker jack_axe cane_kulemak saffell rise_phoenix
+  nebulis doryani_cat bino_knife divinarius vulconus touch_anguish howa the_scourge
+  beltimber grelwood ichimonji dreamfeather replica_dream jack_axe saffell rise_phoenix
   redblade_banner victario_charity lycosidae esh_mirror light_lunaris mahuxotl dawnbreaker daresso_courage
-  titucius kaltenhalt maloney_mech cragfall saemus_gift poised_prism broadhead_flight qotf cospri_will
-  the_covenant doryani_proto fourth_vow utula_hunger cloak_flame incandescent_heart daresso_def cherrubim
+  titucius kaltenhalt cragfall saemus_gift poised_prism broadhead_flight qotf cospri_will
+  the_covenant fourth_vow utula_hunger cloak_flame incandescent_heart daresso_def cherrubim
   yriel_fostering vis_mortis victario_infl skin_lords bronns_lithe perfect_form beast_fur tinkerskin
-  fleshcrafter restless_ward rats_nest the_baron mindspiral indigon black_sun_crest kitava_thirst doedre_scorn
-  wilma_requital devouring_diadem maw_mischief eye_malice echoes_creation sandstorm_visage viridi_veil galesight
-  flamesight thundersight wraithlord fairgraves replica_heatshiver tombfist command_pit shapers_touch
-  kaoms_spirit tanu_ahi southbound admirals_arrogance painseeker veruso oskarm voidbringer kalisa_grace
-  triad_grip flesh_spirit snakebite ondar_clasp allelopathy saffron_march deaths_door garukhan_flight wondertrap
-  the_stampede beacon_madness annihilation_approach gangs_momentum rainbowstride bones_ullr wake_destruction
-  doryani_delusion march_legion dusktoe soul_tether auxium bated_breath cowards_legacy doryani_inv prismweave
+  fleshcrafter restless_ward rats_nest the_baron mindspiral black_sun_crest kitava_thirst doedre_scorn
+  wilma_requital devouring_diadem maw_mischief eye_malice sandstorm_visage galesight
+  flamesight thundersight wraithlord fairgraves replica_heatshiver tombfist shapers_touch
+  tanu_ahi southbound admirals_arrogance painseeker veruso oskarm voidbringer kalisa_grace
+  triad_grip flesh_spirit snakebite ondar_clasp saffron_march deaths_door wondertrap
+  the_stampede beacon_madness gangs_momentum rainbowstride bones_ullr wake_destruction
+  march_legion dusktoe soul_tether bated_breath doryani_inv prismweave
   sunblast the_ascetic the_magnate faminebind string_servitude belt_deceiver carnage_heart hinekora_sight
-  xoph_blood pandemonius marylene solstice_vigil eye_greatwolf star_wraeclast biscos_collar atziri_foible
-  anathema circle_guilt circle_anguish polaric_dev mark_shaper mark_elder thiefs_torment shav_rev
+  xoph_blood marylene solstice_vigil eye_greatwolf star_wraeclast biscos_collar atziri_foible
+  polaric_dev thiefs_torment shav_rev
   dream_fragments kikazaru hungry_loop`.split(/\s+/));
 
 function sourceText() {

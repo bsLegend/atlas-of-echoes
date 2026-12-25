@@ -341,9 +341,9 @@ const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true,source:'pinnacle'});
 
 test('unique definitions have distinct IDs, effects and matching flavor',()=>{
-  assert.equal(UNIQUES.length,305);
+  assert.equal(UNIQUES.length,263);
   for (const key of ['id','fx']) assert.equal(new Set(UNIQUES.map(u=>u[key])).size,UNIQUES.length);
-  for (const u of UNIQUES.slice(101)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
+  for (const u of UNIQUES.slice(89)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
 });
 
 test('Le Heup rolls independently on drop and keeps its ranges through reload and Divine',t=>{
@@ -362,7 +362,7 @@ test('Le Heup rolls independently on drop and keeps its ranges through reload an
 
 test('unique drops roll within level-independent Divine ranges and preserve fixed stats',async()=>{
   const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential','grace_of_the_goddess'].includes(u.id));
-  assert.equal(pool.length,300);
+  assert.equal(pool.length,258);
   const {uniqueArmorBase,uniqueLocalKey} = await load('data/uniqueArmorBases');
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number')
@@ -406,12 +406,9 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
   const expected = {
     starforge:['vaal_greatsword',326,666,5,1.35],
     atziri_disf:['vaal_axe',425,698,5,1.288],
-    the_saviour:['eternal_sword',138,235,6,1.65],
-    paradoxica:['jewelled_foil',67,126,6.6,1.792],
     voidforge:['vaal_greatsword',207,416,5,1.35],
     ngamahu:['despot_axe',226,371,5,1.54],
     cospri:['jewelled_foil',32,60,7.15,1.792,70],
-    mjolner:['auric_mace',96,176,5,1.2,55],
     windripper:['spine_bow',38,116,8.775,1.596,155],
     deaths_opus:['harbinger_bow',151,378,7.425,1.272],
     doomfletch:['royal_bow',21,68,6.25,1.624],
@@ -749,10 +746,6 @@ test('unique defenses respect elemental caps and attribute tradeoffs',()=>{
   const lore = equippedStats({chest:unique('loreweave'),offhand:unique('aegis')});
   assert.equal(lore.maxRes,78);
   assert.equal(lore.maxChaosRes,75);
-  const chest = unique('brass_dome');
-  const brass = equippedStats({chest,amulet:unique('astramentis')});
-  assert.equal(brass.maxRes,75+chest.stats.maxRes);
-  assert.equal(brass.maxHp,equippedStats({chest}).maxHp);
   const omni = equippedStats({amulet:unique('omni'),boots:unique('kaoms_roots')});
   assert.equal(omni.accuracy,0);
   assert.equal(omni.eva,0);
@@ -1237,7 +1230,7 @@ test('armor uniques have bases, local defenses and stable rolls',async()=>{
   const opts = u => ({uniqueId:u.id,source:u.id==='solid_river'?'doorkeeper':'pinnacle'});
   const total = (base,flat=0,pct=0) => Math.round((base+flat)*(100+pct)/100);
   const list = UNIQUES.filter(u=>['helm','chest','gloves','boots'].includes(u.slot) || (u.slot==='offhand' && makeItem('offhand','unique',84,0,opts(u)).offhandType==='shield'));
-  assert.ok(list.length>140);
+  assert.ok(list.length>120);
   for (const u of UNIQUES.filter(u=>!list.includes(u) && u.slot!=='weapon')) assert.ok(!armorById.has(makeItem(u.slot,'unique',84,0,{...opts(u),inMirage:true}).baseId),u.id);
   for (const u of list) {
     const it = makeItem(u.slot,'unique',84,0,opts(u));

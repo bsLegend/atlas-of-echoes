@@ -35,8 +35,8 @@ const { rebuildSpatial } = await load('engine/spatial');
 const { PASSIVE_NODES } = await load('data/passiveTree');
 
 const QUIVER_IDS = [
-  'voidfletcher', 'rigwalds_quills', 'signal_fire', 'soul_strike', 'drillneck',
-  'skirmish', 'hyrri_bite', 'maloney_mech', 'rearguard', 'asphyxia_wrath',
+  'voidfletcher', 'signal_fire', 'soul_strike', 'drillneck',
+  'skirmish', 'hyrri_bite', 'rearguard', 'asphyxia_wrath',
   'blackgleam', 'cragfall', 'saemus_gift', 'scorned_quiver', 'widowhail_q'
 ];
 
@@ -131,15 +131,6 @@ test('Voidfletcher adds +1 projectile, +15% proj speed, and triggers Void Burst 
   assert.ok(nearby.hp < nearby.maxHp);
   applyDamage(primary, 100, 'phys', [], 'split_arrow');
   assert.equal(runtime.effects.filter(ef => ef.color === '#a855f7').length, 1);
-});
-
-test("Rigwald's Quills grants Fork, projectile damage, projectile speed, and fire resistance", () => {
-  setupBowRanger('rigwalds_quills');
-  const st = getPlayerStats();
-  assert.ok(st.projFork >= 1);
-  assert.equal(st.gear.projectileDamage, 30);
-  assert.equal(st.gear.projectileSpeed, 15);
-  assert.equal(st.gear.fireRes, 25);
 });
 
 test('The Signal Fire converts 50% phys to fire and adds 20% phys as extra fire', () => {

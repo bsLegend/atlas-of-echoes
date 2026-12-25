@@ -37,9 +37,6 @@ export function tickUniqueEffects(st, moving:boolean) {
     castUniqueSkill('death_aura',p,st,{},FX.deathAuraInterval);
   }
   if (!moving || spellsDisabled(st)) return;
-  if (st.uniques.has('abberath_hooves') && due('abberath_hooves',FX.hoovesInterval)) {
-    castUniqueSkill('abberaths_fury',p,st,{guaranteedIgnite:true});
-  }
   if (st.uniques.has('corpsewalker') && due('corpsewalker',FX.corpseInterval)) {
     recordRemnant({x:p.x,y:p.y,maxHp:computeMobBaseHp(runtime.monsterLevel)});
   }

@@ -15,7 +15,7 @@ export type GearBase = {
 
 const TOP_LEVEL = 100;
 const levels = Array.from({ length:TOP_LEVEL }, (_, i) => i+1);
-const defences = [['str','Armour'], ['dex','Evasion'], ['int','Energy Shield']];
+const defenses = [['str','Armor'], ['dex','Evasion'], ['int','Energy Shield']];
 const amount = ({ min, max }:Range) => min === max ? String(min) : min+'–'+max;
 
 function blank(slot:string, name:string, extra:Record<string, any> = {}) {
@@ -47,15 +47,15 @@ function weaponEntries(): GearBase[] {
   });
 }
 
-function armourEntry(slot:string, defence?:string[], offhandType?:OffhandType): GearBase {
+function armorEntry(slot:string, defense?:string[], offhandType?:OffhandType): GearBase {
   const offhand = offhandBases[offhandType];
-  const name = (offhand?.name || baseNames[slot]) + (defence ? ` (${defence[1]})` : '');
-  const item = blank(slot, name, { ...(defence && { defenceBase:defence[0] }), ...(offhandType && { offhandType }) });
+  const name = (offhand?.name || baseNames[slot]) + (defense ? ` (${defense[1]})` : '');
+  const item = blank(slot, name, { ...(defense && { defenseBase:defense[0] }), ...(offhandType && { offhandType }) });
   identifyBase(item);
   const [normal, magic, rare] = ['normal','magic','rare'].map(r => computeBaseStatSpec(slot, r, 1, item));
   const unit = STAT_META[rare.stat]?.unit || '';
   return {
-    id:[offhandType || slot, defence?.[0]].filter(Boolean).join('_'), name,
+    id:[offhandType || slot, defense?.[0]].filter(Boolean).join('_'), name,
     type:offhandType || (slot.startsWith('ring') ? 'ring' : slot), item, minILvl:1,
     stats:amount(normal) === amount(rare) ? [statLine(rare)]
       : [statLine(rare)+' on Rare', `Magic ${amount(magic)}${unit} • Normal ${amount(normal)}${unit}`],
@@ -88,10 +88,10 @@ function jewelEntries(): GearBase[] {
 
 export const gearBases: GearBase[] = [
   ...weaponEntries(),
-  ...defences.map(d => armourEntry('offhand', d, 'shield')),
-  armourEntry('offhand', undefined, 'focus'),
-  armourEntry('offhand', undefined, 'quiver'),
-  ...['helm','chest','gloves','boots'].flatMap(slot => defences.map(d => armourEntry(slot, d))),
-  ...['belt','amulet','ring1','ring2'].map(slot => armourEntry(slot)),
+  ...defenses.map(d => armorEntry('offhand', d, 'shield')),
+  armorEntry('offhand', undefined, 'focus'),
+  armorEntry('offhand', undefined, 'quiver'),
+  ...['helm','chest','gloves','boots'].flatMap(slot => defenses.map(d => armorEntry(slot, d))),
+  ...['belt','amulet','ring1','ring2'].map(slot => armorEntry(slot)),
   ...jewelEntries()
 ];

@@ -296,7 +296,7 @@ test('Ignite snapshots base, strongest takes precedence and weaker resumes mid-f
   assert.equal(e.ailments.isIgnited,false);
 });
 
-test('Bleed requires attacks, ignores armour, respects movement, Aggravation and Crimson Dance',()=>{
+test('Bleed requires attacks, ignores armor, respects movement, Aggravation and Crimson Dance',()=>{
   const e=enemy({mods:[{id:'armored'}]}), opts={isAttack:true};
   assert.deepEqual(hit(e,{phys:100},{bleedChance:100}),[]);
   hit(e,{phys:100},{bleedChance:100},opts);

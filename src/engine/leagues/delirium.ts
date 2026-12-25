@@ -162,7 +162,7 @@ function reward(at:Point, type:string, source?:string) {
     case 'Maps': return currency(at,pick(['alchemy','chaos','vaal','exalted']),2);
     case 'League Fragments': return currency(at,pick(['breach_splinter','abyss_eye','expedition_artifact','tower_coin']),3);
   }
-  const slot=type==='Weapons'?'weapon':type==='Armour'?pick(['helm','gloves','chest','boots']):
+  const slot=type==='Weapons'?'weapon':type==='Armor'?pick(['helm','gloves','chest','boots']):
     type==='Jewellery'?pick(['amulet','ring1','belt']):null;
   for (let i=0;i<d.dropMult;i++) {
     const item=makeItem(slot,type==='Unique'?'unique':'rare',runtime.monsterLevel+1,d.lb.deliriumTierBoost,

@@ -102,7 +102,7 @@ export function sanitizeOverrides(raw: unknown, presets: string[]) {
   return clean;
 }
 
-// Build choices from the same pools used to roll drops, including defence variants.
+// Build choices from the same pools used to roll drops, including defense variants.
 export interface GearRule {
   action: 'highlight' | 'show' | 'hide';
   target: string;
@@ -127,8 +127,8 @@ function buildTargets() {
   for (const slot of new Set(EQUIP_SLOTS.map(slotName))) {
     if (slot === 'weapon') continue;
     const types = slot === 'offhand' ? ['shield','quiver','focus'] : [undefined];
-    const stats = types.flatMap(offhandType => ['str','dex','int'].flatMap(defenceBase =>
-      affixPool({slot,offhandType,defenceBase}).map(a => a.stat)));
+    const stats = types.flatMap(offhandType => ['str','dex','int'].flatMap(defenseBase =>
+      affixPool({slot,offhandType,defenseBase}).map(a => a.stat)));
     add('slot:'+slot, slot[0].toUpperCase()+slot.slice(1), stats);
   }
   for (const jewel of bases) {

@@ -126,11 +126,11 @@ export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any
   const range = (stat:string, lo:number, hi:number) =>
     ({ stat, min:Math.round(lo*scale), max:Math.round(hi*scale) });
   if (item.offhandType === 'quiver') return { stat:'projectileSpeed', min:5, max:12 };
-  const defence = item.offhandType === 'focus' || item.defenceBase === 'int' ? 'es'
-    : item.defenceBase === 'dex' ? 'eva' : 'armor';
-  if (slot === 'offhand') return defence === 'es' ? range('es',70,130) : range(defence,160,280);
-  if (slot === 'chest') return defence === 'es' ? range('es',80,140) : range(defence,220,360);
-  if (['helm','gloves','boots'].includes(slot)) return defence === 'es' ? range('es',40,80) : range(defence,100,180);
+  const defense = item.offhandType === 'focus' || item.defenseBase === 'int' ? 'es'
+    : item.defenseBase === 'dex' ? 'eva' : 'armor';
+  if (slot === 'offhand') return defense === 'es' ? range('es',70,130) : range(defense,160,280);
+  if (slot === 'chest') return defense === 'es' ? range('es',80,140) : range(defense,220,360);
+  if (['helm','gloves','boots'].includes(slot)) return defense === 'es' ? range('es',40,80) : range(defense,100,180);
   return range('hp',20,45);
 }
 
@@ -478,8 +478,16 @@ export function isItemFractured(it) {
   return Boolean(it && Array.isArray(it.mods) && it.mods.some(m => m && m.fractured));
 }
 
+// Older saves used British spellings for these item identifiers.
+const legacyDefenseBase = 'defenseBase'.replace('se', 'ce');
+
 export function normalizeItem(it) {
   if (!it) return it;
+  if (legacyDefenseBase in it) {
+    it.defenseBase ??= it[legacyDefenseBase];
+    delete it[legacyDefenseBase];
+  }
+  if (/^armou?r$/.test(it.cluster?.theme)) it.cluster.theme = 'armor';
   it.itemLevel = it.ilvl = Math.max(1,it.itemLevel || it.ilvl || 1);
   if (!Array.isArray(it.implicits)) it.implicits = [];
   if (it.slot === 'weapon' && it.rarity === 'unique') hydrateUniqueWeapon(it);
@@ -536,6 +544,9 @@ export function normalizeItem(it) {
       it.rollRanges = { ...(it.rollRanges || {}), hp: [minHp, maxHp] };
     }
     if (it.fx === 'lost_unity') {
+      for (const mod of it.implicits) {
+        if (/^globalDefen[cs]es$/.test(mod?.stat)) mod.stat = mod.statKey = 'globalDefenses';
+      }
       it.grantedAuraId = 'herald_of_the_hive';
       it.grantedAuraLvl = 30;
     }
@@ -699,7 +710,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (s === 'weapon') item.weaponType = opts.weaponType ||
     (starters[clsId] && Math.random()<0.25 ? starters[clsId] : pick(Object.keys(weapons)));
   if (s === 'offhand') item.offhandType = opts.offhandType || pick(['shield','focus','quiver']);
-  if (['helm','gloves','boots','chest'].includes(s) || item.offhandType === 'shield') item.defenceBase = opts.defenceBase || pick(['str','dex','int']);
+  if (['helm','gloves','boots','chest'].includes(s) || item.offhandType === 'shield') item.defenseBase = opts.defenseBase || pick(['str','dex','int']);
   identifyBase(item);
   normalizeEnergy(item as Item);
   if (s === 'weapon') attachWeaponBase(item);

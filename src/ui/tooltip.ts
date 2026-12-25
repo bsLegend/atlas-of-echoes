@@ -257,7 +257,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const slotLabel = it.jewel || it.fx === 'whispers_of_infinity' ? it.baseName : weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
   const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
   const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
-  if (it.defenceBase) tags.push(it.defenceBase === 'int' ? 'Intelligence' : it.defenceBase === 'dex' ? 'Dexterity' : 'Strength');
+  if (it.defenseBase) tags.push(it.defenseBase === 'int' ? 'Intelligence' : it.defenseBase === 'dex' ? 'Dexterity' : 'Strength');
 
   return `<div class="poe-card poe-card-${it.rarity} ${it.utier===0?'poe-card-utier0':''}">
     <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2.5 text-left">

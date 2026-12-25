@@ -9,7 +9,7 @@ const glyphs = {...marks,
 };
 const motifs: [RegExp,keyof typeof glyphs][] = [
   [/strength/,'fist'],[/dexterity/,'leaf'],[/intelligence/,'book'],[/life/,'heart'],[/mana/,'orb'],
-  [/energy shield/,'aegis'],[/armour/,'helm'],[/evasion/,'wind'],[/block/,'shield'],[/fire|ignite/,'fire'],
+  [/energy shield/,'aegis'],[/armor/,'helm'],[/evasion/,'wind'],[/block/,'shield'],[/fire|ignite/,'fire'],
   [/cold|frost|freeze/,'ice'],[/lightning|shock/,'bolt'],[/chaos|poison/,'poison'],[/sword/,'swords'],
   [/axe/,'axe'],[/mace/,'hammer'],[/bow/,'bow'],[/dagger/,'blade'],[/claw/,'claw'],[/wand/,'wand'],
   [/staff|staves/,'staff'],[/critical/,'target'],[/minion/,'skull'],[/totem/,'totem'],[/trap|mine/,'bomb'],

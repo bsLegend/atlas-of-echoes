@@ -161,7 +161,7 @@ test('Eternal Damnation turns half of chaos resistance into elemental reduction'
   assert.equal(c.elemDr,d.elemDr);
 });
 
-test('Gluttony removes armour and evasion and pays life and mana per enemy hit',()=>{
+test('Gluttony removes armor and evasion and pays life and mana per enemy hit',()=>{
   const [a,b] = compare('warden_brand_b',hero=>{
     hero.equipped.chest = {id:'c',slot:'chest',rarity:'rare',stats:{armor:500,eva:500}};
     const {armor,eva,maxHp,effectiveMaxMp} = getPlayerStats();

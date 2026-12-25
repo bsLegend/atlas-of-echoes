@@ -300,7 +300,7 @@ export function showLootBanner(text, colorCls) {
 function ascendancyDebuffs(e: Record<string,any>) {
   if (!e) return '';
   const tags = [];
-  if (e.fullyBroken) tags.push('Armour Broken');
+  if (e.fullyBroken) tags.push('Armor Broken');
   if (e.marked) tags.push('Marked'+(e.weakness ? ' · +'+e.weakness+'% Crit' : ''));
   const a = e.ailments;
   if (a?.poisonStacks) tags.push('Poison \u00D7'+a.poisonStacks);

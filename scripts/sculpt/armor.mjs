@@ -1,4 +1,4 @@
-// Armour, cloth and anatomy shared by the humanoid figures.
+// Armor, cloth and anatomy shared by the humanoid figures.
 import {ell,sph,cap,box,ring,cyl,U,cut,I,shell,rot,noise} from './sdf.mjs';
 import {LR,wrinkle,STEEL,DARK,GOLD,LEATHER} from './shared.mjs';
 const {sin,cos,abs,max,PI}=Math;

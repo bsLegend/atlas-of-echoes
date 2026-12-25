@@ -32,7 +32,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { MAX_DODGE, armourReduction, getPlayerStats, keepsActionSpeed } from '../../state/stats';
+import { MAX_DODGE, armorReduction, getPlayerStats, keepsActionSpeed } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 import { formatPlaytime } from '../playtime';
@@ -68,7 +68,7 @@ export function statCard(title, icon, accentClass, rowsHtml, subtitle = '') {
 }
 
 export function setStatsTab(tab) {
-  runtime.activeStatsTab = (tab === 'defence' || tab === 'other' || tab === 'tracker') ? tab : 'offence';
+  runtime.activeStatsTab = (tab === 'defense' || tab === 'other' || tab === 'tracker') ? tab : 'offence';
   renderStatsModal();
 }
 
@@ -85,7 +85,7 @@ export function renderStatsModal() {
   const st = getPlayerStats();
   const p = runtime.player;
   const cls = CLASSES[state.classId] || CLASSES.berserker;
-  const tab = (runtime.activeStatsTab === 'defence' || runtime.activeStatsTab === 'other' || runtime.activeStatsTab === 'tracker') ? runtime.activeStatsTab : 'offence';
+  const tab = (runtime.activeStatsTab === 'defense' || runtime.activeStatsTab === 'other' || runtime.activeStatsTab === 'tracker') ? runtime.activeStatsTab : 'offence';
   runtime.activeStatsTab = tab;
 
   const refLvl = runtime.mode === 'map' ? (runtime.monsterLevel || state.level || 1) : (state.level || 1);
@@ -109,7 +109,7 @@ export function renderStatsModal() {
     metaEl.append(' • Time played ', clock);
   }
 
-  ['offence', 'defence', 'other', 'tracker'].forEach(t => {
+  ['offence', 'defense', 'other', 'tracker'].forEach(t => {
     const btn = document.getElementById('statsTabBtn-' + t);
     if (btn) btn.className = `tl-tab ${t === tab ? 'tl-tab-active' : ''} rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide`;
   });
@@ -119,7 +119,7 @@ export function renderStatsModal() {
   const maxDodge = st.maxDodge ?? MAX_DODGE;
   const effDodge = Math.max(0, Math.min(maxDodge, st.dodge || 0));
   const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
-  const armorPdr = armourReduction(st.armor);
+  const armorPdr = armorReduction(st.armor);
   const effRes = Math.max(-60, Math.min(...Object.values(st.elementRes) as number[]));
 
   const ribbonEl = document.getElementById('statsVitalRibbon');
@@ -148,7 +148,7 @@ export function renderStatsModal() {
   const ctx = { st, p, cls, refLvl, hotbarIds, activeSkillId, primaryMetrics, effDodge, evaChance, armorPdr, effRes };
   const bodyEl = document.getElementById('statsModalBody');
   if (!bodyEl) return;
-  if (tab === 'defence') bodyEl.innerHTML = renderStatsDefenceTab(ctx);
+  if (tab === 'defense') bodyEl.innerHTML = renderStatsDefenseTab(ctx);
   else if (tab === 'other') bodyEl.innerHTML = renderStatsOtherTab(ctx);
   else if (tab === 'tracker') bodyEl.innerHTML = renderStatsTrackerTab();
   else bodyEl.innerHTML = renderStatsOffenceTab(ctx);
@@ -325,7 +325,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Increased Shock Effect', (st.shockEffectMod+st.nonDamagingAilmentEffect)+'%', 'Shock scales with damage against the target threshold. Effects below 5% are discarded. Cap 50%.', 'text-yellow-300')}
         ${statRow('Penetration & Special Hits', [
           st.masteryFlags?.has('elem_invert') ? '25% Ignore Elem Res' : null,
-          st.masteryFlags?.has('phys_ignore_arm') ? 'Ignore Enemy Armour' : null,
+          st.masteryFlags?.has('phys_ignore_arm') ? 'Ignore Enemy Armor' : null,
           st.keystones.has('twin_cast') ? '35% Twin Cast' : null,
           st.keystones.has('point_blank') ? 'Point Blank (+40% Close / −20% Far)' : null,
           st.keystones.has('avatar_fire') ? 'Avatar of Fire (100%→Fire)' : null
@@ -336,7 +336,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   `;
 }
 
-export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effDodge, effRes }) {
+export function renderStatsDefenseTab({ st, p, refLvl, armorPdr, evaChance, effDodge, effRes }) {
   const maxDodge = st.maxDodge ?? MAX_DODGE;
   const rawDodge = st.rawDodge ?? st.dodge ?? 0;
   const maxRes = st.maxRes || 75;
@@ -386,9 +386,9 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
   ];
 
   const armorNotes = [];
-  if (st.keystones.has('iron_reflexes')) armorNotes.push('Iron Reflexes converted Evasion → Armour');
-  if (st.keystones.has('acrobatics')) armorNotes.push('Acrobatics −30% Armour');
-  if (!armorNotes.length) armorNotes.push(`+${st.armorPct || 0}% Increased Armour`);
+  if (st.keystones.has('iron_reflexes')) armorNotes.push('Iron Reflexes converted Evasion → Armor');
+  if (st.keystones.has('acrobatics')) armorNotes.push('Acrobatics −30% Armor');
+  if (!armorNotes.length) armorNotes.push(`+${st.armorPct || 0}% Increased Armor`);
 
   const evaNotes = [];
   if (st.keystones.has('iron_reflexes')) evaNotes.push('Iron Reflexes sets Evasion to 0');
@@ -408,12 +408,12 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
         ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Elemental DR${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
       `, `Lowest ${effRes}%`)}
 
-      ${statCard('Armour & Physical Mitigation', '\uE125', 'text-slate-200', `
-        ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
-        ${statRow('Physical DR from Armour', `${armorPdr.toFixed(1)}%`, 'Physical hits of any size • 15,000 Armour gives 90%', 'text-amber-200')}
+      ${statCard('Armor & Physical Mitigation', '\uE125', 'text-slate-200', `
+        ${statRow('Armor Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
+        ${statRow('Physical DR from Armor', `${armorPdr.toFixed(1)}%`, 'Physical hits of any size • 15,000 Armor gives 90%', 'text-amber-200')}
         ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.enduranceDr}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
-        ${statRow('Total Physical DR', `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
-      `, `Armour ${st.armor}`)}
+        ${statRow('Total Physical DR', `${combPdrRef.toFixed(1)}%`, `Armor + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
+      `, `Armor ${st.armor}`)}
 
       ${statCard('Avoidance: Dodge, Evasion & Block', '\uE10E', 'text-sky-300', `
         ${statRow('Dodge Chance', `${effDodge}%`, rawDodge > maxDodge ? `Raw ${rawDodge}% (Hard Cap ${maxDodge}% vs hits)` : `Avoids incoming hits completely (not DoT • Hard Cap ${maxDodge}%)`, 'text-sky-300')}
@@ -448,7 +448,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
           (keepsActionSpeed(st) || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
           st.uniques.has('abyssus') ? '\uE114 Abyssus +40% Physical Hit Damage Taken' : null,
           st.uniques.has('defiance_dest') ? 'Defiance: +15% Missing HP Pre-Hit' : null,
-          st.uniques.has('aegis') ? 'Aegis recovers 2% of Armour as ES on block or hit (10% Max ES cap)' : null
+          st.uniques.has('aegis') ? 'Aegis recovers 2% of Armor as ES on block or hit (10% Max ES cap)' : null
         ].filter(Boolean).join(' • ') || 'Multi-Hit Grace (50% DR within 0.14s)', 'Active defensive special rules', 'text-cyan-200')}
       </div>
     `)}

@@ -9,13 +9,13 @@ export const ABYSSAL_MODS = {
 export const ABYSS_CHEST_TYPES = {
   trove:   { id:'trove',   name:'Abyssal Trove',     icon:'\uE139', color:'#a3e635', bias:'mixed' },
   coffer:  { id:'coffer',  name:'Hoarders Coffer',   icon:'\uE108', color:'#facc15', bias:'currency' },
-  armoury: { id:'armoury', name:'Forgotten Armoury', icon:'\uE101', color:'#4ade80', bias:'gear' },
+  armory: { id:'armory', name:'Forgotten Armory', icon:'\uE101', color:'#4ade80', bias:'gear' },
   cache:   { id:'cache',   name:"Kulemak's Cache",   icon:'\uE113', color:'#34d399', bias:'gems' }
 };
 
 export function rollAbyssChestType() {
   const r = Math.random();
-  return r < 0.34 ? 'trove' : r < 0.58 ? 'coffer' : r < 0.80 ? 'armoury' : 'cache';
+  return r < 0.34 ? 'trove' : r < 0.58 ? 'coffer' : r < 0.80 ? 'armory' : 'cache';
 }
 
 export const DESECRATED_MOD_POOL = [
@@ -320,7 +320,7 @@ export function rollSyndicateSequence(tier: 'basic' | 'warlock' | 'vanguard' | '
   };
 }
 
-export const DELIRIUM_REWARD_TYPES = ['Currency','Weapons','Armour','Jewellery','Unique','Gems','Maps','League Fragments'];
+export const DELIRIUM_REWARD_TYPES = ['Currency','Weapons','Armor','Jewellery','Unique','Gems','Maps','League Fragments'];
 export const DELIRIUM_ORBS = {
   delirium_orb_currency:'Currency', delirium_orb_unique:'Unique', delirium_orb_gem:'Gems',
   delirium_orb_map:'Maps & Fragments', delirium_orb_gear:'Gear'

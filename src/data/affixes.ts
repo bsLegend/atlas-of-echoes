@@ -145,8 +145,8 @@ const cache = new Map<string,ReturnType<typeof buildPool>>();
 export function affixPool(it) {
   const key = it.slot === 'weapon' ? (it.tags?.includes('caster') ? 'caster' : 'attack')
     : it.offhandType || (it.slot.startsWith('ring') ? 'ring' : it.slot);
-  const id = [key,it.weaponType,it.defenceBase].join('/');
-  if (!cache.has(id)) cache.set(id,buildPool(key,it.weaponType,it.defenceBase));
+  const id = [key,it.weaponType,it.defenseBase].join('/');
+  if (!cache.has(id)) cache.set(id,buildPool(key,it.weaponType,it.defenseBase));
   const pool = cache.get(id);
   return it.cannotRollCaster ? pool.filter(m=>!m.tags.includes('caster')) : pool;
 }

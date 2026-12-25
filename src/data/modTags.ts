@@ -12,7 +12,7 @@ export type ModTag =
   | 'lightning'
   | 'chaos'
   | 'ailment'
-  // Defences & Resources
+  // Defenses & Resources
   | 'life'
   | 'mana'
   | 'defense'
@@ -51,7 +51,7 @@ export const MOD_TAGS: Record<string, ModTag[]> = {
   manaOnKill: ['mana'],
   manaLeech: ['attack', 'mana'],
   physManaLeech: ['attack', 'physical', 'mana'],
-  globalDefences: ['defense'],
+  globalDefenses: ['defense'],
   physAsExtraFire: ['physical', 'elemental', 'fire', 'damage'],
   physAsExtraCold: ['physical', 'elemental', 'cold', 'damage'],
   physAsExtraLight: ['physical', 'elemental', 'lightning', 'damage'],

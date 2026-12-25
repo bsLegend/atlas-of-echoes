@@ -11,7 +11,7 @@
 - `getPlayerStats()` sums flat and `% increased` stats additively across class base + level, equipped non-bricked gear (incl. implicits, `kalandra_touch`, `mageblood`), passive tree + masteries, keystones, auras (`+10%` effect/lvl; reservation capped at `90%`), unique Headhunter mods, Eternity buffs, shrine/temp buffs, and Pactspirit bonuses.
 - `dmgByElem` computes `flat * (1 + (dmgPct + elemPct) / 100)`, then applies multiplicative `more` multipliers: Frenzy (`+4%`/charge), Eternity Reign (`+10%`/stack), Glass Cannon (`1.38x`), Trinity (`1.32x`), and Elemental Overload (`1.35x` elemental).
 - Charges: Endurance adds `+4%` Phys/Elem DR (capped at `90%` / `75%`); Power adds `+50%` inc crit/charge (final crit `0–98%`, or `0%` with `rt`); max res caps at `90%`; `ralakesh` counts charges as max, including for per-charge passives. Brutal, Absorption and Affliction Charges (belts) replace the normal bonus and only count generated charges; with `ralakesh` both bonuses apply.
-- Armour gives linear physical hit reduction: `15,000` armour reaches the `90%` cap, regardless of hit size or map tier (`armourReduction`). It adds to flat physical DR. Resistances never reduce physical damage.
+- Armor gives linear physical hit reduction: `15,000` armor reaches the `90%` cap, regardless of hit size or map tier (`armorReduction`). It adds to flat physical DR. Resistances never reduce physical damage.
 - `computeSkillDamageBreakdown()` applies elemental conversions and linked support gems.
 
 ## UI Event Binding

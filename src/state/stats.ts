@@ -35,11 +35,11 @@ import { getActiveAtlasNodes } from './save';
 import { clearBladeVortex, resetSupportEffects, runtime, state } from './store';
 
 export const MAX_PHYS_DR = 90;
-const ARMOUR_AT_CAP = 15000;
+const ARMOR_AT_CAP = 15000;
 
-/** Physical reduction from armour, in percent. Linear, and the same for every hit size and map tier. */
-export const armourReduction = (armour: number) =>
-  MAX_PHYS_DR * Math.min(1, Math.max(0, armour) / ARMOUR_AT_CAP);
+/** Physical reduction from armor, in percent. Linear, and the same for every hit size and map tier. */
+export const armorReduction = (armor: number) =>
+  MAX_PHYS_DR * Math.min(1, Math.max(0, armor) / ARMOR_AT_CAP);
 
 export const MAX_DODGE = 75;
 
@@ -623,9 +623,9 @@ export function getPlayerStats(): Record<string, any> {
   if (!omni && !uniques.has('brass_dome')) hp += str * 2;
   if (!omni) mp += int * 2;
   mpPct += gear.mpPct || 0;
-  esPct += (gear.globalDefences || 0) + (gear.esPct || 0) + (omni ? 0 : Math.floor(int / 10) * 2);
-  armorPct += (gear.globalDefences || 0) + (gear.armorPct || 0);
-  evaPct += (gear.globalDefences || 0) + (gear.evaPct || 0) + (omni || has(56116) ? 0 : Math.floor(dex / 10) * 2);
+  esPct += (gear.globalDefenses || 0) + (gear.esPct || 0) + (omni ? 0 : Math.floor(int / 10) * 2);
+  armorPct += (gear.globalDefenses || 0) + (gear.armorPct || 0);
+  evaPct += (gear.globalDefenses || 0) + (gear.evaPct || 0) + (omni || has(56116) ? 0 : Math.floor(dex / 10) * 2);
   if (uniques.has('inward_eye')) dmgPct += 0.3 * (hpPct + mpPct + esPct);
   dodge += gear.dodge || 0;
   seqProjPierce += gear.pierce || 0;

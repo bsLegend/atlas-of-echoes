@@ -22,7 +22,7 @@ const { createNewSave } = await server.ssrLoadModule('/src/state/save.ts');
 const { runtime, setState } = await server.ssrLoadModule('/src/state/store.ts');
 const { MAX_DODGE, getPlayerStats } = await server.ssrLoadModule('/src/state/stats.ts');
 const { damagePlayer } = await server.ssrLoadModule('/src/engine/combat.ts');
-const { renderStatsDefenceTab } = await server.ssrLoadModule('/src/ui/modals/statsModal.ts');
+const { renderStatsDefenseTab } = await server.ssrLoadModule('/src/ui/modals/statsModal.ts');
 
 function setupPlayer({ dodge = 0, fx, elusive = false } = {}) {
   const save = createNewSave('ranger');
@@ -118,9 +118,9 @@ test('damagePlayer respects the 75% dodge hardcap when overcapped', () => {
   }
 });
 
-test('renderStatsDefenceTab shows hard cap text for overcapped and non-overcapped dodge', () => {
+test('renderStatsDefenseTab shows hard cap text for overcapped and non-overcapped dodge', () => {
   const over = setupPlayer({ dodge: 85, elusive: true });
-  const overHtml = renderStatsDefenceTab({
+  const overHtml = renderStatsDefenseTab({
     st: over,
     p: runtime.player,
     refLvl: 80,
@@ -133,7 +133,7 @@ test('renderStatsDefenceTab shows hard cap text for overcapped and non-overcappe
   assert.ok(overHtml.includes(`Raw ${over.rawDodge}% (Hard Cap 75% vs hits)`));
 
   const under = setupPlayer({ dodge: 40 });
-  const underHtml = renderStatsDefenceTab({
+  const underHtml = renderStatsDefenseTab({
     st: under,
     p: runtime.player,
     refLvl: 80,

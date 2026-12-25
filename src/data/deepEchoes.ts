@@ -85,7 +85,7 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     badges: ['Ritual', 'Outlaw'], art: ['ritual', 'outlaw'],
     twist: [
       'Every Ritual floods its circle with hundreds of monsters, each time more and tougher. The fourth raises ghosts.',
-      'Armoured Outlaw cars skid in and open by themselves. Each releases a swarm and raises Contraband.',
+      'Armored Outlaw cars skid in and open by themselves. Each releases a swarm and raises Contraband.',
       'Watch the edge of your screen. After its countdown, keep moving on green and stand still on red, or be stunned for 3 seconds.'
     ],
     objective: 'Survive and complete all 4 Rituals.', fail: 'Death ends the echo.',

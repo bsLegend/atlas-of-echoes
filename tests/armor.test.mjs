@@ -17,9 +17,24 @@ const load = path => server.ssrLoadModule(`/src/${path}.ts`);
 
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { armourReduction, getPlayerStats } = await load('state/stats');
+const { armorReduction, getPlayerStats } = await load('state/stats');
 const { damagePlayer } = await load('engine/combat');
 const { mitigateElements } = await load('engine/ascendancyEffects');
+const { normalizeItem } = await load('state/items');
+
+test('legacy gear and cluster jewels retain their defense rolls after loading', () => {
+  const oldBase = 'defenseBase'.replace('se', 'ce');
+  const chest = normalizeItem({ slot: 'chest', [oldBase]: 'dex' });
+  assert.equal(chest.defenseBase, 'dex');
+  assert.equal(chest.baseStat.stat, 'eva');
+  assert.ok(!(oldBase in chest));
+  const jewel = normalizeItem({ jewel: 'Small', cluster: { theme: 'armor'.replace('or', 'our'), count: 2 } });
+  assert.equal(jewel.cluster.theme, 'armor');
+  const ring = normalizeItem({ slot: 'ring', rarity: 'unique', fx: 'lost_unity', stats: {},
+    implicits: [{ stat: 'globalDefenses'.replace('ses', 'ces'), val: 6 }] });
+  assert.equal(ring.implicits[0].stat, 'globalDefenses');
+  assert.equal(ring.implicits[0].val, 6);
+});
 
 function equip(stats, nodes = []) {
   const save = createNewSave('berserker');
@@ -37,18 +52,18 @@ function taken(raw, dmgType = 'phys') {
 }
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
-test('armour reduction is linear up to 90% at 15,000', () => {
-  assert.equal(armourReduction(0), 0);
-  assert.equal(armourReduction(-100), 0);
-  assert.equal(armourReduction(7500), 45);
-  assert.equal(armourReduction(15000), 90);
-  assert.equal(armourReduction(40000), 90);
+test('armor reduction is linear up to 90% at 15,000', () => {
+  assert.equal(armorReduction(0), 0);
+  assert.equal(armorReduction(-100), 0);
+  assert.equal(armorReduction(7500), 45);
+  assert.equal(armorReduction(15000), 90);
+  assert.equal(armorReduction(40000), 90);
 });
 
-test('armour reduces physical hits equally at every size and tier', t => {
+test('armor reduces physical hits equally at every size and tier', t => {
   t.mock.method(Math, 'random', () => 0.999);
   const st = equip({ armor: 7000 });
-  const expected = 1 - (armourReduction(st.armor) + st.physDr) / 100;
+  const expected = 1 - (armorReduction(st.armor) + st.physDr) / 100;
   for (const tier of [1, 16]) {
     runtime.mapTier = tier;
     for (const raw of [100, 10000, 40000]) close(taken(raw), expected);

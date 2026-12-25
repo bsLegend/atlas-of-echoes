@@ -1,7 +1,7 @@
 import {sph,ell,cap,box,ring,cyl,U,cut,I,shell,disp,rot,chain,noise,fbm} from './sdf.mjs';
 import {LR,fur,folds,wrinkle,horn,STEEL,DARK,GOLD,LEATHER,IRON,BONE} from './shared.mjs';
 import {humanoid} from './skeleton.mjs';
-import {cape,plateLegs,plateArms,face,lames,torsoOf} from './armour.mjs';
+import {cape,plateLegs,plateArms,face,lames,torsoOf} from './armor.mjs';
 const {sin,cos,atan2,hypot,abs,PI,max,min,sqrt}=Math;
 
 export function berserker(){

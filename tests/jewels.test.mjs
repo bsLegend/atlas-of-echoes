@@ -299,7 +299,7 @@ test('a paired bone modifier survives saves, rerolls both values and applies onc
   rebuildItemStats(it);
   assert.deepEqual(it.stats,{armorPct:5,totemDmgPct:4});
   assert.deepEqual(clusterStats(it),original);
-  assert.match(jewelDetails(it),/Desecrated.*Armour.*Totem/);
+  assert.match(jewelDetails(it),/Desecrated.*Armor.*Totem/);
   s.inventory=[it];
   const saved=migrateSave(JSON.parse(JSON.stringify(s))).inventory[0];
   assert.equal(saved.desecratedMod,saved.mods[0]);

@@ -41,7 +41,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
   const empLvl = Math.min(3, opts.empoweredLevel || 0);
   const lb = getLeagueBonuses(abPets);
 
-  const rolls = 9 + (lb.abyssTroveRolls || 0) + empLvl + (cType === 'armoury' ? 2 : 0);
+  const rolls = 9 + (lb.abyssTroveRolls || 0) + empLvl + (cType === 'armory' ? 2 : 0);
   for (let i = 0; i < rolls; i++) {
     dropLootAt(x, y, 2.8, { source:'abyss', rarity:'rare', tierBoost:0.85, petIds: abPets, dropMult });
   }
@@ -55,7 +55,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
     runtime.groundLoot.push({ kind:'item', item:copy, x, y, tx:x+(Math.random()-0.5)*64, ty:y+(Math.random()-0.5)*56, t:0 });
     recordDropFeed({ kind:'item', item:copy });
   }
-  if (cType === 'armoury') {
+  if (cType === 'armory') {
     const armRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.95, { lootTier: Math.random() < 0.4 ? 4 : 3, rarityBonus: 2.9, allowFractured: true });
     for (let d = 0; d < dropMult; d++) {
       const copy2 = cloneDroppedItem(armRare);

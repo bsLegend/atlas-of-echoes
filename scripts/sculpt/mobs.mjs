@@ -1,7 +1,7 @@
 import {sph,ell,cap,box,ring,cyl,U,cut,I,shell,disp,rot,chain,noise,fbm} from './sdf.mjs';
 import {LR,fur,folds,wrinkle,horn,STEEL,DARK,GOLD,LEATHER,IRON,BONE} from './shared.mjs';
 import {humanoid,insect} from './skeleton.mjs';
-import {cape,plateLegs,plateArms,lames,torsoOf} from './armour.mjs';
+import {cape,plateLegs,plateArms,lames,torsoOf} from './armor.mjs';
 const {sin,cos,atan2,hypot,abs,PI,max,min,sqrt}=Math;
 
 export function husk(){
@@ -250,7 +250,7 @@ export const soulweaver=()=>robed({robe:0x144a3a,mantle:0x1c6048,inner:0x0b2a26,
 export const harbinger=()=>robed({robe:0x3a1f4a,mantle:0x4d2b60,inner:0x6a1c44,glow:0xf06cff,halo:1,crown:1,flames:1,scythe:1,wings:1,boss:1});
 export const archon=()=>robed({robe:0x43207a,mantle:0x5b2f9a,inner:0x7c2a86,glow:0xff7df2,halo:1,crown:1,flames:2,arms:1,shards:1,boss:1});
 
-// Armoured warlords.
+// Armored warlords.
 function warlord(o){
   const {B,P,add}=start(humanoid({sh:10,...o.b})),t=torsoOf(1.14,1.12),PL={c:o.plate,rough:.38,metal:.85,wear:.8,vary:.45},TR=o.trim,CL={c:o.cloth,rough:.9,wear:.35,vary:.5,c2:0x120c10,pick:(x,y)=>(22-y)*.05},GL=lit(o.glow);
   add(t,{c:0x2a2226,rough:.9},['hips','spine','chest'],.42);

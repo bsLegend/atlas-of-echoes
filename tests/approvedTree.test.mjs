@@ -234,7 +234,7 @@ test('retired nodes and mastery refund once, preserving connected allocations',(
   assert.ok(data.nodes.every(n=>n.t!=='minor'||!n.conditional));
 });
 
-test('local defences respect item slots, implicits and bricked gear',()=>{
+test('local defenses respect item slots, implicits and bricked gear',()=>{
   const hero=setup(['Bannerman','Renowned Deeds']);
   Object.assign(hero.equipped,{
     chest:{stats:{armor:80,eva:60}},boots:{stats:{eva:20},implicits:[{stat:'armor',val:10}]},

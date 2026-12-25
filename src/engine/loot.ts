@@ -547,8 +547,8 @@ export function dropStrongboxLoot(box: any) {
     return pool[0][0];
   };
 
-  const bType = box.boxType || 'box_armour';
-  const armourSlots = ['helm', 'chest', 'gloves', 'boots', 'offhand'];
+  const bType = box.boxType || 'box_armor';
+  const armorSlots = ['helm', 'chest', 'gloves', 'boots', 'offhand'];
   const jewellerSlots = ['ring1', 'ring2', 'amulet', 'belt'];
   const martialWeapons = ['sword_1h', 'axe_1h', 'mace_1h', 'sword_2h', 'axe_2h', 'mace_2h', 'bow', 'dagger', 'claw'];
   const casterWeapons = ['wand_1h', 'staff_2h', 'sceptre_1h'];
@@ -570,10 +570,10 @@ export function dropStrongboxLoot(box: any) {
     return jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)];
   };
 
-  if (bType === 'box_armour') {
+  if (bType === 'box_armor') {
     const count = scaleCount(4 + Math.floor(Math.random() * 4));
     for (let i = 0; i < count; i++) {
-      const slot = armourSlots[Math.floor(Math.random() * armourSlots.length)];
+      const slot = armorSlots[Math.floor(Math.random() * armorSlots.length)];
       const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
       const rar = rRoll < 0.04 ? 'unique' : rRoll < 0.65 ? 'rare' : 'magic';
       const baseOpts: Record<string, any> = {
@@ -582,8 +582,8 @@ export function dropStrongboxLoot(box: any) {
         rarityBonus: effectiveIir * 1.5,
         allowFractured: rar === 'rare'
       };
-      if (totals.defenceBase && rar !== 'unique') {
-        baseOpts.defenceBase = totals.defenceBase;
+      if (totals.defenseBase && rar !== 'unique') {
+        baseOpts.defenseBase = totals.defenseBase;
         if (slot === 'offhand') baseOpts.offhandType = 'shield';
       }
       const it = finalizeBoxItem(makeItem(slot, rar, mlvl, 0.35 + (boxIirPct / 300), baseOpts));
@@ -664,8 +664,8 @@ export function dropStrongboxLoot(box: any) {
   }
 
   for (let u = 0; u < totals.guaranteedUniques; u++) {
-    const uSlot = bType === 'box_armour'
-      ? armourSlots[Math.floor(Math.random() * armourSlots.length)]
+    const uSlot = bType === 'box_armor'
+      ? armorSlots[Math.floor(Math.random() * armorSlots.length)]
       : bType === 'box_blacksmith'
         ? 'weapon'
         : bType === 'box_jeweller'

@@ -244,9 +244,9 @@ export function extraChaos(f: StatsMap, maxDarkness: number) {
   return extra;
 }
 
-export function armourMultiplier(e, armored: boolean, ignore: boolean) {
-  // Existing Armored monsters mitigate 40%. Convert broken rating using the level-scaled defence denominator.
-  const reduction = (armored ? 0.4 : 0) - (e.brokenArmour || 0)/(320+18*runtime.monsterLevel);
+export function armorMultiplier(e, armored: boolean, ignore: boolean) {
+  // Existing Armored monsters mitigate 40%. Convert broken rating using the level-scaled defense denominator.
+  const reduction = (armored ? 0.4 : 0) - (e.brokenArmor || 0)/(320+18*runtime.monsterLevel);
   return 1 - Math.max(ascendancyFlags().implodingImpacts ? -0.5 : 0,ignore ? Math.min(0,reduction) : reduction);
 }
 
@@ -265,10 +265,10 @@ export function onAscendancyHit(e, dmg: number, crit: boolean, spell: boolean, p
     }
   }
   if (f.anvilsWeight) {
-    e.brokenArmour = (e.brokenArmour || 0)+dmg*0.10;
-    if (!e.fullyBroken && armourMultiplier(e,!!e.mods?.some(m=>m.id==='armored'),false) >= 1) {
+    e.brokenArmor = (e.brokenArmor || 0)+dmg*0.10;
+    if (!e.fullyBroken && armorMultiplier(e,!!e.mods?.some(m=>m.id==='armored'),false) >= 1) {
       e.fullyBroken = true;
-      spawnFloater(e.x,e.y-48,'Armour Broken','#fdba74',false);
+      spawnFloater(e.x,e.y-48,'Armor Broken','#fdba74',false);
     }
   }
   if (isElite(e)) {
@@ -372,7 +372,7 @@ export function mitigateElements(type: string, dot: boolean, st: StatsMap) {
   const f = st.asc, a = ascCombat();
   function portion(elem: string) {
     const elemental = ['fire','cold','light'].includes(elem);
-    // Resistances never apply to physical damage. Armour and physical reduction handle it.
+    // Resistances never apply to physical damage. Armor and physical reduction handle it.
     const res = elem==='phys' ? 0 : elem==='chaos' ? st.chaosRes : elem==='fire' && f.alteredFlesh
       ? Math.min(90,st.uniques?.has('loreweave') ? 78 : (st.maxElementRes?.fire ?? st.maxRes)+4,st.rawElementRes?.fire ?? st.rawRes) : st.elementRes?.[elem] ?? st.res;
     const pen = elemental && !dot && runtime.mode==='map' ? runtime.mapStats?.enemyPenPct || 0 : 0;

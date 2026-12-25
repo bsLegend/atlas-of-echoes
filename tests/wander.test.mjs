@@ -40,9 +40,9 @@ test('all equipment, bench, jewel and corruption stats have explicit valid tags'
   for (const base of weaponById.values()) for (const mod of base.implicit || []) check(mod.stat);
   const {SYNDICATE_SEQUENCES,DESECRATED_MOD_POOL}=await load('data/leagues');
   const items=Object.entries(weapons).map(([weaponType,[,tags]])=>({slot:'weapon',weaponType,tags}));
-  for (const defenceBase of ['str','dex','int']) {
-    for (const slot of ['helm','chest','gloves','boots','amulet','ring1','belt']) items.push({slot,defenceBase});
-    for (const offhandType of ['focus','shield','quiver']) items.push({slot:'offhand',offhandType,defenceBase});
+  for (const defenseBase of ['str','dex','int']) {
+    for (const slot of ['helm','chest','gloves','boots','amulet','ring1','belt']) items.push({slot,defenseBase});
+    for (const offhandType of ['focus','shield','quiver']) items.push({slot:'offhand',offhandType,defenseBase});
   }
   const mods=[...DESECRATED_MOD_POOL,...Object.values(SYNDICATE_SEQUENCES).flat(),...jewelBones,...corruptions,...VAAL_RING_IMPLICITS,...Object.values(VAAL_IMPLICIT_POOL).flat()];
   for (const item of items) mods.push(...affixPool(item),...benchRecipes({...item,itemLevel:100}));

@@ -542,7 +542,7 @@
       "cat": "protection",
       "stats": {
         "Block chance": 6,
-        "Armour": 36
+        "Armor": 36
       }
     },
     {
@@ -2064,7 +2064,7 @@
         33287,
         53793
       ],
-      "cat": "armour",
+      "cat": "armor",
       "conditional": false,
       "stats": {
         "Physical damage reduction": 2
@@ -2077,16 +2077,16 @@
       "g": 160,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -7123,
       "y": 3229,
       "l": [
         5233,
         33287
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -2103,9 +2103,9 @@
         62017,
         55676
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 36,
+        "Armor": 36,
         "Maximum life": 6
       }
     },
@@ -2239,7 +2239,7 @@
         62429,
         62363
       ],
-      "cat": "armour",
+      "cat": "armor",
       "desc": "Socket a jewel to customize this route."
     },
     {
@@ -2562,9 +2562,9 @@
         40508,
         46897
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 32,
+        "Armor": 32,
         "Maximum energy shield": 16
       }
     },
@@ -3020,16 +3020,16 @@
       "g": 177,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -6470,
       "y": 4563,
       "l": [
         3644,
         54629
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -3429,13 +3429,13 @@
       "g": 185,
       "o": 0,
       "t": "mastery",
-      "name": "Armour Mastery",
+      "name": "Armor Mastery",
       "x": -6196,
       "y": 470,
       "l": [
         25989
       ],
-      "cat": "armour"
+      "cat": "armor"
     },
     {
       "cx": -6196,
@@ -3453,9 +3453,9 @@
         27195,
         7399
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 32,
+        "Armor": 32,
         "Elemental resistances": 12
       }
     },
@@ -4122,7 +4122,7 @@
       "cat": "protection",
       "stats": {
         "Block chance": 2,
-        "Shield armour": 40
+        "Shield armor": 40
       }
     },
     {
@@ -4143,7 +4143,7 @@
       "conditional": false,
       "stats": {
         "Block chance": 6,
-        "Shield armour": 40
+        "Shield armor": 40
       }
     },
     {
@@ -4460,7 +4460,7 @@
       "cat": "protection",
       "stats": {
         "Block chance": 5,
-        "Armour": 24
+        "Armor": 24
       }
     },
     {
@@ -5031,7 +5031,7 @@
       "g": 227,
       "o": 3,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -5652,
       "y": 2899,
       "l": [
@@ -5039,9 +5039,9 @@
         37884,
         65308
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -5058,9 +5058,9 @@
         31928,
         6718
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 46,
+        "Armor": 46,
         "Physical reduction": 4
       }
     },
@@ -5078,9 +5078,9 @@
         32482,
         6718
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 44
+        "Armor": 44
       }
     },
     {
@@ -5138,9 +5138,9 @@
         31928,
         32482
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 28,
+        "Armor": 28,
         "Elemental resistances": 12
       }
     },
@@ -6019,7 +6019,7 @@
         25781,
         13922
       ],
-      "cat": "armour",
+      "cat": "armor",
       "conditional": false,
       "stats": {
         "Physical damage reduction": 2
@@ -6032,7 +6032,7 @@
       "g": 251,
       "o": 2,
       "t": "minor",
-      "name": "Armour and evasion",
+      "name": "Armor and evasion",
       "x": -5026,
       "y": 5908,
       "l": [
@@ -6040,9 +6040,9 @@
         14930,
         13922
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 14
+        "Armor and evasion": 14
       }
     },
     {
@@ -6059,9 +6059,9 @@
         14384,
         25781
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 30,
+        "Armor and evasion": 30,
         "Physical reduction": 2
       }
     },
@@ -6387,16 +6387,16 @@
       "g": 260,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -4818,
       "y": -189,
       "l": [
         3167,
         21413
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -6417,7 +6417,7 @@
       "conditional": false,
       "stats": {
         "Maximum endurance charges #": 1,
-        "Armour": 32
+        "Armor": 32
       }
     },
     {
@@ -6528,7 +6528,7 @@
       "l": [
         34400
       ],
-      "cat": "armour",
+      "cat": "armor",
       "desc": "Socket a jewel to customize this route."
     },
     {
@@ -6711,9 +6711,9 @@
         17251,
         31758
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 30,
+        "Armor": 30,
         "Life regeneration per second": 1
       }
     },
@@ -7230,13 +7230,13 @@
       "g": 293,
       "o": 0,
       "t": "mastery",
-      "name": "Armour Mastery",
+      "name": "Armor Mastery",
       "x": -4260,
       "y": 4509,
       "l": [
         42009
       ],
-      "cat": "armour"
+      "cat": "armor"
     },
     {
       "cx": -4260,
@@ -7252,9 +7252,9 @@
         54340,
         487
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 40,
+        "Armor": 40,
         "Physical reduction": 3
       }
     },
@@ -7680,8 +7680,8 @@
       "l": [
         487
       ],
-      "cat": "armour",
-      "desc": "Double armour but cap physical damage reduction at 60%."
+      "cat": "armor",
+      "desc": "Double armor but cap physical damage reduction at 60%."
     },
     {
       "cx": -3883,
@@ -7698,7 +7698,7 @@
         13703,
         60963
       ],
-      "cat": "armour",
+      "cat": "armor",
       "conditional": false,
       "stats": {
         "Physical damage reduction": 2
@@ -7711,16 +7711,16 @@
       "g": 317,
       "o": 2,
       "t": "minor",
-      "name": "Armour and evasion",
+      "name": "Armor and evasion",
       "x": -3964,
       "y": 5647,
       "l": [
         13703,
         47785
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 14
+        "Armor and evasion": 14
       }
     },
     {
@@ -7737,9 +7737,9 @@
         60963,
         47785
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 36
+        "Armor and evasion": 36
       }
     },
     {
@@ -7841,7 +7841,7 @@
       "g": 321,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -3654,
       "y": 3067,
       "l": [
@@ -7849,9 +7849,9 @@
         50264,
         63048
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -7861,7 +7861,7 @@
       "g": 321,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -3978,
       "y": 3067,
       "l": [
@@ -7869,9 +7869,9 @@
         24383,
         15868
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -8767,7 +8767,7 @@
       "g": 350,
       "o": 0,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -3303,
       "y": 2466,
       "l": [
@@ -8775,9 +8775,9 @@
         50904,
         70112
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -9267,7 +9267,7 @@
       "g": 366,
       "o": 3,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -2992,
       "y": 1933,
       "l": [
@@ -9275,9 +9275,9 @@
         6981,
         47175
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -9294,7 +9294,7 @@
         31628,
         50904
       ],
-      "cat": "armour",
+      "cat": "armor",
       "desc": "Rage, heavy weapons and endurance"
     },
     {
@@ -9485,7 +9485,7 @@
         43374
       ],
       "cat": "physical",
-      "desc": "Gain 25% more armour. You cannot evade."
+      "desc": "Gain 25% more armor. You cannot evade."
     },
     {
       "cx": -2703,
@@ -10343,9 +10343,9 @@
       "l": [
         61262
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 36
+        "Armor and evasion": 36
       }
     },
     {
@@ -10609,7 +10609,7 @@
       "l": [
         49178
       ],
-      "cat": "armour",
+      "cat": "armor",
       "desc": "Socket a jewel to customize this route."
     },
     {
@@ -11114,7 +11114,7 @@
         24865,
         1340
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
         "Physical damage reduction": 2
       }
@@ -11126,16 +11126,16 @@
       "g": 409,
       "o": 2,
       "t": "minor",
-      "name": "Armour and evasion",
+      "name": "Armor and evasion",
       "x": -1729,
       "y": 6360,
       "l": [
         50515,
         1340
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 14
+        "Armor and evasion": 14
       }
     },
     {
@@ -11701,14 +11701,14 @@
       "g": 422,
       "o": 0,
       "t": "mastery",
-      "name": "Armour Mastery",
+      "name": "Armor Mastery",
       "x": -1403,
       "y": 819,
       "l": [
         55485,
         12702
       ],
-      "cat": "armour"
+      "cat": "armor"
     },
     {
       "cx": -1403,
@@ -11726,9 +11726,9 @@
         65034,
         13714
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 46,
+        "Armor": 46,
         "Physical reduction": 4
       }
     },
@@ -13088,16 +13088,16 @@
       "g": 455,
       "o": 2,
       "t": "minor",
-      "name": "Armour and evasion",
+      "name": "Armor and evasion",
       "x": -649,
       "y": 6560,
       "l": [
         34031,
         21435
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 14
+        "Armor and evasion": 14
       }
     },
     {
@@ -13114,7 +13114,7 @@
         24083,
         21435
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
         "Elemental resistances": 5
       }
@@ -13135,7 +13135,7 @@
       ],
       "cat": "projectile",
       "stats": {
-        "Armour and evasion": 30,
+        "Armor and evasion": 30,
         "Elemental resistances": 12
       }
     },
@@ -13146,16 +13146,16 @@
       "g": 456,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": -655,
       "y": 7295,
       "l": [
         24083,
         49416
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -13171,9 +13171,9 @@
       "l": [
         10073
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 44
+        "Armor": 44
       }
     },
     {
@@ -13356,7 +13356,7 @@
       "g": 460,
       "o": 2,
       "t": "notable",
-      "name": "Enigmatic Defence",
+      "name": "Enigmatic Defense",
       "x": -560,
       "y": -6426,
       "l": [
@@ -14448,7 +14448,7 @@
       "g": 476,
       "o": 1,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": 3,
       "y": 4035,
       "l": [
@@ -14458,9 +14458,9 @@
         45227,
         70115
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -14956,9 +14956,9 @@
         16167,
         23122
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 44
+        "Armor": 44
       }
     },
     {
@@ -15121,11 +15121,11 @@
       },
       "stack": {
         "type": "Endurance",
-        "k": "Armour",
+        "k": "Armor",
         "v": 8
       },
       "conditional": true,
-      "desc": "+8% Armour per Endurance charge."
+      "desc": "+8% Armor per Endurance charge."
     },
     {
       "cx": 6,
@@ -16696,8 +16696,8 @@
       "l": [
         8544
       ],
-      "cat": "armour",
-      "desc": "Convert evasion rating to armour."
+      "cat": "armor",
+      "desc": "Convert evasion rating to armor."
     },
     {
       "cx": 1245,
@@ -16888,7 +16888,7 @@
       ],
       "cat": "evasion",
       "conditional": false,
-      "desc": "100% more evasion rating from your equipped body armour."
+      "desc": "100% more evasion rating from your equipped body armor."
     },
     {
       "cx": 1416,
@@ -17485,7 +17485,7 @@
       "cat": "protection",
       "stats": {
         "Block chance": 6,
-        "Armour": 36
+        "Armor": 36
       }
     },
     {
@@ -17535,7 +17535,7 @@
       "g": 547,
       "o": 3,
       "t": "minor",
-      "name": "Armour and evasion",
+      "name": "Armor and evasion",
       "x": 1849,
       "y": 7884,
       "l": [
@@ -17543,9 +17543,9 @@
         58382,
         63033
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion": 14
+        "Armor and evasion": 14
       }
     },
     {
@@ -17562,9 +17562,9 @@
         55281,
         35406
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion from boots and gloves": 50
+        "Armor and evasion from boots and gloves": 50
       }
     },
     {
@@ -17581,9 +17581,9 @@
         55281,
         35406
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour and evasion from body armour": 100
+        "Armor and evasion from body armor": 100
       }
     },
     {
@@ -17593,14 +17593,14 @@
       "g": 547,
       "o": 0,
       "t": "mastery",
-      "name": "Armour Mastery",
+      "name": "Armor Mastery",
       "x": 1849,
       "y": 8219,
       "l": [
         63033,
         58382
       ],
-      "cat": "armour"
+      "cat": "armor"
     },
     {
       "cx": 1871,
@@ -18041,16 +18041,16 @@
       "g": 559,
       "o": 2,
       "t": "minor",
-      "name": "Armour",
+      "name": "Armor",
       "x": 2316,
       "y": -6040,
       "l": [
         29171,
         25409
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 16
+        "Armor": 16
       }
     },
     {
@@ -18067,9 +18067,9 @@
         31103,
         29171
       ],
-      "cat": "armour",
+      "cat": "armor",
       "stats": {
-        "Armour": 44,
+        "Armor": 44,
         "Block chance": 5
       }
     },
@@ -23792,7 +23792,7 @@
       "cat": "protection",
       "stats": {
         "Block chance": 6,
-        "Armour": 36
+        "Armor": 36
       }
     },
     {
@@ -26985,7 +26985,7 @@
         36287
       ],
       "cat": "elemental",
-      "desc": "Gain 25% dodge. Halve your armour and energy shield."
+      "desc": "Gain 25% dodge. Halve your armor and energy shield."
     },
     {
       "cx": 7942,
@@ -28855,9 +28855,9 @@
         }
       ]
     },
-    "armour": {
-      "id": "armour",
-      "name": "Armour Mastery",
+    "armor": {
+      "id": "armor",
+      "name": "Armor Mastery",
       "icon": "",
       "color": "#fb923c",
       "effects": [
@@ -29589,8 +29589,8 @@
       "Slam damage",
       "%"
     ],
-    "Armour": [
-      "Armour",
+    "Armor": [
+      "Armor",
       "%"
     ],
     "Mace damage": [
@@ -29789,8 +29789,8 @@
       "Elemental penetration",
       "%"
     ],
-    "Armour and evasion": [
-      "Armour and evasion",
+    "Armor and evasion": [
+      "Armor and evasion",
       "%"
     ],
     "Cast speed": [
@@ -30001,8 +30001,8 @@
       "Damage after blocking",
       "%"
     ],
-    "Shield armour": [
-      "Shield armour",
+    "Shield armor": [
+      "Shield armor",
       "%"
     ],
     "Energy shield recharge rate": [
@@ -30065,12 +30065,12 @@
       "Projectile hit damage at maximum distance",
       "%"
     ],
-    "Armour and evasion from boots and gloves": [
-      "Armour and evasion from boots and gloves",
+    "Armor and evasion from boots and gloves": [
+      "Armor and evasion from boots and gloves",
       "%"
     ],
-    "Armour and evasion from body armour": [
-      "Armour and evasion from body armour",
+    "Armor and evasion from body armor": [
+      "Armor and evasion from body armor",
       "%"
     ],
     "Maximum elemental resistances": [
@@ -30117,16 +30117,16 @@
           "g": 34,
           "o": 2,
           "t": "minor",
-          "name": "Armour",
+          "name": "Armor",
           "x": -12,
           "y": 483,
           "l": [
             17988,
             0
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour": 24
+            "Armor": 24
           }
         },
         {
@@ -30195,7 +30195,7 @@
           "l": [
             51998
           ],
-          "desc": "Double the armour on your body armour."
+          "desc": "Double the armor on your body armor."
         },
         {
           "cx": 0,
@@ -30229,7 +30229,7 @@
           "l": [
             32115
           ],
-          "desc": "Gain 1% attack speed per 100 armour, up to 35%."
+          "desc": "Gain 1% attack speed per 100 armor, up to 35%."
         },
         {
           "cx": 0,
@@ -30352,7 +30352,7 @@
             63417,
             16093
           ],
-          "desc": "Convert armour and endurance charges into sustained pressure."
+          "desc": "Convert armor and endurance charges into sustained pressure."
         }
       ]
     },
@@ -33374,16 +33374,16 @@
           "g": 463,
           "o": 3,
           "t": "minor",
-          "name": "Armour and evasion",
+          "name": "Armor and evasion",
           "x": 501,
           "y": -870,
           "l": [
             56967,
             0
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour and evasion": 21
+            "Armor and evasion": 21
           }
         },
         {
@@ -33473,16 +33473,16 @@
           "g": 463,
           "o": 4,
           "t": "minor",
-          "name": "Armour and evasion",
+          "name": "Armor and evasion",
           "x": 738,
           "y": -1281,
           "l": [
             11412,
             35750
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour and evasion": 21
+            "Armor and evasion": 21
           }
         },
         {
@@ -33492,16 +33492,16 @@
           "g": 463,
           "o": 2,
           "t": "minor",
-          "name": "Armour and evasion",
+          "name": "Armor and evasion",
           "x": -423,
           "y": -243,
           "l": [
             31700,
             0
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour and evasion": 21
+            "Armor and evasion": 21
           }
         },
         {
@@ -33511,16 +33511,16 @@
           "g": 463,
           "o": 4,
           "t": "minor",
-          "name": "Armour and evasion",
+          "name": "Armor and evasion",
           "x": -1458,
           "y": -258,
           "l": [
             33940,
             31700
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour and evasion": 21
+            "Armor and evasion": 21
           }
         },
         {
@@ -33530,16 +33530,16 @@
           "g": 463,
           "o": 3,
           "t": "minor",
-          "name": "Armour and evasion",
+          "name": "Armor and evasion",
           "x": 0,
           "y": -1005,
           "l": [
             11412,
             0
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour and evasion": 21
+            "Armor and evasion": 21
           }
         },
         {
@@ -33549,16 +33549,16 @@
           "g": 463,
           "o": 3,
           "t": "minor",
-          "name": "Armour and evasion",
+          "name": "Armor and evasion",
           "x": -504,
           "y": -870,
           "l": [
             27604,
             0
           ],
-          "cat": "armour",
+          "cat": "armor",
           "stats": {
-            "Armour and evasion": 21
+            "Armor and evasion": 21
           }
         },
         {
@@ -33590,7 +33590,7 @@
           "l": [
             35185
           ],
-          "desc": "While fortified, gain 25% attack speed and 40% armour."
+          "desc": "While fortified, gain 25% attack speed and 40% armor."
         },
         {
           "cx": 0,
@@ -35086,7 +35086,7 @@
             58454,
             2336
           ],
-          "desc": "Gain 1 energy shield per 5 evasion on your armour."
+          "desc": "Gain 1 energy shield per 5 evasion on your armor."
         },
         {
           "cx": 0,

@@ -35,7 +35,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; crisp?: bo
         // Multisampling extrapolates past thin edges. Out of range, colour and metal would flare up in the bloom.
         diffuseColor.rgb=clamp(diffuseColor.rgb,0.,2.); vec4 matter=clamp(vMat,0.,1.);
         ${bones ? `float dn=0.; if(vGone<0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<-vGone)discard; if(vGone>0.){dn=n3(vRest*.32)*.7+n3(vRest*1.3)*.3; if(dn<vGone)discard;}` : ''}
-        ${bones ? '// Lift dark armour off dark floors, most of all when it is small on screen.\n        #ifdef FAR\n          diffuseColor.rgb=pow(max(diffuseColor.rgb,0.),vec3(.8))*1.2;\n        #else\n          diffuseColor.rgb=pow(max(diffuseColor.rgb,0.),vec3(.9))*1.1;\n        #endif' : ''}
+        ${bones ? '// Lift dark armor off dark floors, most of all when it is small on screen.\n        #ifdef FAR\n          diffuseColor.rgb=pow(max(diffuseColor.rgb,0.),vec3(.8))*1.2;\n        #else\n          diffuseColor.rgb=pow(max(diffuseColor.rgb,0.),vec3(.9))*1.1;\n        #endif' : ''}
         #ifndef FAR
           diffuseColor.rgb*=.8+.4*n3(vRest*vec3(.9,.35,.9)+2.*n3(vRest*.25));
         #endif`)

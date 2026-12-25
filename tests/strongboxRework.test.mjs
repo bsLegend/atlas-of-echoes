@@ -158,10 +158,10 @@ function resetMap(curOverrides = {}) {
 }
 
 test('strongbox affix caps, group uniqueness, and reward totals', () => {
-  assert.equal(rollStrongboxMods('normal', 'box_armour').length, 0);
+  assert.equal(rollStrongboxMods('normal', 'box_armor').length, 0);
 
   for (let i = 0; i < 40; i++) {
-    const magicMods = rollStrongboxMods('magic', 'box_armour');
+    const magicMods = rollStrongboxMods('magic', 'box_armor');
     const mp = magicMods.filter(m => m.slot === 'prefix').length;
     const ms = magicMods.filter(m => m.slot === 'suffix').length;
     assert.ok(mp <= 1 && ms <= 1 && magicMods.length >= 1 && magicMods.length <= 2);
@@ -198,7 +198,7 @@ test('strongbox affix caps, group uniqueness, and reward totals', () => {
 
 test('all 9 strongbox crafting orbs, distance guard, and unique/corrupted locks', () => {
   resetMap();
-  const box = { id: 'b1', boxType: 'box_armour', rarity: 'normal', x: 340, y: 320, state: 'closed', mods: [] };
+  const box = { id: 'b1', boxType: 'box_armor', rarity: 'normal', x: 340, y: 320, state: 'closed', mods: [] };
   runtime.strongboxes = [box];
 
   // Distance check
@@ -350,16 +350,16 @@ test('openStrongbox triggers traps, exile guard, debuffs, and wave unlock gating
 });
 
 test('dropStrongboxLoot honors focus mods, corrupted implicits, mirrored, and bonus pools', () => {
-  // Armour defenceBase focus + corrupted + mirrored
+  // Armor defenseBase focus + corrupted + mirrored
   resetMap();
   dropStrongboxLoot({
     id: 'arm',
-    boxType: 'box_armour',
+    boxType: 'box_armor',
     rarity: 'rare',
     x: 200,
     y: 200,
     mods: [
-      { id: 'mod_armour_base', kind: 'danger', slot: 'prefix', name: 'Base', desc: '', variant: 'int' },
+      { id: 'mod_armor_base', kind: 'danger', slot: 'prefix', name: 'Base', desc: '', variant: 'int' },
       { id: 'mod_corrupted_loot', kind: 'reward', slot: 'suffix', name: 'Corrupt', desc: '', rewardIir: 50 },
       { id: 'mod_mirrored', kind: 'reward', slot: 'suffix', name: 'Mirror', desc: '', val: 2 },
       { id: 'mod_extra_currency', kind: 'reward', slot: 'suffix', name: 'Cur', desc: '', val: 2 },
@@ -374,7 +374,7 @@ test('dropStrongboxLoot honors focus mods, corrupted implicits, mirrored, and bo
   assert.ok(armItems.some(it => it.slot === 'jewel'));
   for (const it of armItems) {
     if (it.rarity !== 'unique' && ['helm', 'gloves', 'boots', 'chest'].includes(it.slot)) {
-      assert.equal(it.defenceBase, 'int');
+      assert.equal(it.defenseBase, 'int');
     }
   }
   const curDrops = runtime.groundLoot.filter(l => l.kind === 'currency');
@@ -421,7 +421,7 @@ test('dropStrongboxLoot honors focus mods, corrupted implicits, mirrored, and bo
 
 test('strongboxPrompt caches DOM across frames and updates immediately on craft', () => {
   resetMap();
-  const box = { id: 'hud_box', boxType: 'box_armour', rarity: 'normal', x: 340, y: 320, state: 'closed', mods: [] };
+  const box = { id: 'hud_box', boxType: 'box_armor', rarity: 'normal', x: 340, y: 320, state: 'closed', mods: [] };
   runtime.strongboxes = [box];
   const sbPrompt = getEl('strongboxPrompt');
   sbPrompt.resetHtmlWrites();

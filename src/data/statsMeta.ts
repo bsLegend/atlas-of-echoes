@@ -99,7 +99,7 @@ export const STAT_META = {
 };
 
 const gearLabels = {
-  globalDefences:'%Increased Global Defences',
+  globalDefenses:'%Increased Global Defenses',
   physAsExtraFire:'%of Physical Damage as Extra Fire Damage', physAsExtraCold:'%of Physical Damage as Extra Cold Damage',
   physAsExtraLight:'%of Physical Damage as Extra Lightning Damage',
   maxSacredWispsBonus:'to Maximum Number of Sacred Wisps', summonedSacredWispsBonus:'to Number of Sacred Wisps Summoned',
@@ -113,8 +113,8 @@ const gearLabels = {
   esRecharge:'%Faster Start of Energy Shield Recharge',
   chaosAttackMinPer100Mp:'Minimum Added Attack Chaos Damage per 100 Maximum Mana',
   chaosAttackMaxPer100Mp:'Maximum Added Attack Chaos Damage per 100 Maximum Mana',
-  mpPct:'%Increased Maximum Mana', armorPct:'%Increased Armour', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
-  hybridLife:'Life and twice as much Armour', hybridPhys:'%Physical Damage and Accuracy',
+  mpPct:'%Increased Maximum Mana', armorPct:'%Increased Armor', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
+  hybridLife:'Life and twice as much Armor', hybridPhys:'%Physical Damage and Accuracy',
   burstStep:'%Cast Speed per Burst Step', burstHit:'%More Burst Hit Damage per Step',
   burstAuto:'%Cast Speed for Automatic Burst',
   moveSpeed:'%Increased Movement Speed', avoidSlow:'%Chance to Avoid Chill, Freeze and Slow',

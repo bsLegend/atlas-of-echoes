@@ -47,7 +47,7 @@ const themeData:Record<string,Theme> = {
     Fettle:{hp:20,hpPct:10}, 'Surging Vitality':{hpPct:8,hpRegen:12}, 'Feast of Flesh':{hpPct:8,lifeOnKill:10}}},
   shield:{label:'Energy Shield',size:'Small',small:{esPct:6},notables:{
     'Energy from Naught':{es:60}, 'Spring Back':{esPct:12,esRecharge:20}, 'Savour the Moment':{esPct:10,esOnKill:12}}},
-  armour:{label:'Armour',size:'Small',small:{armorPct:15},notables:{
+  armor:{label:'Armor',size:'Small',small:{armorPct:15},notables:{
     'Enduring Composure':{armorPct:30,endOnHit:10}, 'Wall of Muscle':{armorPct:25,hpPct:6}, 'Prismatic Carapace':{armorPct:30,maxRes:1}}},
   critical:{label:'Critical Strike Chance',size:'Medium',small:{crit:1},notables:{
     'Pressure Points':{crit:2,dmgPct:8}, 'Quick Getaway':{crit:2,atkSpd:5,speed:5}, 'Precise Retaliation':{critMulti:20}}},

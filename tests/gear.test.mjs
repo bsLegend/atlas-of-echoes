@@ -496,10 +496,10 @@ test('Grace of the Goddess adds each element from Physical Damage and stacks acr
   assert.deepEqual([two.maxSacredWispsBonus,two.summonedSacredWispsBonus],[2,2]);
 });
 
-test('Lost Unity drops in the core pool with exact ranges and raises every defence',()=>{
+test('Lost Unity drops in the core pool with exact ranges and raises every defense',()=>{
   const ring = makeItem('ring1','unique',80,0,{uniqueId:'lost_unity'});
   const [implicit] = ring.implicits;
-  assert.ok(implicit.stat==='globalDefences' && implicit.val>=5 && implicit.val<=7);
+  assert.ok(implicit.stat==='globalDefenses' && implicit.val>=5 && implicit.val<=7);
   assert.deepEqual([ring.rollRanges.elemRes,ring.rollRanges.chaosRes],[[10,20],[23,37]]);
   assert.deepEqual([ring.grantedAuraId,ring.grantedAuraLvl],['herald_of_the_hive',30]);
   const saved = normalizeItem(structuredClone(ring));
@@ -661,12 +661,12 @@ test('weapon range, crit and APS apply to attacks independently of spells',t=>{
   assert.ok(uniqueBow.baseId && !uniqueBow.stats.dmg && !uniqueBow.rollRanges.dmg);
 });
 
-test('fixed equipment bases respect defence type and rarity',()=>{
+test('fixed equipment bases respect defense type and rarity',()=>{
   for (const [slot,opts,stat,min,max] of [
-    ['chest',{defenceBase:'dex'},'eva',220,360],
-    ['chest',{defenceBase:'int'},'es',80,140],['offhand',{offhandType:'focus'},'es',70,130],
-    ['offhand',{offhandType:'shield',defenceBase:'str'},'armor',160,280],
-    ['boots',{defenceBase:'str'},'armor',100,180],['helm',{defenceBase:'int'},'es',40,80]
+    ['chest',{defenseBase:'dex'},'eva',220,360],
+    ['chest',{defenseBase:'int'},'es',80,140],['offhand',{offhandType:'focus'},'es',70,130],
+    ['offhand',{offhandType:'shield',defenseBase:'str'},'armor',160,280],
+    ['boots',{defenseBase:'str'},'armor',100,180],['helm',{defenseBase:'int'},'es',40,80]
   ]) for (const rarity of ['normal','magic','rare']) {
     const range = level => {
       const b = makeItem(slot,rarity,level,0,opts).baseStat;
@@ -746,7 +746,7 @@ test('Maven belts replace the original charge effects',async t=>{
   assert.equal(olesya.moreDot,olesya.effFrenzy*8);
 });
 
-test('unique defences respect elemental caps and attribute tradeoffs',()=>{
+test('unique defenses respect elemental caps and attribute tradeoffs',()=>{
   const lore = equippedStats({chest:unique('loreweave'),offhand:unique('aegis')});
   assert.equal(lore.maxRes,78);
   assert.equal(lore.maxChaosRes,75);
@@ -950,11 +950,11 @@ test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes u
     { tier: 2, minILvl: 50, min: 20, max: 29, weight: 4 },
     { tier: 1, minILvl: 78, min: 30, max: 40, weight: 1 },
   ];
-  for (const defenceBase of ['str', 'dex', 'int']) {
-    const pool = affixPool({ slot: 'gloves', defenceBase, tags: [] });
+  for (const defenseBase of ['str', 'dex', 'int']) {
+    const pool = affixPool({ slot: 'gloves', defenseBase, tags: [] });
     for (const stat of convStats) {
       const entry = pool.find(a => a.stat === stat);
-      assert.ok(entry, `missing ${stat} on ${defenceBase} gloves`);
+      assert.ok(entry, `missing ${stat} on ${defenseBase} gloves`);
       assert.equal(entry.kind, 'prefix');
       assert.equal(entry.affixId, 'physConversion');
       assert.deepEqual(entry.tiers, expectedTiers);
@@ -963,7 +963,7 @@ test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes u
   const otherBases = [
     ...Object.keys(weapons).map(weaponType => ({ slot: 'weapon', weaponType, tags: weapons[weaponType][1] })),
     ...['quiver', 'focus', 'shield'].map(offhandType => ({ slot: 'offhand', offhandType, tags: [] })),
-    ...['helm', 'boots', 'chest', 'ring1', 'belt', 'amulet'].map(slot => ({ slot, defenceBase: 'str', tags: [] })),
+    ...['helm', 'boots', 'chest', 'ring1', 'belt', 'amulet'].map(slot => ({ slot, defenseBase: 'str', tags: [] })),
   ];
   for (const base of otherBases) {
     const pool = affixPool(base);

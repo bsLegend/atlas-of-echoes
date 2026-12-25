@@ -38,7 +38,7 @@ export const UNIQUE_RANGES: Record<string, Record<string, [number, number]>> = {
     maxSacredWispsBonus:[1,1], summonedSacredWispsBonus:[1,1] }
 };
 export const UNIQUE_IMPLICITS: Record<string, { stat:string; min:number; max:number; tier:number; source:string }> = {
-  lost_unity:{ stat:'globalDefences', min:5, max:7, tier:1, source:'base' },
+  lost_unity:{ stat:'globalDefenses', min:5, max:7, tier:1, source:'base' },
   grace_of_the_goddess:{ stat:'spellDamage', min:36, max:40, tier:1, source:'base' }
 };
 
@@ -87,7 +87,7 @@ export const UNIQUES = [
   { id:'wasp_nest',   name:'Wasp Nest',              slot:'weapon',  utier:3, baseId:'imperial_claw', localPhys:130, localFlatChaos:[32,60], localAps:18, localCrit:15, accuracy:160, poisonChance:20, lifeOnHit:8, fx:'wasp_nest', affixLines:["130% Increased Physical Damage", "Added 32 to 60 Chaos Damage", "18% Increased Attack Speed", "15% Increased Critical Strike Chance"] },
   { id:'sire_shards', name:'Sire of Shards',         slot:'weapon',  utier:2, baseId:'maelstrom_staff', extraProj:4, projectileDamage:35, allAttributes:15, lightRes:15, fx:'sire_shards', affixLines:["Projectiles are fired in a nova spread"] },
   // Offhand (7)
-  { id:'aegis',       name:'Aegis Aurora',           slot:'offhand', utier:2, armor:320, es:110, block:12, coldRes:30, maxRes:2, elemRes:10, fx:'aegis', affixLines:["Recover ES equal to 2% of your Armour when Hit (max 10% Max ES per hit)"] },
+  { id:'aegis',       name:'Aegis Aurora',           slot:'offhand', utier:2, armor:320, es:110, block:12, coldRes:30, maxRes:2, elemRes:10, fx:'aegis', affixLines:["Recover ES equal to 2% of your Armor when Hit (max 10% Max ES per hit)"] },
   { id:'squire',      name:'The Squire',             slot:'offhand', utier:0, armor:180, block:10, allAttributes:15, fx:'squire', affixLines:["One-Handed Weapon Mastery: +25% More Damage with Skills while wielding a One-Handed Weapon"] },
   { id:'prism',       name:'Prism Guardian',         slot:'offhand', utier:2, es:75, dex:25, elemRes:18, resEff:25, fx:'prism', affixLines:[] },
   { id:'malig_lens',  name:"Maligaro's Lens",        slot:'offhand', utier:3, eva:140, es:60, aoe:25, elemRes:-25, fx:'lens', affixLines:[] },
@@ -148,7 +148,7 @@ export const UNIQUES = [
   { id:'eternity',    name:'Eternity',               slot:'belt',    utier:0, hp:300, fx:'eternity',  affixLines:["Wayfarer of Eternity: Chance on kill for Eternal Morale, Nightmare, Shadow & Guard stacks (45s)", "Chance on Rare/Boss kill for Eternal Reign (+10% More Dmg & Size, max 10)"] },
   { id:'dyadian',     name:'Dyadian Dawn',           slot:'belt',    utier:2, hp:75, fireRes:30, coldRes:30, fasterIgnite:35, fx:'dyadian', affixLines:["Deal no Physical Damage with Attacks"] },
   { id:'ryslatha',    name:"Ryslatha's Coil",        slot:'belt',    utier:1, str:35, hp:90, stunChance:20, fx:'ryslatha', affixLines:["Wild Strikes: Attacks have 50% chance for +30% More Damage and 50% chance for -20% Less Damage"] },
-  { id:'perseverance',name:'Perseverance',           slot:'belt',    utier:2, hp:55, armorPct:15, evaPct:15, coldRes:25, fx:'perseverance', affixLines:["Permanent Onslaught (+15% Attack/Cast/Move Speed)", "+1% Attack Damage per 200 of the lower of Armour or Evasion (max +80%)"] },
+  { id:'perseverance',name:'Perseverance',           slot:'belt',    utier:2, hp:55, armorPct:15, evaPct:15, coldRes:25, fx:'perseverance', affixLines:["Permanent Onslaught (+15% Attack/Cast/Move Speed)", "+1% Attack Damage per 200 of the lower of Armor or Evasion (max +80%)"] },
   { id:'darkness_enth',name:'Darkness Enthroned',    slot:'belt',    utier:2, hp:70, physFlat:12, crit:2, critMulti:22, elemRes:10, ailmentReduction:30, fx:'darkness_enth', affixLines:["Abyssal Twin Sockets (+75% Jewel Effect)"] },
   { id:'arn_anguish', name:"Arn's Anguish",          slot:'belt',    utier:1, armor:220, fireRes:30, maxEnd:1, armorPct:15, fx:'arn_anguish', affixLines:["Brutal Charges: Each Endurance Charge grants +3% Chance to Deal Double Damage instead of Phys/Elem DR"] },
   { id:'graven_secret',name:"Graven's Secret",       slot:'belt',    utier:1, es:85, lightRes:30, maxPower:1, esPct:15, fx:'graven_secret', affixLines:["Absorption Charges: Each Power Charge grants +3% Elem DR & +4 ES/s Regen instead of Crit Chance"] },
@@ -214,7 +214,7 @@ export const UNIQUES = [
   { id:'ichimonji', name:'Ichimonji', slot:'weapon', utier:3, baseId:'corsair_sword', localPhys:135, localAps:16, resEff:10, fx:'ichimonji', affixLines:["10% Increased Effect of Buffs on you", "Allies' Auras do not affect you"] },
   { id:'rebuke_vaal', name:'Rebuke of the Vaal', slot:'weapon', utier:2, baseId:'vaal_blade', localFlatPhys:[25,45], localFlatCold:[25,50], localFlatLight:[10,90], localFlatChaos:[20,40], localAps:12, fx:'rebuke_vaal', affixLines:["Massive flat added damage of all types"] },
   { id:'dreamfeather', name:'Dreamfeather', slot:'weapon', utier:2, baseId:'eternal_sword', localPhys:120, localAps:15, accuracy:200, moveSpeed:8, fx:'dreamfeather', affixLines:["1% Increased Attack Damage per 450 Evasion Rating"] },
-  { id:'replica_dream', name:'Replica Dreamfeather', slot:'weapon', utier:1, baseId:'eternal_sword', localPhys:120, localAps:15, armorPct:20, moveSpeed:8, fx:'replica_dream', affixLines:["1% Increased Attack Damage per 450 Armour"] },
+  { id:'replica_dream', name:'Replica Dreamfeather', slot:'weapon', utier:1, baseId:'eternal_sword', localPhys:120, localAps:15, armorPct:20, moveSpeed:8, fx:'replica_dream', affixLines:["1% Increased Attack Damage per 450 Armor"] },
   { id:'soul_taker', name:'Soul Taker', slot:'weapon', utier:1, baseId:'siege_axe', localPhys:160, localAps:18, coldRes:25, fx:'soul_taker', affixLines:["Insufficient Mana doesn't prevent your Melee Attacks", "Your Physical Damage can Chill"] },
   { id:'jack_axe', name:'Jack, the Axe', slot:'weapon', utier:2, baseId:'vaal_hatchet', localPhys:155, localFlatPhys:[18,35], bleedChance:30, physDotMulti:25, fx:'jack_axe', affixLines:["Grants Level 20 Thirst for Blood Aura"] },
   { id:'mage_caged', name:'Cane of Kulemak', slot:'weapon', utier:1, baseId:'serpentine_staff', spellDamage:55, chaosDmgPct:35, skillLvl:2, castSpeed:15, fx:'cane_kulemak', affixLines:["Veiled Masterpiece: Huge Spell/Chaos/Support scaling"] },
@@ -222,7 +222,7 @@ export const UNIQUES = [
   // === NEW OFFHANDS & QUIVERS (25) ===
   { id:'saffell_frame', name:"Saffell's Frame", slot:'offhand', utier:2, es:65, armor:120, maxRes:4, elemRes:15, spellBlock:15, fx:'saffell', affixLines:["Cannot Block Attack Damage", "+4% to all Maximum Elemental Resistances"] },
   { id:'rise_phoenix', name:'Rise of the Phoenix', slot:'offhand', utier:2, armor:220, es:75, fireRes:40, maxRes:2, hpRegen:35, fx:'rise_phoenix', affixLines:["+5% to Maximum Fire Resistance", "Regenerate Life per second while on Low Life"] },
-  { id:'lioneye_remorse', name:"Lioneye's Remorse", slot:'offhand', utier:2, armor:650, hp:160, block:12, moveSpeed:-5, fx:'lioneye_remorse', affixLines:["Massive Armour & Flat Life Shield"] },
+  { id:'lioneye_remorse', name:"Lioneye's Remorse", slot:'offhand', utier:2, armor:650, hp:160, block:12, moveSpeed:-5, fx:'lioneye_remorse', affixLines:["Massive Armor & Flat Life Shield"] },
   { id:'surrender', name:'The Surrender', slot:'offhand', utier:1, armor:480, hp:85, block:14, fx:'surrender', affixLines:["Recover 250 Life when you Block"] },
   { id:'tukohama_fort', name:"Tukohama's Fortress", slot:'offhand', utier:1, armor:320, hp:90, block:10, fx:'tukohama_fort', affixLines:["Blood Magic: Spend Life instead of Mana", "+1 to maximum number of Summoned Totems"] },
   { id:'redblade_banner', name:'Redblade Banner', slot:'offhand', utier:2, armor:220, hp:65, block:10, fireRes:25, fx:'redblade_banner', affixLines:["Warcries have infinite Power & 50% Increased Cooldown Recovery"] },
@@ -233,7 +233,7 @@ export const UNIQUES = [
   { id:'mahuxotl', name:"Mahuxotl's Machination", slot:'offhand', utier:0, armor:280, es:95, hp:70, chaosRes:25, fx:'mahuxotl', affixLines:["Grants Divine Flesh, Eternal Youth, Immortal Ambition & Vaal Pact", "Everlasting Sacrifice: +5% Max All Res on full ES"] },
   { id:'dawnbreaker', name:'Dawnbreaker', slot:'offhand', utier:2, armor:240, eva:240, block:14, fireRes:30, physDr:10, fx:'dawnbreaker', affixLines:["20% of Cold & Lightning Damage taken as Fire Damage"] },
   { id:'mageguard', name:"Daresso's Courage", slot:'offhand', utier:3, armor:160, eva:160, block:12, elemRes:15, fx:'daresso_courage', affixLines:["+30% Chance to Block Spell Damage on Low Life"] },
-  { id:'titucius', name:"Titucius' Span", slot:'offhand', utier:3, armor:320, block:12, physDr:8, fx:'titucius', affixLines:["Extra Armour against Projectile Attacks"] },
+  { id:'titucius', name:"Titucius' Span", slot:'offhand', utier:3, armor:320, block:12, physDr:8, fx:'titucius', affixLines:["Extra Armor against Projectile Attacks"] },
   { id:'kaltenhalt', name:'Kaltenhalt', slot:'offhand', utier:3, eva:180, coldRes:40, maxRes:1, fx:'kaltenhalt', affixLines:["Reflects Cold Damage to Melee Attackers"] },
   { id:'skirmish', name:'Skirmish', slot:'offhand', utier:3, manaOnKill:8, int:20, fireRes:20, fx:'skirmish', affixLines:["+1 to maximum number of Summoned Totems"] },
   { id:'hyrri_bite', name:"Hyrri's Bite", slot:'offhand', utier:3, str:20, dex:20, int:20, aoe:12, attackSpeed:10, fx:'hyrri_bite', affixLines:["Great all-around leveling Quiver"] },
@@ -246,14 +246,14 @@ export const UNIQUES = [
   { id:'scorned_quiver', name:'The Poised Prism', slot:'offhand', utier:2, allAttributes:20, elementalAttack:22, fx:'poised_prism', affixLines:["Added Fire/Cold/Lightning Damage scaling with Str/Dex/Int"] },
   { id:'widowhail_q', name:"Broadhead's Flight", slot:'offhand', utier:3, physAttack:20, attackSpeed:8, pierce:1, fx:'broadhead_flight', affixLines:["Arrows deal extra Bleeding damage"] },
 
-  // === NEW BODY ARMOURS (30) ===
+  // === NEW BODY ARMORS (30) ===
   { id:'hyrri_ire', name:"Hyrri's Ire", slot:'chest', utier:1, eva:580, dex:45, coldAttack:65, dodge:10, fx:'hyrri_ire', affixLines:["Massive flat Cold Damage to Bow Attacks & Spell Suppression"] },
   { id:'queen_forest', name:'Queen of the Forest', slot:'chest', utier:2, eva:720, hp:65, fireRes:25, coldRes:25, lightRes:25, moveSpeed:15, fx:'qotf', affixLines:["+1% Movement Speed per 450 Evasion Rating (max +75%)"] },
   { id:'kintsugi', name:'Kintsugi', slot:'chest', utier:2, eva:380, hp:65, fireRes:30, dodge:6, fx:'kintsugi', affixLines:["35% Less Damage Taken if you have not been Hit Recently"] },
   { id:'cospri_will', name:"Cospri's Will", slot:'chest', utier:2, eva:320, chaosRes:40, poisonChance:30, fx:'cospri_will', affixLines:["Enemies can have 1 additional Curse", "Always Poison Cursed Enemies on Hit"] },
   { id:'covenant', name:'The Covenant', slot:'chest', utier:1, es:240, hpPct:10, int:30, chaosAttack:45, fx:'the_covenant', affixLines:["Skills have Added Chaos Damage equal to Level 29 Added Chaos"] },
-  { id:'doryani_proto', name:"Doryani's Prototype", slot:'chest', utier:0, armor:650, hp:70, lightRes:-60, fx:'doryani_proto', affixLines:["Nearby Enemies' Lightning Resistance equals yours", "Armour applies to Lightning Damage taken"] },
-  { id:'fourth_vow', name:'The Fourth Vow', slot:'chest', utier:1, armor:720, chaosRes:30, hpRegen:25, fx:'fourth_vow', affixLines:["Armour also applies to Chaos Damage taken from Hits"] },
+  { id:'doryani_proto', name:"Doryani's Prototype", slot:'chest', utier:0, armor:650, hp:70, lightRes:-60, fx:'doryani_proto', affixLines:["Nearby Enemies' Lightning Resistance equals yours", "Armor applies to Lightning Damage taken"] },
+  { id:'fourth_vow', name:'The Fourth Vow', slot:'chest', utier:1, armor:720, chaosRes:30, hpRegen:25, fx:'fourth_vow', affixLines:["Armor also applies to Chaos Damage taken from Hits"] },
   { id:'utula_hunger', name:"Utula's Hunger", slot:'chest', utier:1, hp:900, armor:320, fx:'utula_hunger', affixLines:["+900 Maximum Life if there are no Life modifiers on other equipped Gear"] },
   { id:'cloak_flame', name:'Cloak of Flame', slot:'chest', utier:2, es:120, fireRes:50, igniteChance:25, physDr:20, fx:'cloak_flame', affixLines:["40% of Physical Damage taken as Fire Damage"] },
   { id:'incandescent', name:'Incandescent Heart', slot:'chest', utier:2, armor:220, es:220, extraChaos:18, physDr:10, fx:'incandescent_heart', affixLines:["25% of Elemental Damage from Hits taken as Chaos Damage"] },
@@ -265,10 +265,10 @@ export const UNIQUES = [
   { id:'gruthkul_pelt', name:"Gruthkul's Pelt", slot:'chest', utier:2, armor:420, hp:220, physDmgPct:65, hpRegen:60, fx:'gruthkul_pelt', affixLines:["Cannot cast Spells, including triggered and Totem Spells", "Auras still work"] },
   { id:'vis_mortis', name:'Vis Mortis', slot:'chest', utier:2, es:220, mp:55, chaosRes:25, fx:'vis_mortis', affixLines:["Minions gain 15% of Elemental Damage as Extra Chaos Damage"] },
   { id:'victario_infl', name:"Victario's Influence", slot:'chest', utier:2, eva:240, es:120, resEff:25, aoe:25, fx:'victario_infl', affixLines:["Socketed Auras have 30% Increased Reservation Efficiency & Effect"] },
-  { id:'skin_loyal', name:'Skin of the Loyal', slot:'chest', utier:2, skillLvl:1, armorPct:100, evaPct:100, esPct:100, fx:'skin_loyal', affixLines:["+1 to Level of Socketed Gems", "100% Increased Global Defences"] },
+  { id:'skin_loyal', name:'Skin of the Loyal', slot:'chest', utier:2, skillLvl:1, armorPct:100, evaPct:100, esPct:100, fx:'skin_loyal', affixLines:["+1 to Level of Socketed Gems", "100% Increased Global Defenses"] },
   { id:'skin_lords', name:'Skin of the Lords', slot:'chest', utier:1, skillLvl:2, armorPct:100, evaPct:100, esPct:100, fx:'skin_lords', affixLines:["+2 to Level of Socketed Gems", "Grants a random Keystone Passive"] },
   { id:'bronns_lithe', name:"Bronn's Lithe", slot:'chest', utier:2, eva:420, moveSpeed:15, attackSpeed:15, dmgPct:40, fx:'bronns_lithe', affixLines:["+5 to Level of Socketed Movement Gems"] },
-  { id:'perfect_form', name:'The Perfect Form', slot:'chest', utier:2, eva:460, dex:40, coldRes:30, dodge:8, fx:'perfect_form', affixLines:["Arctic Armour has no Reservation", "Phase Acrobatics"] },
+  { id:'perfect_form', name:'The Perfect Form', slot:'chest', utier:2, eva:460, dex:40, coldRes:30, dodge:8, fx:'perfect_form', affixLines:["Arctic Armor has no Reservation", "Phase Acrobatics"] },
   { id:'beast_fur', name:'The Beast Fur Shawl', slot:'chest', utier:2, es:280, spellDamage:35, castSpeed:10, fx:'beast_fur', affixLines:["35% Increased Energy Shield Recovery Rate"] },
   { id:'death_oath', name:"Death's Oath", slot:'chest', utier:2, armor:380, allAttributes:45, chaosRes:25, fx:'death_oath', affixLines:["Grants Level 20 Death Aura: Deals Chaos DoT to nearby enemies"] },
   { id:'tinkerskin', name:'Tinkerskin', slot:'chest', utier:2, eva:260, es:120, hp:70, cdr:15, fx:'tinkerskin', affixLines:["Recover Life & ES when your Traps trigger"] },
@@ -276,7 +276,7 @@ export const UNIQUES = [
   { id:'dendrobate', name:'Dendrobate', slot:'chest', utier:3, eva:240, es:110, chaosRes:25, poisonChance:30, ailmentDuration:25, fx:'dendrobate', affixLines:["Socketed Gems are supported by Level 10 Chance to Poison"] },
   { id:'fleshcrafter', name:'Fleshcrafter', slot:'chest', utier:2, es:220, allAttributes:20, chaosRes:25, fx:'fleshcrafter', affixLines:["Minions ignore Monster Elemental Resistances"] },
   { id:'restless_ward', name:'The Restless Ward', slot:'chest', utier:2, eva:260, es:120, hp:65, moveSpeed:15, hpRegen:25, fx:'restless_ward', affixLines:["+20 Life Regen per Endurance Charge", "+6% Move Speed per Frenzy Charge"] },
-  { id:'thousand_ribbons', name:'Thousand Ribbons', slot:'chest', utier:3, hp:30, mp:30, elemRes:15, fireAttack:10, coldAttack:10, lightAttack:10, fx:'thousand_ribbons', affixLines:["Iconic leveling body armour"] },
+  { id:'thousand_ribbons', name:'Thousand Ribbons', slot:'chest', utier:3, hp:30, mp:30, elemRes:15, fireAttack:10, coldAttack:10, lightAttack:10, fx:'thousand_ribbons', affixLines:["Iconic leveling body armor"] },
 
   // === NEW HELMETS (25) ===
   { id:'rat_nest', name:"Rat's Nest", slot:'helm', utier:3, eva:220, attackSpeed:15, attackCrit:3, moveSpeed:10, iir:20, fx:'rats_nest', affixLines:["10% Reduced Character Size"] },
@@ -364,7 +364,7 @@ export const UNIQUES = [
   { id:'nomic_belt', name:'Faminebind', slot:'belt', utier:3, coldRes:25, flaskRecovery:20, fx:'faminebind', affixLines:["Reduced Flask Charges used"] },
   { id:'retaliation_charm', name:'String of Servitude', slot:'belt', utier:2, elemRes:30, allAttributes:20, fx:'string_servitude', affixLines:["Triple Implicit Modifiers"] },
   { id:'belt_deceiver', name:'Belt of the Deceiver', slot:'belt', utier:3, str:25, hp:45, elemRes:12, fx:'belt_deceiver', affixLines:["Nearby Enemies are Intimidated (+10% Damage taken)"] },
-  { id:'warden_brand_b', name:"Gluttony", slot:'belt', utier:2, hp:70, mp:55, fx:'gluttony', affixLines:["You have 0 Armour & Evasion", "+15 Life and +6 Mana gained for each enemy Hit"] },
+  { id:'warden_brand_b', name:"Gluttony", slot:'belt', utier:2, hp:70, mp:55, fx:'gluttony', affixLines:["You have 0 Armor & Evasion", "+15 Life and +6 Mana gained for each enemy Hit"] },
 
   // === NEW AMULETS & RINGS (25) ===
   { id:'carnage_heart', name:'Carnage Heart', slot:'amulet', utier:3, allAttributes:45, elemRes:20, physLeech:1, fx:'carnage_heart', affixLines:["40% Increased Damage while Leeching"] },
@@ -396,11 +396,11 @@ export const UNIQUES = [
 
 export const MAGES_LEGACIES = {
   amethyst:    { id:'amethyst',    name:'Legacy of Amethyst',    icon:'\uE13B', color:'#c084fc', desc:'+55% Chaos Resistance', stats:{ chaosRes:55 } },
-  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'\uE125', color:'#94a3b8', desc:'+35% Armour', stats:{ armorPct:35 } },
+  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'\uE125', color:'#94a3b8', desc:'+35% Armor', stats:{ armorPct:35 } },
   bismuth:     { id:'bismuth',     name:'Legacy of Bismuth',     icon:'\uE125', color:'#38bdf8', desc:'+45% All Elemental Resistances', stats:{ elemRes:45 } },
   diamond:     { id:'diamond',     name:'Legacy of Diamond',     icon:'\uE113', color:'#fde047', desc:'+4% Crit Chance & +25% Crit Multiplier', stats:{ crit:4, critMulti:25 } },
   gold:        { id:'gold',        name:'Legacy of Gold',        icon:'\uE108', color:'#fbbf24', desc:'+45% Item Rarity', stats:{ iir:45 } },
-  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'\uE105', color:'#cbd5e1', desc:'+650 Armour', stats:{ armor:650 } },
+  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'\uE105', color:'#cbd5e1', desc:'+650 Armor', stats:{ armor:650 } },
   jade:        { id:'jade',        name:'Legacy of Jade',        icon:'\uE11C', color:'#4ade80', desc:'+650 Evasion', stats:{ eva:650 } },
   quicksilver: { id:'quicksilver', name:'Legacy of Quicksilver', icon:'\uE10E', color:'#7dd3fc', desc:'+24% Attack & Cast Speed and +20% Movement Speed', stats:{ atkSpd:24, moveSpeed:20 } },
   ruby:        { id:'ruby',        name:'Legacy of Ruby',        icon:'\uE138', color:'#f87171', desc:'+55% Fire Res & +2% Max Elemental Res', stats:{ fireRes:55, maxRes:2 } },
@@ -544,7 +544,7 @@ export const UNIQUE_FLAVOR = {
   omni:        '"When all paths are known, no resistance can stand."',
   defiance_dest:'"Fate refuses to claim a heart still stubbornly beating."',
   stranglegasp:'"Four vows knotted tightly around a single throat."',
-  presence_chay:'"Dreamers fear the void; the sleeper makes it armour."',
+  presence_chay:'"Dreamers fear the void; the sleeper makes it armor."',
   impresence:  '"A lingering dread weighs down every nearby soul."',
   replica_df:  '"A stolen scale still burns with dragonfire mastery."',
   ryslatha:    '"Wild fury swings between mercy and annihilation."',

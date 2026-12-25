@@ -376,7 +376,7 @@ export function craftStrongbox(boxId: string, orbId: string): boolean {
       bannerMsg = `\uE138 VAAL STRONGBOX: Corrupted & added +${added} modifier${added === 1 ? '' : 's'}!`;
       bannerCls = 'text-red-300';
     } else if (outcome === 2) {
-      const gearTypes = new Set(['box_armour', 'box_blacksmith', 'box_jeweller', 'box_echo']);
+      const gearTypes = new Set(['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo']);
       if (gearTypes.has(box.boxType) && !box.mods.some(m => m.id === 'mod_corrupted_loot')) {
         box.mods.push({
           id: 'mod_corrupted_loot',

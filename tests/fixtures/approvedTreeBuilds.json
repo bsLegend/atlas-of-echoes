@@ -3,7 +3,7 @@
     "spec": "Juggernaut",
     "title": "Iron fault",
     "loadout": "Ground Slam / mace + shield",
-    "tip": "Build endurance through incoming hits and widen Ground Slam. Check how often armour bonuses hit the physical reduction cap.",
+    "tip": "Build endurance through incoming hits and widen Ground Slam. Check how often armor bonuses hit the physical reduction cap.",
     "hero": 0,
     "sub": 0,
     "skill": [
@@ -2051,7 +2051,7 @@
     "spec": "Champion",
     "title": "Bannerless",
     "loadout": "Reave / dual swords + auras",
-    "tip": "Use aura efficiency to fit offence and defence. Compare the trip to reservation with a nearby sword wheel.",
+    "tip": "Use aura efficiency to fit offence and defense. Compare the trip to reservation with a nearby sword wheel.",
     "hero": 5,
     "sub": 2,
     "skill": [
@@ -2990,7 +2990,7 @@
     "spec": "Trickster",
     "title": "Ghost current",
     "loadout": "Frostbolt / wand + evasion + energy shield",
-    "tip": "Combine Frostbolt with separate body armour and helmet scaling. Compare Polymath bonuses from distinct mastery families.",
+    "tip": "Combine Frostbolt with separate body armor and helmet scaling. Compare Polymath bonuses from distinct mastery families.",
     "hero": 3,
     "sub": 1,
     "skill": [

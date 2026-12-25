@@ -4,7 +4,7 @@ import { getPlayerStats, load, setup } from './brandTotemFixture.mjs';
 
 const { CLASSES } = await load('data/classes');
 
-test('each class gains its starting attributes before pool and defence scaling', () => {
+test('each class gains its starting attributes before pool and defense scaling', () => {
   const hero = setup();
   for (const [id, str, dex, int] of [
     ['berserker', 15, 7, 7],

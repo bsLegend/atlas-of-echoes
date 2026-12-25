@@ -109,7 +109,7 @@ export interface Item {
   handedness?: '1h' | '2h' | 'offhand';
   tags: ItemTag[];
   hiddenTags?: ItemTag[];
-  defenceBase?: 'str' | 'dex' | 'int';
+  defenseBase?: 'str' | 'dex' | 'int';
   prefixes: RolledAffix[];
   suffixes: RolledAffix[];
   uid: string;

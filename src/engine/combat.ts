@@ -72,7 +72,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { MAX_DODGE, armourReduction, skillBaseCrit, avoidsSlow, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
+import { MAX_DODGE, armorReduction, skillBaseCrit, avoidsSlow, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
 import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
@@ -87,7 +87,7 @@ import { openModal } from '../ui/modals/modalManager';
 
 import { emit } from '../events';
 import { ascendancyFlags, checkAscendancyMilestone } from './ascendancy';
-import { absorbAscendancyDamage, armourMultiplier, ascCombat, empoweredSlam,
+import { absorbAscendancyDamage, armorMultiplier, ascCombat, empoweredSlam,
   handleLeech, mitigateElements, isElite, onAscendancyHit, persistentDummy, queueAftershocks } from './ascendancyEffects';
 
 const FLAME_DASH_WALL_GAP = 14;
@@ -1627,7 +1627,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     : 1;
   const maimPhysMult = (e.maimT || 0) > 0 ? 1.15 : 1.0;
   const armored = !!e.mods?.some(m=>m.id==='armored');
-  const armorMult = armourMultiplier(e,armored,st.masteryFlags.has('phys_ignore_arm'))+cm.physDrDelta/100;
+  const armorMult = armorMultiplier(e,armored,st.masteryFlags.has('phys_ignore_arm'))+cm.physDrDelta/100;
   const chaosMult = (resistanceLoss(e,'chaos',st.tree)+(v.chaosPen||0)/100+(a(27096)&&target.range<240?.2:0)+(e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1) + cm.chaosResDelta/100 + (asc.consumingQuestions ? 0.15 : 0)) * witherMultiplier(e);
   const exposure = asc.turningOfTheSeasons && Math.hypot(e.x-p.x,e.y-p.y)<=260 ? 0.15 : 0;
   const invertElem = !!(st.masteryFlags?.has('elem_invert') && Math.random() < 0.25);
@@ -2698,7 +2698,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if(a(9271)&&p.hp<p.maxHp*.5&&ready('guardCd',8)) remember('guard',3);
       if(has(11239)&&ready('wind',3)) dmg*=.7;
       if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1, st);
-      const totalPhysDr = Math.min(st.maxPhysDr, armourReduction(st.armor) + (st.physDr || 0) + st.jadeDr) / 100;
+      const totalPhysDr = Math.min(st.maxPhysDr, armorReduction(st.armor) + (st.physDr || 0) + st.jadeDr) / 100;
       if (dmgType === 'phys' && totalPhysDr > 0) {
         if(has(58556)) p.es=Math.min(p.maxEs,p.es+.04*dmg*totalPhysDr);
         dmg *= (1 - totalPhysDr);

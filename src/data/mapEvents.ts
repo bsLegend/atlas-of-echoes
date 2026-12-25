@@ -70,7 +70,7 @@ export const SHRINES: Record<string, any> = {
     color: '#94a3b8',
     duration: 45,
     weight: 10,
-    playerDesc: '+100% Armour & Evasion, +25% Phys DR, Immune to Chill/Freeze/Stun',
+    playerDesc: '+100% Armor & Evasion, +25% Phys DR, Immune to Chill/Freeze/Stun',
     monsterDesc: '+40% Damage Reduction'
   },
   shrine_gloom: {
@@ -119,13 +119,13 @@ export function rollRandomShrineId(excludeId?: string): string {
 }
 
 export const STRONGBOX_TYPES: Record<string, any> = {
-  box_armour: {
-    id: 'box_armour',
-    name: "Armourer's Strongbox",
+  box_armor: {
+    id: 'box_armor',
+    name: "Armorer's Strongbox",
     icon: '\uE105',
     color: '#94a3b8',
     weight: 20,
-    desc: '4–7 Armour pieces (Helm, Chest, Gloves, Boots, Offhand) with +50% Rarity'
+    desc: '4–7 Armor pieces (Helm, Chest, Gloves, Boots, Offhand) with +50% Rarity'
   },
   box_blacksmith: {
     id: 'box_blacksmith',
@@ -222,11 +222,11 @@ export const STRONGBOX_PREFIX_MODS: StrongboxModTemplate[] = [
   { id: 'mod_onslaught_guards', slot: 'prefix', kind: 'danger', group: 'guard_buff',      name: 'Guards Have Onslaught & Frenzy',   desc: 'Guards gain +30% Speed, +30% Attack Speed & +25% Damage',            weight: 13, rewardIiq: 25, rewardIir: 45 },
   { id: 'mod_summon_skeletons', slot: 'prefix', kind: 'danger', group: 'guard_skeletons', name: 'Summons Skeletons',                desc: 'Raises 2 waves of 5 Skeletons during ambush',                        weight: 12, rewardIiq: 20, rewardIir: 30 },
   {
-    id: 'mod_armour_base', slot: 'prefix', kind: 'danger', group: 'box_focus',
-    name: 'Specialized Armour Base', desc: 'Contained Armours are {variantLabel}-Based',
-    weight: 10, allowedTypes: ['box_armour'], rewardIiq: 0, rewardIir: 35,
+    id: 'mod_armor_base', slot: 'prefix', kind: 'danger', group: 'box_focus',
+    name: 'Specialized Armor Base', desc: 'Contained Armor Pieces are {variantLabel}-Based',
+    weight: 10, allowedTypes: ['box_armor'], rewardIiq: 0, rewardIir: 35,
     variants: [
-      { id: 'str', label: 'Armour (Str)' },
+      { id: 'str', label: 'Armor (Str)' },
       { id: 'dex', label: 'Evasion (Dex)' },
       { id: 'int', label: 'Energy Shield (Int)' }
     ]
@@ -257,8 +257,8 @@ export const STRONGBOX_SUFFIX_MODS: StrongboxModTemplate[] = [
   { id: 'mod_iir',               slot: 'suffix', kind: 'reward', group: 'suf_iir',     name: 'Increased Contained Rarity',   desc: '+{val}% Increased Rarity of Contained Items',                  weight: 28, min: 60, max: 160 },
   { id: 'mod_add_items',         slot: 'suffix', kind: 'reward', group: 'suf_add',     name: 'Additional Contained Items',   desc: 'Contains +{val} Additional Items',                             weight: 24, min: 2,  max: 6 },
   { id: 'mod_chest_level',       slot: 'suffix', kind: 'reward', group: 'suf_lvl',     name: 'Elevated Chest Level',         desc: '+{val} to Chest Level (Higher Item Level)',                    weight: 16, min: 1,  max: 3 },
-  { id: 'mod_high_tier',         slot: 'suffix', kind: 'reward', group: 'suf_tier',    name: 'Masterwork Gear',              desc: 'Contained Gear drops {val} Loot Tier(s) higher',                   weight: 15, min: 1,  max: 2, allowedTypes: ['box_armour', 'box_blacksmith', 'box_jeweller', 'box_echo'] },
-  { id: 'mod_corrupted_loot',    slot: 'suffix', kind: 'reward', group: 'suf_corrupt', name: 'Vaal-Touched Coffer',          desc: 'Contained Gear is Corrupted with a Vaal Implicit (+50% IIR)',  weight: 12, allowedTypes: ['box_armour', 'box_blacksmith', 'box_jeweller', 'box_echo'], rewardIir: 50 },
+  { id: 'mod_high_tier',         slot: 'suffix', kind: 'reward', group: 'suf_tier',    name: 'Masterwork Gear',              desc: 'Contained Gear drops {val} Loot Tier(s) higher',                   weight: 15, min: 1,  max: 2, allowedTypes: ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo'] },
+  { id: 'mod_corrupted_loot',    slot: 'suffix', kind: 'reward', group: 'suf_corrupt', name: 'Vaal-Touched Coffer',          desc: 'Contained Gear is Corrupted with a Vaal Implicit (+50% IIR)',  weight: 12, allowedTypes: ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo'], rewardIir: 50 },
   { id: 'mod_guaranteed_unique', slot: 'suffix', kind: 'reward', group: 'suf_unique',  name: 'Unique Vault',                 desc: 'Contains 1 Additional Unique Item',                            weight: 8,  min: 1,  max: 1 },
   { id: 'mod_mirrored',          slot: 'suffix', kind: 'reward', group: 'suf_mirror',  name: 'Mirrored Coffer',              desc: 'Contained Items are Duplicated',                               weight: 6,  min: 2,  max: 2 },
   { id: 'mod_extra_currency',    slot: 'suffix', kind: 'reward', group: 'suf_cur',     name: 'Treasury Cache',               desc: 'Contains +{val} Additional Currency Orbs',                     weight: 14, min: 2,  max: 5 },
@@ -313,7 +313,7 @@ export function rollStrongboxTypeId(): string {
     r -= (t.weight || 1);
     if (r <= 0) return t.id;
   }
-  return 'box_armour';
+  return 'box_armor';
 }
 
 export function rollStrongboxRarity(rareFloor = false, bonusRareChancePct = 0): 'normal' | 'magic' | 'rare' | 'unique' {
@@ -555,7 +555,7 @@ export interface StrongboxTotals {
   extraJewels: number;
   extraCores: number;
   extraFragments: number;
-  defenceBase: 'str' | 'dex' | 'int' | null;
+  defenseBase: 'str' | 'dex' | 'int' | null;
   weaponCategory: 'martial' | 'caster' | null;
   jewelleryType: 'ring' | 'amulet' | 'belt' | null;
   prefixCount: number;
@@ -583,7 +583,7 @@ export function computeStrongboxTotals(box: Pick<StrongboxEntity, 'rarity' | 'mo
   let extraJewels = 0;
   let extraCores = 0;
   let extraFragments = 0;
-  let defenceBase: 'str' | 'dex' | 'int' | null = null;
+  let defenseBase: 'str' | 'dex' | 'int' | null = null;
   let weaponCategory: 'martial' | 'caster' | null = null;
   let jewelleryType: 'ring' | 'amulet' | 'belt' | null = null;
   let prefixCount = 0;
@@ -612,8 +612,8 @@ export function computeStrongboxTotals(box: Pick<StrongboxEntity, 'rarity' | 'mo
       case 'mod_extra_jewels': extraJewels += (m.val || 0); break;
       case 'mod_extra_cores': extraCores += (m.val || 0); break;
       case 'mod_extra_fragments': extraFragments += (m.val || 0); break;
-      case 'mod_armour_base':
-        if (m.variant === 'str' || m.variant === 'dex' || m.variant === 'int') defenceBase = m.variant;
+      case 'mod_armor_base':
+        if (m.variant === 'str' || m.variant === 'dex' || m.variant === 'int') defenseBase = m.variant;
         break;
       case 'mod_weapon_focus':
         if (m.variant === 'martial' || m.variant === 'caster') weaponCategory = m.variant;
@@ -640,7 +640,7 @@ export function computeStrongboxTotals(box: Pick<StrongboxEntity, 'rarity' | 'mo
     extraJewels,
     extraCores,
     extraFragments,
-    defenceBase,
+    defenseBase,
     weaponCategory,
     jewelleryType,
     prefixCount,

@@ -463,7 +463,7 @@ export const Engine3D = {
         grp.add(model.root);
         this.propObjs.push({ pr, grp, model });
       } else if (pr.type === 'chest') {
-        const model = createEventModel('box_armour');
+        const model = createEventModel('box_armor');
         model.root.scale.setScalar(.62);
         grp.add(model.root);
         this.propObjs.push({ pr, grp, chestModel: model });

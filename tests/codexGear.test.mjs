@@ -38,7 +38,7 @@ test('listed item level ranges match weapon drops', () => {
 
 test('Codex pools match dropped items', () => {
   for (const { id, item } of gearBases.filter(b => !b.item.jewel && b.item.slot !== 'weapon')) {
-    const drop = makeItem(item.slot, 'rare', 100, 0, { offhandType: item.offhandType, defenceBase: item.defenceBase });
+    const drop = makeItem(item.slot, 'rare', 100, 0, { offhandType: item.offhandType, defenseBase: item.defenseBase });
     assert.equal(affixPool(drop), affixPool(item), id);
   }
 });

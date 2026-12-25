@@ -605,7 +605,7 @@ function startConvoyRitual(rt) {
   const cars = runtime.leagues.outlaws.filter(c => c.ritualId === rt.id), turn = random() * 2 * PI;
   cars.forEach((car, i) => {
     const a = turn + i / cars.length * 2 * PI, stop = towards(rt, a, rt.r * (car.ghost ? .3 : .5));
-    Object.assign(car, { state: 'escort', stop, from: { x: stop.x + 420 * cos(a + .5), y: stop.y + 420 * sin(a + .5) }, slide: SLIDE_SECONDS, openAt: 2.5 + 7 * i / cars.length, label: car.ghost ? 'Ghost Car' : 'Armoured Car' });
+    Object.assign(car, { state: 'escort', stop, from: { x: stop.x + 420 * cos(a + .5), y: stop.y + 420 * sin(a + .5) }, slide: SLIDE_SECONDS, openAt: 2.5 + 7 * i / cars.length, label: car.ghost ? 'Ghost Car' : 'Armored Car' });
     car.pts = [car.from, stop];
     Object.assign(car, car.from);
   });

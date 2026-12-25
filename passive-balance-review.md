@@ -18,14 +18,14 @@ Prismatic Skin raises all three elemental resistance caps by 3 points. Each mino
 
 ## Balance choices
 
-- All 200 minors flagged as conditional were replaced or removed. Ordinary damage minors generally grant 12%, specialised damage minors 14%, attack speed 4%, and armour or evasion 16%.
+- All 200 minors flagged as conditional were replaced or removed. Ordinary damage minors generally grant 12%, specialised damage minors 14%, attack speed 4%, and armor or evasion 16%.
 - The number of notables flagged as conditional fell from 230 to 74. Charge scaling, distinctive triggers and selected ailment interactions remain. This count uses the tree's conditional flag. Stat-based effects can still require a matching weapon, slot or event.
 - Longshot grants 30% increased hit damage at 350 units and 60% at 700 or farther. Taking both projectile notables gives a net 10% increased projectile speed, 50% increased projectile damage, one pierce and the distance bonus.
 - Entrench grants 46% increased evasion. Both 16% minors bring the group to 78%. Thick Skin and both 5% minors grant 20% maximum life in total.
 - Flash Freeze scales chill and brittle magnitude. Freeze retains its existing duration rules. Winter Spirit adds cold from the original physical base before conversion.
-- Bannerman and Renowned Deeds scale only the armour and evasion on the specified slots. The optional 14% minor between them was removed. The 14% entry remains.
+- Bannerman and Renowned Deeds scale only the armor and evasion on the specified slots. The optional 14% minor between them was removed. The 14% entry remains.
 - Existing saves recover spent points on all 47 retired IDs once. Field Medicine's mastery location was retired with it. Essence Sap keeps one minor and now focuses on mana leech.
-- Playtest priorities include stacked projectile damage at range, evasion with high-tier armour bases, and early damage from always-active minors. Automated tests cover mechanics and connectivity. Endgame clear speed and survivability still need playtesting.
+- Playtest priorities include stacked projectile damage at range, evasion with high-tier armor bases, and early damage from always-active minors. Automated tests cover mechanics and connectivity. Endgame clear speed and survivability still need playtesting.
 
 ## Cluster reference
 
@@ -56,8 +56,8 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 357 | Minors | +20% damage over time for 4 seconds after inflicting a damaging ailment. | +12% Damage over time |
 | 813 | **Acuity** | +13% Attack speed, +24% Melee damage | +10% Attack speed, +20% Attack critical multiplier |
 | 813 | Minors | +4% Attack speed | Unchanged |
-| 456 | **Adamant** | +67% armour for 4 seconds after using a movement skill. | +44% Armour |
-| 456 | Minors | +16% Armour | Unchanged |
+| 456 | **Adamant** | +67% armor for 4 seconds after using a movement skill. | +44% Armor |
+| 456 | Minors | +16% Armor | Unchanged |
 | 687 | **Adder's Touch** | +61% poison damage for 4 seconds after a critical strike. | +30% Dagger damage, +20% Poison chance |
 | 687 | Minors | 2 x +14% Dagger damage | +14% Dagger damage |
 | 393 | **Admonisher** | +61% slam damage while leeching life. | +38% Slam damage |
@@ -98,9 +98,9 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 835 | **Flaying** | +49% attack damage while leeching life. | +30% Attack damage |
 | 835 | Minors | +14% Dagger damage<br>+4% Attack speed | Unchanged |
 | 665 | **Ballistics** | +16% Attack speed | +24% Projectile damage, +20% Projectile speed |
-| 547 | **Bannerman** | +55% armour and evasion for 4 seconds after a critical strike. | +50% Armour and evasion from boots and gloves |
-| 547 | **Renowned Deeds** | +55% armour and evasion for 4 seconds after using a movement skill. | +100% Armour and evasion from body armour |
-| 547 | Minors | 2 x +14% Armour and evasion | +14% Armour and evasion |
+| 547 | **Bannerman** | +55% armor and evasion for 4 seconds after a critical strike. | +50% Armor and evasion from boots and gloves |
+| 547 | **Renowned Deeds** | +55% armor and evasion for 4 seconds after using a movement skill. | +100% Armor and evasion from body armor |
+| 547 | Minors | 2 x +14% Armor and evasion | +14% Armor and evasion |
 | 162 | **Barbarism** | +12% Maximum life, +2% Life regeneration per second | Unchanged |
 | 162 | Minors | +12% Elemental damage<br>+20% elemental damage against cursed enemies. | 2 x +5% Maximum life |
 | 155 | **Battle Trance** | Gain 8% more damage per second spent channelling, up to 32%. | Unchanged |
@@ -171,8 +171,8 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 838 | Minors | +23% area damage for 4 seconds after using a movement skill.<br>2 x +14% Area damage<br>+10% Area of effect | 3 x +14% Area damage<br>+10% Area of effect |
 | 797 | **Clever Thief** | +2.6% life leech for 4 seconds after a critical strike. | +1% Life leech, +1% Mana leech |
 | 797 | Minors | 2 x +8% Maximum mana | Unchanged |
-| 455 | **Cloth and Chain** | +61% armour and evasion while leeching life. | +30% Armour and evasion, +12% Elemental resistances |
-| 455 | Minors | +14% Armour and evasion<br>+23% armour and evasion for 4 seconds after a critical strike. | +14% Armour and evasion<br>+5% Elemental resistances |
+| 455 | **Cloth and Chain** | +61% armor and evasion while leeching life. | +30% Armor and evasion, +12% Elemental resistances |
+| 455 | Minors | +14% Armor and evasion<br>+23% armor and evasion for 4 seconds after a critical strike. | +14% Armor and evasion<br>+5% Elemental resistances |
 | 768 | **Coldhearted Calculation** | +55% cold damage against chilled enemies. | +34% Cold damage |
 | 708 | **Colloidal Mixture** | +40 Life on kill, +12% Movement speed | +28% Poison damage, +18% Ailment duration |
 | 406 | **Command of Steel** | +9% block chance for 4 seconds after blocking. | +6% Block chance |
@@ -189,7 +189,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 625 | **Crystal Skin** | +52% elemental damage for 4 seconds after applying an elemental ailment. | +14% Elemental resistances, +6% Maximum life |
 | 625 | Minors | +12% Fire damage<br>+12% Lightning damage<br>+12% Damage over time | 3 x +5% Maximum life |
 | 598 | **Dance of Blades** | +55% melee damage while fortified. | +32% Melee damage |
-| 594 | **Dark Arts** | +6% Block chance, +36% Armour | +32% Dual wield damage, +10% Attack speed while dual wielding |
+| 594 | **Dark Arts** | +6% Block chance, +36% Armor | +32% Dual wield damage, +10% Attack speed while dual wielding |
 | 594 | Minors | +12% Dual wield damage<br>+3% block chance for 4 seconds after blocking. | +12% Dual wield damage |
 | 609 | **Dazzling Strikes** | +49% critical multiplier for 4 seconds after using a movement skill. | +28% Critical multiplier |
 | 609 | Minors | +12% Critical multiplier | Unchanged |
@@ -202,9 +202,9 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 259 | Minors | +14% Slam damage<br>+8% Movement skill cooldown recovery | Unchanged |
 | 461 | **Defiance** | +6% Block chance, +16% Elemental resistances | Unchanged |
 | 461 | Minors | +3% block chance while leeching life.<br>+2% Block chance | 2 x +2% Block chance |
-| 317 | **Defiant Stand** | +55% armour and evasion while you have a Frenzy charge. | +36% Armour and evasion |
-| 317 | Minors | +2% Physical damage reduction<br>+14% Armour and evasion | Unchanged |
-| 545 | **Deflection** | +6% Block chance, +36% Armour | Unchanged |
+| 317 | **Defiant Stand** | +55% armor and evasion while you have a Frenzy charge. | +36% Armor and evasion |
+| 317 | Minors | +2% Physical damage reduction<br>+14% Armor and evasion | Unchanged |
+| 545 | **Deflection** | +6% Block chance, +36% Armor | Unchanged |
 | 545 | **Swagger** | +9% block chance while leeching life. | +6% Block chance |
 | 545 | Minors | +3% block chance while leeching life. | +2% Block chance |
 | 818 | **Depth Perception** | +44% attack critical multiplier against rare or unique enemies. | +26% Attack critical multiplier |
@@ -255,7 +255,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 772 | **Expeditious Munitions** | +35% Melee area, +24% Melee damage | +30% Area damage, +12% Cooldown recovery |
 | 730 | **Expert Hunter** | +29% curse effect while at maximum Power charges. | +18% Curse effect |
 | 730 | Minors | +6% Curse effect | Unchanged |
-| 166 | **Faith and Steel** | +67% armour while leeching life. | +32% Armour, +16% Maximum energy shield |
+| 166 | **Faith and Steel** | +67% armor while leeching life. | +32% Armor, +16% Maximum energy shield |
 | 166 | Minors | 2 x +8% Maximum energy shield | Unchanged |
 | 662 | **Fangs of Frost** | +55% cold damage for 4 seconds after shattering an enemy. | +28% Cold damage, +10% Cold penetration |
 | 662 | Minors | +20% cold damage against chilled enemies. | +12% Cold damage |
@@ -334,10 +334,10 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 778 | Minors | +12% Chaos damage<br>+14% Poison damage, +10% Bow damage | Unchanged |
 | 121 | **Indiscriminate Revenge** | +51% melee area for 4 seconds after using a movement skill. | +30% Melee area |
 | 121 | Minors | +17% melee area for 4 seconds after a critical strike. | +10% Melee area |
-| 559 | **Indomitable Army** | +44% Armour, +5% Block chance | Unchanged |
-| 559 | Minors | +23% totem damage while you are moving.<br>+16% Armour | +14% Totem damage<br>+16% Armour |
+| 559 | **Indomitable Army** | +44% Armor, +5% Block chance | Unchanged |
+| 559 | Minors | +23% totem damage while you are moving.<br>+16% Armor | +14% Totem damage<br>+16% Armor |
 | 177 | **Inexorable** | +1 Maximum endurance charges, +12 Life on block per Endurance charge. | Unchanged |
-| 177 | Minors | +26% armour while you have a Frenzy charge. | +16% Armour |
+| 177 | Minors | +26% armor while you have a Frenzy charge. | +16% Armor |
 | 388 | **Inspiring Bond** | +26% Maximum energy shield, +18% Maximum mana | Unchanged |
 | 388 | Minors | +20% spell damage against cursed enemies. | +12% Spell damage |
 | 728 | **Instinct** | +36% Spell damage, +10% Elemental penetration | +30% Evasion, +16% Maximum energy shield |
@@ -345,8 +345,8 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 763 | **Intuition** | +36% Spell damage, +10% Elemental penetration | +24% Elemental damage with attacks, +10% Elemental penetration |
 | 805 | **Inveterate** | +52% spell damage for 4 seconds after using a movement skill. | +36% Evasion, +4% Dodge chance |
 | 805 | Minors | +16% Evasion | Unchanged |
-| 160 | **Juggernaut** | +67% armour for 4 seconds after blocking. | +36% Armour, +6% Maximum life |
-| 160 | Minors | +2% Physical damage reduction<br>+16% Armour | Unchanged |
+| 160 | **Juggernaut** | +67% armor for 4 seconds after blocking. | +36% Armor, +6% Maximum life |
+| 160 | Minors | +2% Physical damage reduction<br>+16% Armor | Unchanged |
 | 378 | **Last Rites** | +29% curse effect against bosses. | +16% Curse effect, +18% Skill duration |
 | 378 | Minors | 2 x +6% Curse effect | Unchanged |
 | 153 | **Lava Lash** | +38% Fire damage, +12% Fire penetration | Unchanged |
@@ -373,7 +373,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 844 | **Master Fletcher** | Fire one additional arrow while at maximum Frenzy charges. | Unchanged |
 | 844 | **King of the Hill** | Bow critical hits against slowed enemies deal 40% more damage. | Unchanged |
 | 844 | Minors | +12% Bow damage<br>+4% Attack speed<br>+20% bow damage for 4 seconds after using a movement skill. | 2 x +12% Bow damage<br>+4% Attack speed |
-| 777 | **Master of Blades** | +64% armour for 4 seconds after hitting a rare or unique enemy. | +28% Sword damage, +4% Block chance |
+| 777 | **Master of Blades** | +64% armor for 4 seconds after hitting a rare or unique enemy. | +28% Sword damage, +4% Block chance |
 | 180 | **Measured Fury** | +38% Melee damage, +24% Melee area | Unchanged |
 | 180 | Minors | +12% Melee damage<br>+23% slam damage against enemies below half life. | +12% Melee damage<br>+14% Slam damage |
 | 382 | **Merciless Skewering** | +58% attack physical damage for 4 seconds after using a movement skill. | +36% Attack physical damage |
@@ -388,7 +388,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 184 | Minors | +10% Melee area<br>+14% Slam damage | Unchanged |
 | 694 | **Nightstalker** | +55% dagger damage for 4 seconds after using a movement skill. | +36% Dagger damage |
 | 694 | Minors | +23% dagger damage while at maximum Power charges.<br>+23% dagger damage against rare or unique enemies. | 2 x +14% Dagger damage |
-| 185 | **Nomadic Teachings** | +36% Elemental damage, +12% Elemental resistances | +32% Armour, +12% Elemental resistances |
+| 185 | **Nomadic Teachings** | +36% Elemental damage, +12% Elemental resistances | +32% Armor, +12% Elemental resistances |
 | 185 | Minors | +20% cold damage for 4 seconds after shattering an enemy.<br>+12% Fire damage<br>+20% lightning damage for 4 seconds after casting a spell. | +12% Cold damage<br>+12% Fire damage<br>+12% Lightning damage |
 | 774 | **Overprepared** | +58% area damage for 4 seconds after using a movement skill. | +36% Area damage |
 | 774 | Minors | +14% Area damage | Unchanged |
@@ -410,9 +410,9 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 714 | **Quickstep** | +1 Maximum frenzy charges, +5% Dash cooldown recovery per Frenzy charge. | Unchanged |
 | 714 | **One With Nature** | +52% elemental damage against cursed enemies. | +30% Elemental damage with attacks, +10% Elemental resistances |
 | 714 | Minors | +7% movement speed for 4 seconds after blocking.<br>+4% Movement speed<br>+12% Elemental damage<br>+20% elemental damage against cursed enemies. | 2 x +4% Movement speed<br>2 x +12% Elemental damage |
-| 390 | **Rallying Icon** | +55% armour and evasion for 4 seconds after hitting a rare or unique enemy. | +36% Armour and evasion |
+| 390 | **Rallying Icon** | +55% armor and evasion for 4 seconds after hitting a rare or unique enemy. | +36% Armor and evasion |
 | 409 | **Rampart** | +1 Maximum endurance charges, +1% Block chance per Endurance charge. | Unchanged |
-| 409 | Minors | +23% slam damage against rare or unique enemies.<br>+14% Armour and evasion | +2% Physical damage reduction<br>+14% Armour and evasion |
+| 409 | Minors | +23% slam damage against rare or unique enemies.<br>+14% Armor and evasion | +2% Physical damage reduction<br>+14% Armor and evasion |
 | 556 | **Ravenous Horde** | +12% Movement speed, +5% Dodge chance | +12% Totem attack and cast speed, +8% Movement speed |
 | 556 | Minors | +23% totem damage while you are channelling. | +14% Totem damage |
 | 809 | **Relentless Pursuit** | +13% Attack speed, +24% Melee damage | +30% Chaos damage, +8% Attack speed |
@@ -441,9 +441,9 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 724 | Minors | +20% critical multiplier for 4 seconds after using a movement skill.<br>+20% critical multiplier against enemies above 80% life.<br>2 x +12% Elemental damage<br>2 x +14% Area damage | 2 x +10% Critical multiplier<br>2 x +12% Elemental damage<br>2 x +14% Area damage |
 | 289 | **Sacrifice** | +12% Maximum life, +2% Life regeneration per second | Unchanged |
 | 289 | Minors | 2 x +14% Totem damage | 2 x +5% Maximum life |
-| 201 | **Safeguard** | +6% Block chance, +40% Shield armour | Unchanged |
-| 201 | Minors | +3% block chance while you have a Frenzy charge.<br>+2% Block chance | +2% Block chance, +40% Shield armour |
-| 275 | **Sanctity** | +67% armour for 4 seconds after hitting a rare or unique enemy. | +30% Armour, +1% Life regeneration per second |
+| 201 | **Safeguard** | +6% Block chance, +40% Shield armor | Unchanged |
+| 201 | Minors | +3% block chance while you have a Frenzy charge.<br>+2% Block chance | +2% Block chance, +40% Shield armor |
+| 275 | **Sanctity** | +67% armor for 4 seconds after hitting a rare or unique enemy. | +30% Armor, +1% Life regeneration per second |
 | 231 | **Sanctuary** | +9% block chance for 4 seconds after a critical strike. | +6% Block chance |
 | 231 | Minors | 2 x +2% Block chance | Unchanged |
 | 165 | **Sanctum of Thought** | +49% critical multiplier for 4 seconds after using a movement skill. | +20% Maximum energy shield, +30% Shield recharge rate |
@@ -456,7 +456,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 808 | Minors | +20% cold damage against cursed enemies.<br>+12% Cold damage | 2 x +12% Cold damage |
 | 538 | **Seasoned Swordplay** | +55% sword damage against bleeding enemies. | +36% Sword damage |
 | 538 | Minors | +12% Melee damage<br>+7% attack speed for 4 seconds after a critical strike. | +12% Melee damage<br>+4% Attack speed |
-| 483 | **Sentinel** | +67% armour for 4 seconds after using a movement skill. | +44% Armour |
+| 483 | **Sentinel** | +67% armor for 4 seconds after using a movement skill. | +44% Armor |
 | 307 | **Serpent Stance** | +61% staff damage for 4 seconds after applying an elemental ailment. | +38% Staff damage |
 | 307 | Minors | +23% staff damage while above half mana. | +14% Staff damage |
 | 750 | **Serpentine Spellslinger** | +1 Chain | +26% Poison damage, +10% Cast speed |
@@ -471,25 +471,25 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 429 | Minors | +17% melee area for 4 seconds after hitting a rare or unique enemy.<br>+4% Reservation efficiency | +6% Curse effect<br>+4% Reservation efficiency |
 | 105 | **Smashing Strikes** | +49% attack damage for 4 seconds after using a movement skill. | +30% Staff damage, +8% Attack speed |
 | 105 | **Counterweight** | +42% Staff damage, +14% Cooldown recovery | Unchanged |
-| 105 | **Whirling Barrier** | +6% Block chance, +36% Armour | Unchanged |
+| 105 | **Whirling Barrier** | +6% Block chance, +36% Armor | Unchanged |
 | 105 | Minors | +3% block chance for 4 seconds after a critical strike.<br>+23% staff damage against cursed enemies.<br>+14% Staff damage<br>+23% slam damage while leeching life. | +2% Block chance<br>2 x +14% Staff damage<br>+14% Slam damage |
 | 702 | **Snowforged** | +55% fire damage against burning enemies. | +34% Fire damage |
 | 702 | Minors | +12% Fire damage<br>+20% fire damage while a fire aura is active. | 2 x +12% Fire damage |
-| 293 | **Soul of Steel** | +67% armour while you have a Frenzy charge. | +40% Armour, +3% Physical reduction |
+| 293 | **Soul of Steel** | +67% armor while you have a Frenzy charge. | +40% Armor, +3% Physical reduction |
 | 175 | **Sovereignty** | +14% Reservation efficiency, +16% Aura effect | Unchanged |
 | 175 | Minors | +10% Melee area<br>+4% Reservation efficiency | +5% Aura effect<br>+4% Reservation efficiency |
-| 227 | **Spiked Bulwark** | +46% Armour, +4% Physical reduction | Unchanged |
-| 227 | **Robust** | +67% armour for 4 seconds after a critical strike. | +44% Armour |
-| 227 | **Diamond Skin** | +52% elemental damage while above half mana. | +28% Armour, +12% Elemental resistances |
-| 227 | Minors | 2 x +12% Elemental damage<br>+26% armour for 4 seconds after a critical strike.<br>+5% Maximum life | 2 x +12% Elemental damage<br>+16% Armour<br>+5% Maximum life |
+| 227 | **Spiked Bulwark** | +46% Armor, +4% Physical reduction | Unchanged |
+| 227 | **Robust** | +67% armor for 4 seconds after a critical strike. | +44% Armor |
+| 227 | **Diamond Skin** | +52% elemental damage while above half mana. | +28% Armor, +12% Elemental resistances |
+| 227 | Minors | 2 x +12% Elemental damage<br>+26% armor for 4 seconds after a critical strike.<br>+5% Maximum life | 2 x +12% Elemental damage<br>+16% Armor<br>+5% Maximum life |
 | 219 | **Spinecruncher** | +52% physical damage against rare or unique enemies. | +32% Physical damage |
 | 219 | Minors | +23% slam damage against rare or unique enemies.<br>+14% Slam damage | 2 x +14% Slam damage |
 | 412 | **Spirit of War** | +1.5% Mana leech, +12% Attack speed | Unchanged |
 | 412 | Minors | +12% Melee damage<br>+20% melee damage while leeching life. | 2 x +12% Melee damage |
 | 554 | **Static Blows** | +38% Lightning damage, +12% Lightning penetration | Unchanged |
 | 554 | Minors | +20% lightning damage for 4 seconds after a critical strike. | +12% Lightning damage |
-| 251 | **Steadfast** | +55% armour and evasion for 4 seconds after using a movement skill. | +30% Armour and evasion, +2% Physical reduction |
-| 251 | Minors | +2% Physical damage reduction<br>+14% Armour and evasion | Unchanged |
+| 251 | **Steadfast** | +55% armor and evasion for 4 seconds after using a movement skill. | +30% Armor and evasion, +2% Physical reduction |
+| 251 | Minors | +2% Physical damage reduction<br>+14% Armor and evasion | Unchanged |
 | 230 | **Steelwood Stance** | +49% attack damage against bleeding enemies. | +28% Staff damage, +5% Block chance with a staff |
 | 230 | Minors | +2% Block chance<br>+14% Staff damage | Unchanged |
 | 288 | **Storm Weaver** | +1 Chain | Unchanged |
@@ -515,7 +515,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 191 | **Tireless** | +12% Maximum life, +45 Life on kill | +10% Maximum life, +10% Reduced mana cost |
 | 512 | **Titanic Impacts** | +61% two-handed damage against bleeding enemies. | +38% Two-handed damage |
 | 512 | Minors | +10% Attack critical multiplier | Unchanged |
-| 621 | **Tolerance** | +20% Chaos resistance, +36% Armour | +18% Chaos resistance, +18% Critical multiplier |
+| 621 | **Tolerance** | +20% Chaos resistance, +36% Armor | +18% Chaos resistance, +18% Critical multiplier |
 | 621 | Minors | 2 x +6% Chaos resistance<br>+23% poison damage against rare or unique enemies. | 2 x +6% Chaos resistance |
 | 246 | **Trial of the Faith** | +9% block chance for 4 seconds after blocking. | +5% Block chance, +40 Life on block |
 | 290 | **Tribal Fury** | +1 Additional melee targets, +25% Melee area | Unchanged |
@@ -548,13 +548,13 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 828 | **Devastating Devices** | +49% critical multiplier while at maximum Power charges. | +28% Critical multiplier |
 | 828 | **Explosive Elements** | +58% area damage for 4 seconds after hitting with an attack. | +24% Area damage, +20% Lightning damage |
 | 828 | Minors | 2 x +23% area damage while channelling.<br>+23% area damage against cursed enemies.<br>+12% Critical multiplier | 3 x +14% Area damage<br>+12% Critical multiplier |
-| 211 | **Wall of Steel** | +9% block chance for 4 seconds after using a movement skill. | +5% Block chance, +24% Armour |
+| 211 | **Wall of Steel** | +9% block chance for 4 seconds after using a movement skill. | +5% Block chance, +24% Armor |
 | 211 | Minors | 2 x +2% Block chance | Unchanged |
 | 519 | **Wandslinger** | +16% Attack speed | +16% Wand attack speed, +24% Wand damage |
 | 281 | **Warrior's Blood** | +61% slam damage against rare or unique enemies. | +38% Slam damage |
 | 827 | **Watchtowers** | +42% Totem damage, +12% Attack speed | Unchanged |
 | 827 | Minors | +23% totem damage against cursed enemies.<br>+23% totem damage for 4 seconds after placing a totem. | +14% Totem damage |
-| 747 | **Weapon Artistry** | +6% Block chance, +36% Armour | Unchanged |
+| 747 | **Weapon Artistry** | +6% Block chance, +36% Armor | Unchanged |
 | 747 | Minors | +12% Melee damage<br>+20% melee damage while fortified. | 2 x +12% Melee damage |
 | 604 | **Weathered Hunter** | +44% attack critical multiplier while at maximum Power charges. | +26% Attack critical multiplier |
 | 735 | **Whispers of Doom** | +1 Maximum curses | Unchanged |
@@ -614,10 +614,10 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 238 | **Cauterisation** | +45% Bleed damage, +18% Damage over time multiplier | Unchanged |
 | 238 | Minors | +14% Bleed damage | Unchanged |
 | 636 | **Charisma** | +14% Reservation efficiency, +16% Aura effect | Unchanged |
-| 260 | **Combat Stamina** | +1 Maximum endurance charges, +32% Armour | Unchanged |
-| 260 | Minors | +16% Armour<br>+5% Maximum life | Unchanged |
+| 260 | **Combat Stamina** | +1 Maximum endurance charges, +32% Armor | Unchanged |
+| 260 | Minors | +16% Armor<br>+5% Maximum life | Unchanged |
 | 422 | **Constitution** | +12% Maximum life, +2% Life regeneration per second | Unchanged |
-| 422 | **Path of the Warrior** | +46% Armour, +4% Physical reduction | Unchanged |
+| 422 | **Path of the Warrior** | +46% Armor, +4% Physical reduction | Unchanged |
 | 422 | Minors | 2 x +5% Maximum life | Unchanged |
 | 578 | **Courage** | +30% Onslaught effect | Unchanged |
 | 578 | **Graceful Assault** | 25% chance on kill to gain Onslaught for 5 seconds. Onslaught grants 15% attack, cast and movement speed before effect bonuses. | Unchanged |
@@ -649,7 +649,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 164 | **Overcharge** | +1 Maximum power charges, +6% Critical multiplier per Power charge. | Unchanged |
 | 164 | Minors | +12 Intelligence<br>+12 Strength | Unchanged |
 | 405 | **Enduring Bond** | +32% Skill duration, +18% Damage over time multiplier | Unchanged |
-| 460 | **Enigmatic Defence** | +42% Staff damage, +14% Cooldown recovery | Unchanged |
+| 460 | **Enigmatic Defense** | +42% Staff damage, +14% Cooldown recovery | Unchanged |
 | 460 | Minors | +14% Staff damage<br>+2% Block chance | Unchanged |
 | 384 | **Essence Infusion** | +1 Maximum power charges, 50% more energy shield from your equipped helmet. | Unchanged |
 | 384 | Minors | +8% Maximum energy shield | Unchanged |
@@ -719,7 +719,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 565 | **Overcharged** | +7% Damage after moving per Frenzy charge. | Unchanged |
 | 565 | Minors | +18% Frenzy duration | Unchanged |
 | 528 | **Path of the Hunter** | +30% Attack critical multiplier, +10% Attack speed | Unchanged |
-| 528 | **Reflexes** | 100% more evasion rating from your equipped body armour. | Unchanged |
+| 528 | **Reflexes** | 100% more evasion rating from your equipped body armor. | Unchanged |
 | 528 | Minors | 2 x +3% Dodge chance | Unchanged |
 | 629 | **Physique** | +36 Strength, +45 Life on kill | Unchanged |
 | 443 | **Potency of Will** | Channelling skills gain +3 maximum stages. | Unchanged |
@@ -771,7 +771,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 200 | Minors | +12 Strength | Unchanged |
 | 698 | **Utmost Swiftness** | +36 Dexterity, Add 1 to 3 lightning damage to attacks and spells per 10 Dexterity. | Unchanged |
 | 698 | Minors | +12 Dexterity | Unchanged |
-| 486 | **Vigour** | +1 Maximum endurance charges, +8% Armour per Endurance charge. | Unchanged |
+| 486 | **Vigour** | +1 Maximum endurance charges, +8% Armor per Endurance charge. | Unchanged |
 | 486 | **Savagery** | +1 Maximum frenzy charges, +2% Movement speed per Frenzy charge. | Unchanged |
 | 486 | Minors | +12 Dexterity<br>+12 Strength | Unchanged |
 | 720 | **Void Barrier** | +46% Evasion, +10% Attack speed | Unchanged |
@@ -789,7 +789,7 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | --- | --- | --- |
 | 30335 | +20% melee damage against bleeding enemies. | +12% Melee damage |
 | 32480 | +20% melee damage against rare or unique enemies. | +12% Melee damage |
-| 63048 | +26% armour while leeching life. | +16% Armour |
+| 63048 | +26% armor while leeching life. | +16% Armor |
 | 420 | +23% totem damage while you are channelling. | +14% Totem damage |
 | 38450 | +17% melee area while leeching life. | +10% Melee area |
 | 39725 | +7% attack speed for 4 seconds after using a movement skill. | +4% Attack speed |

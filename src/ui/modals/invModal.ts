@@ -11,6 +11,7 @@ import { openConfirmPopup } from './confirmPopup';
 
 import { renderCollection } from './divinationModal';
 import { renderEchoInventory } from './deepEchoModal';
+import { renderMapInventory } from './mapBag';
 
 let backpackTab = 'gear';
 
@@ -228,6 +229,7 @@ export function renderInvModal() {
   if (backpackTab === 'cards') return renderCollection();
   if (backpackTab === 'gems') return renderGemInventory();
   if (backpackTab === 'echoes') return renderEchoInventory();
+  if (backpackTab === 'maps') return renderMapInventory();
   const capacity = inventoryCapacity();
   document.getElementById('invCap').textContent = String(capacity);
   document.getElementById('invCount').textContent = String(state.inventory.length);

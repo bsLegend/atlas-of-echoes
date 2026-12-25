@@ -237,6 +237,7 @@
         <span id="hudMapIIR">IIR: +0%</span>
         <span id="hudMapPack">Pack: +0%</span>
       </div>
+      <div id="hudPortals" class="hidden font-semibold text-cyan-200 mb-1"></div>
       <div id="hudMapModList" class="space-y-0.5 text-slate-200 max-h-28 overflow-y-auto"></div>
     </div>
     <!-- Legacy Toast Feed (kept for backwards compatibility) -->
@@ -426,50 +427,39 @@
       <div class="flex justify-between items-center mb-3">
         <div>
           <h2 class="font-arpg text-xl font-bold text-amber-300">ATLAS MAP DEVICE</h2>
-          <p class="text-xs text-slate-400">6400×6400 Endgame Maps. Monster Level scales dynamically to <b>Player Level + (Tier − 1) × 2</b>.</p>
+          <p class="text-xs text-slate-400">Opening a map consumes it and opens its portals. Monster Level scales dynamically to <b>Player Level + (Tier − 1) × 2</b>.</p>
         </div>
         <button id="arcanaButton" data-action="open-modal" data-arg="arcana" class="arpg-btn px-3 py-1 text-xs">✧ Tarot Path</button>
         <span id="echoCounter" title="T16 map bosses slain since the awakening" hidden></span>
         <button id="riftButton" data-action="open-rift" class="arpg-btn hidden ml-auto mr-2 rounded px-3 py-1 text-xs">A rift is waiting</button>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
+      <div id="openMapStrip" hidden></div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-4">
-          <div class="text-xs font-semibold text-amber-200 mb-2">1. Select Tier (Unlocked up to T<span id="maxTierUnlocked">1</span>)</div>
-          <div class="flex items-center justify-between bg-black/45 p-2.5 rounded-lg border border-amber-500/25 gap-2">
-            <span class="text-xs font-semibold">Tier: <b id="mapTierVal" class="text-amber-300 text-sm">T1</b></span>
-            <input id="mapTierSlider" type="range" min="1" max="16" value="1" class="w-32 accent-amber-500" />
-            <span id="mapMobEst" class="text-[11px] text-emerald-300 font-mono">Lv.1 • ~1000 Mobs</span>
-          </div>
-          <p class="mt-3 mb-2 text-xs text-cyan-200">Opening a map picks a random biome from this list.</p>
-          <div id="biomeList" class="max-h-80 overflow-y-auto pr-1 grid grid-cols-1 gap-1.5 mb-3"></div>
-        </div>
-        <div class="lg:col-span-5 flex flex-col justify-between bg-black/45 p-3.5 rounded-lg border border-amber-500/30">
+        <div id="mapDevice" class="lg:col-span-5 flex flex-col justify-between bg-black/45 p-3.5 rounded-lg border border-amber-500/30">
           <div>
-            <div class="flex justify-between items-center mb-1.5">
-              <span class="text-xs font-semibold text-amber-200">2. Craft Map Modifiers</span>
-              <span id="mapRarityBadge" class="text-[11px] px-2 py-0.5 rounded border rarity-normal uppercase font-bold">Normal</span>
+            <div class="flex justify-between items-center gap-2">
+              <b id="mapItemName" class="font-arpg text-base text-amber-200"></b>
+              <span id="mapRarityBadge"></span>
             </div>
+            <div id="mapAreaLine" class="text-[11px] text-slate-400"></div>
+            <div id="mapMobEst" class="text-[11px] text-emerald-300 font-mono"></div>
             <div class="map-dial"><span id="dialTier" aria-hidden="true"></span>
               <svg id="echoCracks" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M200 50 178 34 150 38 121 12 84 19 40 -8M150 38 118 52 70 46 22 66 0 58M200 50 216 22 251 26 280 2 322 9M251 26 300 41 352 32 400 47M200 50 188 74 206 92 192 128M206 92 262 98 310 84 372 104M188 74 130 82 92 108"/></svg>
               <button id="travelDeeper" data-action="travel-deeper" hidden>Travel Deeper</button></div>
-            <div id="mapTotalsLine" class="text-[11px] font-mono text-emerald-300 mb-2">IIQ: +0% • IIR: +0% • Pack Size: +0%</div>
-            <div id="mapModList" class="text-xs space-y-1 min-h-[125px] text-slate-300 mb-3"></div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-3">
-              <button id="btnMapTransmute" data-action="craft-map" data-arg="transmute" class="currency-icon coin-transmute arpg-btn rounded py-1.5 text-[11px] text-blue-300 font-semibold">Transmute</button>
-              <button id="btnMapAlchemy"   data-action="craft-map" data-arg="alchemy"   class="currency-icon coin-alchemy arpg-btn rounded py-1.5 text-[11px] text-amber-400 font-semibold">Alchemy</button>
-              <button id="btnMapRegal" data-action="craft-map" data-arg="regal" title="Upgrade a Magic map to Rare and add one modifier" class="currency-icon coin-regal arpg-btn rounded py-1.5 text-[11px] text-indigo-300 font-semibold">Regal</button>
-              <button id="btnMapChaos"     data-action="craft-map" data-arg="chaos"     class="currency-icon coin-chaos arpg-btn rounded py-1.5 text-[11px] text-yellow-300 font-semibold">Chaos</button>
-              <button id="btnMapExalted"   data-action="craft-map" data-arg="exalted"   class="currency-icon coin-exalted arpg-btn rounded py-1.5 text-[11px] text-rose-300 font-semibold">Exalted</button>
-              <button id="btnMapVaal"      data-action="craft-map" data-arg="vaal"      class="currency-icon coin-vaal arpg-btn rounded py-1.5 text-[11px] text-red-400 border-red-500/50 font-semibold">Vaal</button>
-            </div>
+            <div id="mapTotalsLine" class="text-[11px] font-mono text-emerald-300 mb-2"></div>
+            <div id="mapModList" class="text-xs space-y-1 text-slate-300 mb-2"></div>
+            <div id="mapOrbs"></div>
+            <p id="mapCraftNotice" class="echo-notice" role="status"></p>
           </div>
-          <div id="mistCraft" class="mb-2"></div>
-          <button data-action="launch-map" class="w-full py-2.5 rounded-lg font-arpg font-bold text-sm tracking-wider bg-gradient-to-r from-amber-700 via-amber-500 to-amber-700 text-black hover:brightness-110 shadow-lg">
-            OPEN MAP PORTAL
-          </button>
-          <div class="text-[10px] text-slate-400 text-center mt-1.5">Note: Crafted map modifiers are consumed on portal launch and reset for your next map.</div>
+          <button data-action="launch-map" class="w-full py-2.5 rounded-lg font-arpg font-bold text-sm tracking-wider hover:brightness-110 shadow-lg">OPEN MAP</button>
         </div>
+        <aside id="mapBag" class="lg:col-span-4" aria-labelledby="mapBagTitle">
+          <h3 id="mapBagTitle" class="font-arpg">Maps (<span id="mapBagCount">0</span>)</h3>
+          <div id="mapBagPills"></div>
+          <div id="mapBagGrid"></div>
+          <div id="mapBagUpcycle"></div>
+        </aside>
         <div id="mapAtlasQuestsSidebar" class="lg:col-span-3 flex flex-col bg-black/45 p-3 rounded-lg border border-amber-500/30 max-h-[430px]">
           <div class="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-slate-700/80">
             <span class="text-xs font-bold uppercase tracking-wider text-amber-300">&#xE11B; Atlas Quests</span>
@@ -657,6 +647,7 @@
                   <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="gems">Gems</button>
                   <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="cards">Divination</button>
                   <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="echoes">Deepechoes</button>
+                  <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="maps">Maps</button>
                 </div>
                 <span class="text-xs font-semibold text-amber-200">(<span id="invCount">0</span>/<span id="invCap">40</span>)</span>
                 <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded px-2 py-0.5 text-[11px] text-yellow-300">Vendor Shop &#xE135;</button>
@@ -923,8 +914,10 @@
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div id="deathSummaryBody" class="space-y-3"></div>
-      <div class="flex justify-end mt-4 pt-2.5 border-t border-slate-800">
-        <button data-action="close-modal" class="arpg-btn rounded px-4 py-1.5 text-xs font-bold text-amber-200 border-amber-500/50">Continue in Hideout <span data-key-hint="close">[ESC]</span></button>
+      <div id="deathActions" class="flex flex-wrap items-center justify-end gap-2 mt-4 border-t border-slate-800">
+        <p id="deathPortals" class="mr-auto text-xs text-cyan-200"></p>
+        <button id="deathReenter" data-action="map-enter" class="arpg-btn rounded px-4 py-1.5 text-xs font-bold text-cyan-200 border-cyan-400/50">Back into the map</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-4 py-1.5 text-xs font-bold text-amber-200 border-amber-500/50"><span id="deathContinue">Continue in Hideout</span> <span data-key-hint="close">[ESC]</span></button>
       </div>
     </div>
 

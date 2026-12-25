@@ -55,7 +55,7 @@ export function clearRift() {
 // Lists hold many rows outside the visible area. Copying only what shows keeps the shards cheap.
 function snapshot(panel: HTMLElement) {
   const copy = panel.cloneNode(true) as HTMLElement, scrolls: [string, number][] = [];
-  for (const id of ['biomeList', 'mapAtlasQuestsList']) {
+  for (const id of ['mapBagGrid', 'mapAtlasQuestsList']) {
     const list = panel.querySelector('#' + id), twin = copy.querySelector('#' + id);
     const view = list.getBoundingClientRect(), rows = [...list.children].map(row => row.getBoundingClientRect());
     const first = Math.max(0, rows.findIndex(r => r.bottom > view.top));

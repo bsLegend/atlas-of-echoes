@@ -71,6 +71,6 @@ export const LESSONS: Lesson[] = [
   { id: 'league-afterlight', title: 'Afterlight', text: 'A first look at an endgame encounter. Step inside its light to begin.' },
   { id: 'league-overrealm', title: 'The Overrealm', text: 'A first look at an endgame encounter. Its door leads to a timed fight and back again.' },
   { id: 'league-delirium', title: 'Delirium', text: 'A first look at an endgame encounter. Walk through the mirror and outrun the fog for better loot.' },
-  { id: 'atlas-open', title: 'The Atlas is open', text: 'Your first T1 map is waiting in the Map Device. It needs no other item.', at: [MENU('map')], calm: true },
-  { id: 'atlas-map', title: 'Open your first map', text: 'Choose a tier, add modifiers with orbs if you like, then open the portal. Beat map bosses to reach higher tiers.', at: ['[data-action="launch-map"]'], calm: true }
+  { id: 'atlas-open', title: 'The Atlas is open', text: 'Your first T1 maps are in your backpack. Take them to the Map Device.', at: [MENU('map')], calm: true },
+  { id: 'atlas-map', title: 'Open your first map', text: 'Pick a map beside the device, add modifiers with orbs if you like, then open it. A map has six portals, and its boss always drops another map.', at: ['[data-action="launch-map"]'], calm: true }
 ];

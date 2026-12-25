@@ -50,6 +50,8 @@ import { collectCard } from '../state/divination';
 import { dropLootAt, pullPickup, stackNewPickups, sweepForfeitedLoot } from './loot';
 
 import { isWalkable } from './mapGen';
+import { leaveDeadRealm } from './openMap';
+import { openModal } from '../ui/modals/modalManager';
 
 import { updateHeralds } from './heralds';
 import { updateWisps } from './sacredWisps';
@@ -95,7 +97,9 @@ function kineticImpact(pr, damage=pr.dmg, map=pr.dmgMap) {
 export function update(dt) {
   updatePendingEncounter();
   if (runtime.modalOpen) return;
+  if (leaveDeadRealm()) return openModal('death');
   if (tickAwakening(dt)) return;
+  if (runtime.portalGrace > 0) runtime.portalGrace = Math.max(0, runtime.portalGrace - dt);
   if (runtime.mode === 'map') {
     runtime.mapTime = (runtime.mapTime || 0) + dt;
     if (Array.isArray(runtime.damageLog) && runtime.damageLog.length) {

@@ -6,7 +6,7 @@ import { endgame } from './endgameHero.mjs';
 const server = await createServer({
   configFile:false, server:{ middlewareMode:true, hmr:false, ws:false }, optimizeDeps:{ noDiscovery:true }
 });
-const el = {getContext:()=>({}),style:{},classList:{toggle(){},remove(){},add(){},contains:()=>true},addEventListener(){}};
+const el = {getContext:()=>({}),style:{},dataset:{},classList:{toggle(){},remove(){},add(){},contains:()=>true},addEventListener(){}};
 const banner = {};
 globalThis.document = {body:el,querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>id==='buffBar' ? null : id==='lootBannerInner' ? banner : el,createElement:()=>el,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
@@ -20,7 +20,8 @@ const { generateEndgameMap, enterHideout, isWalkable } = await load('engine/mapG
 const { BIOMES } = await load('data/biomes');
 const { ATLAS_CLUSTERS, ATLAS_NODE_MAP, ATLAS_BASE_SPAWN_CHANCE } = await load('data/atlasTree');
 const { DELIRIUM_ORBS } = await load('data/leagues');
-const { craftMap } = await load('ui/modals/mapModal');
+const { craftMap } = await load('ui/modals/mapBag');
+const { createMap } = await load('state/maps');
 const { computeEnemyHitBonus } = await load('engine/combat');
 const { prepareDelirium, updateNightmare, sweepHitsPlayer, updateDelirium, deliriousPct, deliriumMitigation,
   onDeliriumEnemyKilled, endDelirium, enterSimulacrum, exitSimulacrum, startWave, reviveInSimulacrum } = await load('engine/leagues/delirium');
@@ -29,6 +30,8 @@ function map(tier=1,options={}) {
   const save=createNewSave('berserker');
   setState(save);
   generateEndgameMap(BIOMES[0],tier,[],{mapSeed:42,...options});
+  save.maps.push(createMap(tier));
+  save.selectedMapUid=save.maps[0].uid;
   return save;
 }
 
@@ -107,7 +110,7 @@ test('fractured maps reject Divine without payment and keep locked mods through 
   const {applyOrbMutation}=await load('ui/modals/crafting');
   const save=map();
   const locked={id:'locked',dmg:23,fractured:true};
-  const cm=save.craftedMap;
+  const cm=save.maps[0];
   cm.mods=[structuredClone(locked),{id:'replace'}];
   cm.rarity='rare';
   save.currencies.divine=1;
@@ -135,8 +138,8 @@ test('five locked orbs, mitigation, immediate payout and boss Orb drops',()=>{
   }
   assert.equal(craftMap('delirium_orb_map'),false);
   assert.equal(save.currencies.delirium_orb_map,1);
-  assert.equal(save.craftedMap.deliriousPct,100);
-  generateEndgameMap(BIOMES[1],16,[],save.craftedMap);
+  assert.equal(save.maps[0].deliriousPct,100);
+  generateEndgameMap(BIOMES[1],16,[],save.maps[0]);
   const d=runtime.leagues.delirium;
   assert.equal(d.mode,'map');
   assert.deepEqual(d.tiles.map(t=>t.type),Object.values(DELIRIUM_ORBS));
@@ -185,7 +188,7 @@ test('ordinary Delirium enemies drop splinters less often than before', t=>{
   const save=map(16);
   save.currencies.delirium_orb_currency=1;
   craftMap('delirium_orb_currency');
-  generateEndgameMap(BIOMES[1],16,[],save.craftedMap);
+  generateEndgameMap(BIOMES[1],16,[],save.maps[0]);
   const d=runtime.leagues.delirium;
   const enemy={x:d.x,y:d.y,rarity:'normal',isDelirium:true};
   let roll=0.03;

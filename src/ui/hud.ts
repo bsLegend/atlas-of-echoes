@@ -189,6 +189,12 @@ export function recordDropFeed(entry) {
     label = 'Deepecho';
     color = entry.color;
     tier = 5;
+  } else if (entry.kind === 'map') {
+    key = 'map:' + entry.map.tier + entry.map.rarity;
+    icon = '◈';
+    label = `T${entry.map.tier} Map`;
+    color = entry.color;
+    tier = entry.tier;
   } else if (entry.kind === 'item' && entry.item) {
     const it = entry.item;
     if (it.rarity === 'unique') {

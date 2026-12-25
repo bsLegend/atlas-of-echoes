@@ -160,14 +160,17 @@ test('map entry reads the selected loadout and announces Ruckus', async () => {
 
 test('removed exile_map currency is absent and rejected by craftMap', async () => {
   const { CURRENCIES } = await load('data/currencies');
-  const { craftMap } = await load('ui/modals/mapModal');
+  const { craftMap } = await load('ui/modals/mapBag');
+  const { createMap } = await load('state/maps');
   const save = createNewSave('berserker');
   setState(save);
   assert.equal(Object.hasOwn(CURRENCIES, 'exile_map'), false);
+  save.maps = [createMap(1)];
+  save.selectedMapUid = save.maps[0].uid;
   save.currencies.exile_map = 1;
   assert.equal(craftMap('exile_map'), false);
-  assert.equal(save.craftedMap.rarity, 'normal');
-  assert.equal(save.craftedMap.mods.length, 0);
+  assert.equal(save.maps[0].rarity, 'normal');
+  assert.equal(save.maps[0].mods.length, 0);
   assert.equal(save.currencies.exile_map, 1);
 });
 

@@ -1074,14 +1074,32 @@ export interface SaveFileContainer {
 }
 
 export interface MapItem {
+  uid: string;
   tier: number;
+  /** Area the map always leads to, an id from BIOMES. */
+  biomeId: string;
   rarity: string;
+  locked?: boolean;
   mods: MapMod[];
   corrupted: boolean;
   vaalImplicit: any;
   deliriousPct?: number;
   deliriumRewards?: string[];
   [key: string]: any;
+}
+
+export interface OpenMap {
+  item: MapItem;
+  /** Portals still open. Entering uses one. */
+  portals: number;
+  maxPortals: number;
+  place: {
+    world: Record<string, any>;
+    title: string;
+    sub: string;
+    /** Where the player left a running encounter. Otherwise they return to the entrance. */
+    at: { x: number; y: number } | null;
+  } | null;
 }
 
 export interface GemItem {
@@ -1190,7 +1208,10 @@ export interface SaveState {
   };
   deferredRituals: RitualOffer[];
   expeditionShop: any[];
-  craftedMap: MapItem;
+  /** Map items. They have no space limit and never fill the backpack. */
+  maps: MapItem[];
+  /** The map in the Map Device. Orbs work on it. */
+  selectedMapUid: string | null;
   /** A secret realm waiting in the map device. `seen` once its reveal has played. */
   secretRealm?: { tier: number; seen: boolean } | null;
   deepEchoes?: DeepEchoSaveState;
@@ -1680,6 +1701,12 @@ export interface RuntimeState {
   /** The first T16 kill shakes the camera and darkens the world. `t` counts seconds of simulation time. */
   deepEchoAwakening?: { t: number } | null;
   savedParentMap: any;
+  /** The Atlas map whose portals are open. `place` holds its world while the player is elsewhere, and is null inside. */
+  openMap: OpenMap | null;
+  /** The player died in a side area. The next tick puts them back in the map it belongs to. */
+  realmDeath: string | null;
+  /** Seconds without damage after stepping through a portal. */
+  portalGrace: number;
   depthsState: any;
   bossRealm: any;
   _volleySeq: number;

@@ -6,7 +6,6 @@ import { getXpForNextLevel } from '../data/experience';
 export { getMonsterBaseXp, getXpForNextLevel } from '../data/experience';
 import { cocLinks } from '../engine/castOnCrit';
 import { migrateGems, reconcileEnergy } from './gems';
-import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
 import { AURA_LIMIT } from '../data/auraSupports';
 import { DEFAULT_SKILL_KEYS, defaultControls, restoreControls, validSkillKeys } from '../data/controls';
@@ -15,6 +14,8 @@ import { reconcileAscendancy } from '../engine/ascendancy';
 import { createCampaign, restoreCampaign } from '../engine/campaign/route';
 import { createTutorial, restoreTutorial, storedGuidance, restoreGuidance, claimFirstRun, guidance, tutorialDefault } from './guidance';
 import { emit } from '../events';
+import { createMap, sanitizeMaps } from './maps';
+import { MAX_MAP_TIER } from '../data/mapMods';
 import { DEEP_ECHO_CLEARS, DEEP_ECHO_IMPLICITS, DEEP_ECHO_MODS, DEEP_ECHO_NODE_IDS } from '../data/deepEchoes';
 import { MAX_SAVE_SLOTS, type DeepEchoItem, type DeepEchoMod, type DeepEchoSaveState, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
 
@@ -235,7 +236,8 @@ export function createNewSave(classId) {
     deferredRituals: [],
     expeditionShop: [],
     delirium: { maxSimulacrumWave: 0 },
-    craftedMap: { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
+    maps: [],
+    selectedMapUid: null,
     shopStock: [],
     lootFilter: 'all',
     highlightedUniqueFx: [],
@@ -510,7 +512,7 @@ function migrateMapIds(p) {
     p.atlasQuestProgress[next]=Math.max(p.atlasQuestProgress[next] || 0,p.atlasQuestProgress[id]);
     delete p.atlasQuestProgress[id];
   }
-  for (const item of [p,p.craftedMap,p.activeMap,...(Array.isArray(p.inventory) ? p.inventory : [])]) {
+  for (const item of [p,p.activeMap,...(Array.isArray(p.maps) ? p.maps : []),...(Array.isArray(p.inventory) ? p.inventory : [])]) {
     if (item && typeof item==='object' && 'biomeId' in item) item.biomeId=migrate(item.biomeId);
   }
 }
@@ -662,18 +664,6 @@ export function migrateSave(p) {
   p.secretRealm = p.secretRealm && Number.isFinite(p.secretRealm.tier)
     ? { tier: Math.max(1, Math.min(16, Math.floor(p.secretRealm.tier))), seen: p.secretRealm.seen === true } : null;
   p.deepEchoes = sanitizeDeepEchoes(p.deepEchoes);
-  if (!p.craftedMap || typeof p.craftedMap !== 'object') {
-    p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
-  } else {
-    delete p.craftedMap.biomeId;
-    const rewards=p.craftedMap.deliriumRewards;
-    p.craftedMap.deliriumRewards=Array.isArray(rewards) ? rewards.filter(r=>Object.values(DELIRIUM_ORBS).includes(r)).slice(0,5) : [];
-    p.craftedMap.deliriousPct=p.craftedMap.deliriumRewards.length*20;
-    p.craftedMap.mods = Array.isArray(p.craftedMap.mods)
-      ? p.craftedMap.mods.filter(m => m?.id !== 'crit') : []; // Monster crits were removed
-    p.craftedMap.corrupted = !!p.craftedMap.corrupted;
-    p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;
-  }
   p.deferredRituals = (typeof sanitizeDeferredRituals === 'function') ? sanitizeDeferredRituals(p.deferredRituals) : (Array.isArray(p.deferredRituals) ? p.deferredRituals : []);
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
   p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
@@ -741,6 +731,14 @@ export function migrateSave(p) {
   }
   // A save from before the campaign already plays the Atlas. It counts as complete, with tutorials off.
   p.campaign = restoreCampaign(p.campaign);
+  // Before maps were items, the Map Device held one map and opened every unlocked tier.
+  if (!Array.isArray(p.maps)) {
+    p.maps = !p.campaign.complete ? [] : [{ ...p.craftedMap, biomeId: null },
+      ...Array.from({ length: 5 }, () => createMap(Math.min(MAX_MAP_TIER, p.maxTierUnlocked || 1)))];
+  }
+  delete p.craftedMap;
+  p.maps = sanitizeMaps(p.maps);
+  if (!p.maps.some(m => m.uid === p.selectedMapUid)) p.selectedMapUid = null;
   p.tutorial = restoreTutorial(p.tutorial);
   reconcileAscendancy(p);
   const savedSockets = p.socketedJewels || {};

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './brandTotemFixture.mjs';
 
-const { activeCursorLoadout, cursor, cursorCss, cursorLoadouts, cursorSvg, loadCursorLoadout, restoreCursor, restoreCursorLoadouts, saveCursorLoadout, setCursor, setCursorPreset, storedCursor } = await load('ui/cursor');
+const { activeCursorLoadout, cursor, cursorCss, cursorLoadouts, cursorSvg, importCursor, loadCursorLoadout, restoreCursor, restoreCursorLoadouts, saveCursorLoadout, setCursor, setCursorPreset, storedCursor } = await load('ui/cursor');
 const { cursorPresets, cursorShapes } = await load('data/cursors');
 
 test('older preferences get the default cursor and edits survive a reload', () => {
@@ -57,6 +57,32 @@ test('loadouts keep their own copy, survive a reload and reject damaged data', (
   loadCursorLoadout(1);
   assert.equal(cursor.shape, 'beacon');
   assert.equal(cursor.size, 120);
+  restoreCursorLoadouts(null);
+});
+
+test('an import rewrites only the active loadout and rejects other files', () => {
+  restoreCursorLoadouts(null);
+  setCursorPreset('hunter');
+  setCursor('size', 100);
+  const exported = JSON.stringify(storedCursor());
+  setCursorPreset('eye');
+  saveCursorLoadout(0);
+  setCursorPreset('beacon');
+  saveCursorLoadout(2);
+  const before = JSON.stringify([cursor, cursorLoadouts]);
+  for (const text of ['', 'null', '[]', '{"classId":"witch"}', '{"shape":"constructor","size":64}']) assert.equal(importCursor(text), false);
+  assert.equal(JSON.stringify([cursor, cursorLoadouts]), before, 'a wrong file changes nothing');
+  assert.equal(importCursor(exported), true);
+  assert.equal(JSON.stringify(cursor), exported);
+  assert.equal(JSON.stringify(cursorLoadouts[2]), exported);
+  assert.equal(cursorLoadouts[0].shape, 'eye');
+  saveCursorLoadout(0);
+  loadCursorLoadout(2);
+  assert.equal(activeCursorLoadout(), 2, 'the loaded slot wins over an identical one');
+  setCursor('size', 40);
+  importCursor(JSON.stringify(cursorPresets.riftfang));
+  assert.equal(cursor.mode, 'riftfang');
+  assert.equal(JSON.stringify(cursorLoadouts[2]), exported, 'without an active loadout only the cursor changes');
   restoreCursorLoadouts(null);
 });
 

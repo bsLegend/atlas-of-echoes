@@ -1,7 +1,7 @@
 import { cursorColors, cursorLimits, cursorPresetNames, cursorPresets, cursorShapeNames, cursorShapes, cursorSwatches,
   type CursorColor, type CursorNumber, type CursorPreset, type CursorSettings, type CursorShape, type CursorToggle } from '../../data/cursors';
 import { savePrefs } from '../../state/save';
-import { activeCursorLoadout, applyCursor, cursor, cursorImage, cursorLoadouts, loadCursorLoadout, saveCursorLoadout, setCursor, setCursorPreset } from '../cursor';
+import { activeCursorLoadout, applyCursor, cursor, cursorImage, cursorLoadouts, importCursor, loadCursorLoadout, saveCursorLoadout, setCursor, setCursorPreset, storedCursor } from '../cursor';
 
 type Row = [key: CursorNumber | CursorToggle | CursorColor, label: string, help: string, unit?: string];
 const sections: [string, Row[]][] = [
@@ -83,6 +83,8 @@ function sync() {
     }
     el.disabled = pointer && (key === 'gap' || key === 'dot' || key === 'rotation') || key === 'pulse' && !cursor.halo;
   }
+  document.getElementById('cursorImport').textContent = active >= 0 ? `Import into Loadout ${active + 1}` : 'Import';
+  document.getElementById('cursorExport').textContent = active >= 0 ? `Export Loadout ${active + 1}` : 'Export';
   document.getElementById('cursorStatus').textContent = active >= 0 ? `Using Loadout ${active + 1}.`
     : classic ? 'Using the plain browser crosshair.'
     : cursor.mode === 'custom' ? 'Using your own cursor.' : `Using the ${cursorPresetNames[cursor.mode]} preset.`;
@@ -118,7 +120,33 @@ export function changeCursor(el: HTMLInputElement, save: boolean) {
   commit(save);
 }
 
+function exportCursor() {
+  const slot = activeCursorLoadout(), link = document.createElement('a');
+  link.download = `atlas-of-echoes-cursor${slot >= 0 ? `-loadout-${slot + 1}` : ''}.json`;
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(storedCursor(), null, 2)], { type: 'application/json' }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function chooseCursorFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', async () => {
+    const json = await input.files?.[0]?.text().catch(() => '');
+    if (json === undefined) return;
+    const done = importCursor(json);
+    if (done) commit();
+    const slot = activeCursorLoadout();
+    document.getElementById('cursorStatus').textContent = !done ? 'This file does not contain a cursor.'
+      : slot >= 0 ? `Imported into Loadout ${slot + 1}.` : 'Cursor imported.';
+  });
+  input.click();
+}
+
 export function cursorAction(action: string, el: HTMLElement) {
+  if (action === 'cursor-export') return exportCursor();
+  if (action === 'cursor-import') return chooseCursorFile();
   if (action === 'cursor-load') loadCursorLoadout(Number(el.dataset.idx));
   else if (action === 'cursor-save') saveCursorLoadout(Number(el.dataset.idx));
   else if (action === 'cursor-preset') setCursorPreset(el.dataset.arg);

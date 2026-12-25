@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas of Echoes · Sound preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/astral.css">
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; color:#e4e9f4; font:14px/1.5 Inter, sans-serif; background:linear-gradient(#05081899,#040714 92%),url('/assets/sanctuary-sky.webp') center/cover fixed,var(--midnight) }
+    main { width:min(940px,94%); margin:5vh auto }
+    header,section { padding:clamp(18px,3vw,34px) }
+    header { background:url('./src/styles/astrolabe.svg') right 4% center/150px no-repeat }
+    h1,h2 { font-family:Cinzel,Georgia,serif; color:#f8e6bf; margin:0 0 10px }
+    h1 { font-size:clamp(30px,5vw,50px); line-height:1.2 }
+    h2 { font-size:21px }
+    small { color:var(--gold); letter-spacing:.22em; font-weight:600 }
+    p { margin:5px 0 16px; color:#bac7da }
+    section { border:1px solid var(--line); background:var(--glass); border-radius:8px }
+    article { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0 }
+    button,select { color:#eaf3ff; font:inherit; border:1px solid #53627a; background:#0b1528; padding:10px; cursor:pointer; border-radius:5px }
+    button:hover,button:focus-visible,select:hover { border-color:var(--cyan); color:var(--cyan) }
+    #transport { color:#141727; background:var(--gold); font-weight:600; min-width:90px }
+    #scenes { display:flex; gap:8px }
+    #scenes select { flex:1; min-width:0 }
+    #mix { margin-top:12px; font-size:13px }
+    canvas { width:100%; height:86px; margin-top:22px; display:block }
+    #cues { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+    #drops div { display:grid; grid-template-columns:1fr 80px 80px; gap:8px; align-items:center; margin-top:10px }
+    #drops button:last-child { color:#ffdd91; border-color:var(--line) }
+    footer { padding:16px; color:#b6c0d0; text-align:center; font-size:13px }
+    @media(max-width:740px) { article { grid-template-columns:1fr } header { background:none } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><small>ATLAS OF ECHOES</small><h1>Sound preview</h1>
+      Try a stage mix, then play individual cues over it.</header>
+    <article>
+      <section>
+        <h2>Stage mix</h2>
+        <div id="scenes"><select aria-label="Stage"></select><button id="transport">▶ Play</button></div>
+        <p id="description" aria-live="polite"></p>
+        <div id="mix"></div>
+        <canvas width="800" height="172" aria-label="Live frequency spectrum"></canvas>
+      </section>
+      <section>
+        <h2>Combat</h2>
+        <p>Listen for the bowstring, the low impact of a slam and the scattered glass of a shatter.</p>
+        <div id="cues"></div>
+      </section>
+    </article>
+    <section>
+      <h2>Drop comparison</h2>
+      <p>Compare the original cues with the new metal strikes and glass harmonics.</p>
+      <div id="drops"></div>
+    </section>
+    <footer>Preview settings stay on this page. T0, imported sounds and cutscene cues are unchanged.</footer>
+  </main>
+  <script type="module" src="./src/sounds.ts"></script>
+</body>
+</html>

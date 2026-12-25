@@ -347,7 +347,7 @@ function splitArena() {
   spawnFloater(data.home.x, data.home.y - 80, 'THE VOID DIVIDES', '#bae6fd', true);
   showLootBanner('Only movement skills pass the rifts', 'text-sky-200');
   audio.playPinnacleRoar();
-  audio.playSlam();
+  audio.playSceneSlam();
 }
 
 /** Carries the player outwards along a straight line, which never leaves their quadrant. */

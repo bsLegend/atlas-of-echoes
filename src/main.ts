@@ -16,7 +16,7 @@ import { Engine3D } from './render/engine3d';
 import { render } from './render/renderer';
 import { MotionBuffer } from './render/interpolation';
 
-import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot } from './state/save';
+import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot, savePrefs } from './state/save';
 
 import { graphics } from './render/astral/quality';
 import { initBlueLight } from './ui/blueLight';
@@ -27,6 +27,8 @@ import { on } from './events';
 
 import { queueChaseDrop, resetChaseDrops } from './ui/chaseDrop';
 import { idleDue } from './ui/idleCam';
+import { updateStageAudio, applyEffects } from './render/stageAudio';
+import { initAudioControls } from './ui/audioControls';
 import { pullActive } from './ui/pullAnimation';
 import { formatPlaytime } from './ui/playtime';
 
@@ -149,6 +151,21 @@ export function boot() {
   resizeCanvas();
   applyPrefs(loadPrefs());
   initBlueLight();
+  const syncAudio = () => {
+    const home = runtime.mode === 'hideout';
+    const quiet = document.hidden || pullActive || !!runtime.deepEchoAwakening ||
+      (runtime.pinnacleBoss?.splitAge ?? Infinity) < 1.6 || !!document.getElementById('riftStage') ||
+      !!document.getElementsByClassName('echo-warp').length || !!document.getElementsByClassName('rift-veil').length;
+    updateStageAudio(home ? 'hideout' : runtime.biome?.id ?? '', !home && !!(runtime.bossRealm ||
+      runtime.inSimulacrum || runtime.inAbyssDepths || runtime.inOutlawVault), quiet);
+  };
+  initAudioControls(document.getElementById('audioControls'), () => {
+    applyEffects();
+    syncAudio();
+    savePrefs();
+  });
+  document.addEventListener('visibilitychange', syncAudio);
+  setInterval(syncAudio, 150);
   on<string>('save-message', message => showLootBanner(message, 'text-red-300'));
   on('chase-drop', queueChaseDrop);
   on('gem-xp', showGemLevels);

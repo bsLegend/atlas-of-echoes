@@ -202,9 +202,12 @@
           <button id="btnTestAudio" class="arpg-btn rounded py-1 font-semibold text-amber-100">&#xE12A; Drops</button>
         </div>
         <div class="flex items-center gap-2 bg-black/55 rounded px-2 py-1 border border-amber-500/25">
-          <button id="btnAudio" class="text-xs px-0.5">&#xE12A;</button>
+          <button aria-label="Toggle all audio" id="btnAudio" class="text-xs px-0.5">&#xE12A;</button>
+          <label for="volSlider">Master</label>
           <input id="volSlider" type="range" min="0" max="100" value="75" class="flex-1 accent-orange-400 h-1.5" />
         </div>
+        <div id="audioControls"></div>
+        <a href="./sounds.html" target="_blank" rel="noopener" class="text-cyan-200 underline">Sound preview ↗</a>
         <label for="dockScale" class="flex items-center justify-between text-amber-200 mt-2">
           Combat bar size <output id="dockScaleValue" for="dockScale">100%</output>
         </label>

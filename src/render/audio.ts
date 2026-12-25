@@ -3,7 +3,7 @@ import { CURRENCIES, shouldPlayCurrencySound } from '../data/currencies';
 export const PULL_TIMING = { descent: 0.55, turn: 1.85, crack: 2.2, upgrade: 2.28, hit: 2.65, flash: 2.7, reveal: 3.15, stagger: 0.07 };
 
 export const audio = {
-  ctx:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
+  ctx:null, effects:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
   toneLow:null, toneHigh:null, shaper:null, noiseBuf:null, decayNoiseBuf:null,
   muted:false, volume:0.75,
   _lastPlayed: Object.create(null), _voiceEnds: [],
@@ -86,7 +86,9 @@ export const audio = {
       this.toneLow.connect(this.toneHigh);
       this.toneHigh.connect(this.comp);
       warmOut.connect(this.limiter);
-      this.limiter.connect(this.master);
+      this.effects = this.ctx.createGain();
+      this.limiter.connect(this.effects);
+      this.effects.connect(this.master);
       this.master.connect(this.ctx.destination);
 
       this.dry = this.ctx.createGain(); this.dry.gain.value = 0.72;
@@ -174,7 +176,7 @@ export const audio = {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(1.0, now);
       src.connect(g);
-      g.connect(this.master || this.ctx.destination);
+      g.connect(this.effects || this.master || this.ctx.destination);
       this._cleanup(src, [src, g]);
       src.start(now);
       return;
@@ -183,7 +185,7 @@ export const audio = {
     if (url && typeof Audio === 'function') {
       try {
         const el = new Audio(url);
-        el.volume = Math.max(0, Math.min(1, typeof this.volume === 'number' ? this.volume : 0.75));
+        el.volume = (this.effects?.gain.value ?? 1) * Math.max(0, Math.min(1, typeof this.volume === 'number' ? this.volume : 0.75));
         const playRes = el.play();
         if (playRes && typeof playRes.catch === 'function') {
           playRes.catch(() => { fallbackFn?.(); });
@@ -339,9 +341,9 @@ export const audio = {
     else if (shouldPlayCurrencySound(id)) this.playDrop(CURRENCIES[id].tier);
   },
   playItemUse(tier = 4) {
-    this.playDrop(Math.min(tier, 4));
+    this.playDrop(Math.min(tier, 4), null, true);
   },
-  playDrop(tier, uniqueTier = null) {
+  playDrop(tier, uniqueTier = null, original = false) {
     if (uniqueTier === true) uniqueTier = 2;
     const isHighPriority = tier >= 4 || uniqueTier === 0 || uniqueTier === 1;
     if (!this._canPlay(`drop_${tier}_${uniqueTier ?? 'c'}`, isHighPriority ? 40 : 65)) return;
@@ -369,6 +371,18 @@ export const audio = {
       return;
     }
 
+    // Summons keep their original voicing. Ordinary drops progress from
+    // a short metal double strike to a wider, sustained glass interval.
+    if (!original && tier >= 1 && tier <= 3) {
+      const pitch = tier === 1 ? 784 : tier === 2 ? 587.33 : 392;
+      const duration = tier === 1 ? .19 : tier === 2 ? .38 : .74;
+      this.playTransient('wood', .065, 0, -.12);
+      this.playChime(pitch, duration, .055 + tier*.018, { partial:2.71, wet:.16*tier, pan:-.16 });
+      this.playChime(pitch * (tier === 1 ? 2.03 : 1.5), duration*.9, .026*tier,
+        { partial:3.13, delay:.025*tier, pan:.2, wet:.2*tier, delaySend:tier === 3 ? .16 : 0 });
+      if (tier === 3) this.playSubImpact(142, 60, .29, .14);
+      return;
+    }
     if (tier === 0) {
       this.playTransient('velvet', 0.03, 0, 0, 'normal');
       this.playChime(1480, 0.08, 0.03, { wet:0.15, cutoffMult:2.5, priority:'normal' });
@@ -436,13 +450,63 @@ export const audio = {
   playRecall() { this.playNoise(0.09,2200,1.8,'bandpass',0.10,'low'); this.playChime(1320,0.16,0.05,{wet:0.25}); },
   playPenance() { this.playSubImpact(165,28,0.48,0.24,0,'low'); this.playLightning(); },
   playTotem() { this.playSubImpact(90,41,0.18,0.16,0,'low'); this.playNoise(0.08,620,1,'lowpass',0.09,'low'); },
-  playSlam()      { if (!this._canPlay('slam', 65)) return; this.playSubImpact(115*this._jit(), 36, 0.24, 0.20, 0, 'low'); this.playNoise(0.16, 360, 0.7, 'lowpass', 0.12, 'low'); },
-  playBow()       { if (!this._canPlay('bow', 50)) return; this.playNoise(0.065, 2100*this._jit(), 1.6, 'bandpass', 0.08, 'low'); },
-  playLightning() { if (!this._canPlay('light', 60)) return; this.playNoise(0.11, 3200*this._jit(), 1.8, 'bandpass', 0.085, 'low'); this.playChime(660*this._jit(), 0.14, 0.045, { wet:0.30, cutoffMult:3.0, priority:'low' }); },
-  playShatter()   { if (!this._canPlay('shatter', 70)) return; this.playNoise(0.14, 3800*this._jit(), 1.4, 'highpass', 0.095, 'low'); this.playChime(1180*this._jit(), 0.28, 0.07, { wet:0.48, priority:'low' }); },
-  playCrit()      { if (!this._canPlay('crit', 55)) return; this.playChime(740*this._jit(), 0.10, 0.04, { wet:0.22, cutoffMult:2.8, priority:'low' }); },
-  playCoC()       { if (!this._canPlay('coc', 80)) return; this.playChime(987*this._jit(), 0.16, 0.07, { wet:0.42, delaySend:0.10, priority:'low' }); },
-  playDash()      { if (!this._canPlay('dash', 75)) return; this.playNoise(0.12, 950*this._jit(), 1.1, 'bandpass', 0.085, 'low'); },
+  // Sweep a fresh slice of the shared noise through a resonant filter.
+  // Each attack costs one voice here, even when a whole pack is hit.
+  sweep(from: number, to: number, duration: number, peak: number, attack = .004, q = 1.1) {
+    if (this.muted) return;
+    this.init();
+    const ctx: AudioContext = this.ctx;
+    if (!ctx || !this.noiseBuf || !this._claimVoice(ctx.currentTime + duration, 'low')) return;
+    const t = ctx.currentTime, pitch = this._jit();
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), env = ctx.createGain();
+    src.buffer = this.noiseBuf;
+    filter.type = 'bandpass';
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(from * pitch, t);
+    filter.frequency.exponentialRampToValueAtTime(to * pitch, t + duration * .8);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(peak, t + attack);
+    env.gain.exponentialRampToValueAtTime(.0001, t + duration);
+    src.connect(filter).connect(env);
+    const aux = this._route(env, .28, 0, Math.random() * .32 - .16);
+    this._cleanup(src, [src, filter, env, ...aux]);
+    src.start(t, Math.random() * .5, duration);
+  },
+  playSceneSlam() {
+    if (!this._canPlay('slam', 65)) return;
+    this.playSubImpact(115*this._jit(), 36, .24, .20, 0, 'low');
+    this.playNoise(.16, 360, .7, 'lowpass', .12, 'low');
+  },
+  playSlam() {
+    if (!this._canPlay('slam', 85)) return;
+    this.sweep(2400, 130, .32, .23);
+    this.playSubImpact(164*this._jit(), 38, .36, .24, 0, 'low');
+    this.playTransient('wood', .11, .047, .2, 'low');
+  },
+  playBow() {
+    if (!this._canPlay('bow', 65)) return;
+    this.sweep(3800, 580, .17, .14, .012);
+    this.playChime(215*this._jit(), .115, .055, { partial:3.12, cutoffMult:6, wet:.13, priority:'low' });
+  },
+  playLightning() {
+    if (!this._canPlay('light', 80)) return;
+    this.sweep(5900, 290, .19, .18, .001, 2.4);
+    this.playTransient('shimmer', .105, .034, -.24, 'low');
+    this.playSubImpact(190*this._jit(), 51, .29, .13, .022, 'low');
+  },
+  playShatter() {
+    if (!this._canPlay('shatter', 95)) return;
+    this.sweep(1950, 5800, .23, .125);
+    this.playChime(1320*this._jit(), .29, .057, { partial:2.73, wet:.52, pan:-.26, priority:'low' });
+    this.playChime(1860*this._jit(), .19, .035, { delay:.04, pan:.28, priority:'low' });
+  },
+  playCrit() {
+    if (!this._canPlay('crit', 85)) return;
+    this.sweep(3100, 480, .1, .14, .001);
+    this.playChime(610*this._jit(), .15, .043, { partial:3.41, wet:.18, priority:'low' });
+  },
+  playCoC()       { if (this._canPlay('coc', 90)) this.sweep(410, 3600, .22, .13, .045, 2.6); },
+  playDash()      { if (this._canPlay('dash', 75)) this.sweep(1750, 170, .31, .19, .066); },
   playAscendancy() {
     this.playSubImpact(98, 42, 1.5, 0.26, 0, 'high');
     [146.83, 220, 293.66, 369.99, 440, 587.33].forEach((f,i) =>
@@ -470,9 +534,16 @@ export const audio = {
   playAuraToggle(on){ if (!this._canPlay('aura', 60)) return; this.playChime(on ? 523.25 : 329.63, 0.28, 0.075, { wet:0.45, priority:'normal' }); },
   playGachaCharge(){ if (!this._canPlay('gcharge', 80)) return; this.playSubImpact(96, 38, 0.65, 0.19, 0, 'high'); [329.63, 440, 587.33].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.09, priority:'high' })); },
   playAshBurn(){ if (!this._canPlay('ash_burn', 95)) return; this.playSubImpact(118, 46, 0.28, 0.18, 0, 'low'); this.playNoise(0.16, 820*this._jit(), 1.0, 'bandpass', 0.10, 'low'); },
-  playFrostCast(){ if (!this._canPlay('frost_cast', 65)) return; this.playNoise(0.08, 3200*this._jit(), 1.5, 'highpass', 0.065, 'low'); this.playChime(880*this._jit(), 0.18, 0.045, { wet:0.42, cutoffMult:3.2, priority:'low' }); },
-  playKnifeFan(){ if (!this._canPlay('knife_fan', 60)) return; this.playTransient('shimmer', 0.055, 0, 0, 'low'); this.playNoise(0.07, 4200*this._jit(), 1.8, 'bandpass', 0.07, 'low'); },
-  playWindBurst(){ if (!this._canPlay('wind_burst', 75)) return; this.playNoise(0.14, 1400*this._jit(), 1.1, 'bandpass', 0.085, 'low'); },
+  playFrostCast() {
+    if (!this._canPlay('frost_cast', 80)) return;
+    this.sweep(880, 5200, .26, .13, .065, 2);
+    this.playChime(990*this._jit(), .26, .046, { partial:2.54, wet:.48, priority:'low' });
+  },
+  playKnifeFan(){ if (this._canPlay('knife_fan', 75)) {
+    this.sweep(5300, 1200, .16, .11, .018);
+    this.playTransient('shimmer', .079, .044, -.35, 'low');
+  } },
+  playWindBurst(){ if (this._canPlay('wind_burst', 75)) this.sweep(340, 2300, .34, .18, .075); },
   playShrineClaim(){ if (!this._canPlay('shrine_claim', 120)) return; this.playSubImpact(100, 38, 0.85, 0.22, 0, 'high'); [392.0, 493.88, 587.33, 783.99].forEach((f,i)=>this.playChime(f, 1.0, 0.09, { wet:0.78, delay:i*0.055, priority:'high' })); },
   playStrongboxOpen(){ if (!this._canPlay('box_open', 120)) return; this.playSubImpact(88, 32, 0.85, 0.26, 0, 'high'); this.playNoise(0.20, 640, 1.1, 'bandpass', 0.14, 'high'); this.playChime(220, 0.7, 0.10, { wet:0.6, partial:1.5, delay:0.06, priority:'high' }); },
   playStrongboxUnlock(){ if (!this._canPlay('box_unlock', 120)) return; this.playSubImpact(110, 44, 0.9, 0.22, 0, 'high'); [329.63, 440, 523.25, 659.25].forEach((f,i)=>this.playChime(f, 0.95, 0.095, { wet:0.72, delay:i*0.05, priority:'high' })); },
@@ -601,7 +672,7 @@ export function startPullAudio(tier: number, fakeOut: boolean) {
       const at = ctx.currentTime;
       const sub = tone('sine', 120, at, 0.9, envelope(at, 0.9, 0.28, 0.01, 0));
       sub.frequency.exponentialRampToValueAtTime(38, at + 0.9);
-      mixer.playDrop(tier);
+      mixer.playDrop(tier, null, true);
     },
     summon() {
       if (audio.muted) return;

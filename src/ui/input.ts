@@ -36,6 +36,7 @@ import { enterHideout } from '../engine/mapGen';
 
 import { collectDrop, pickUpNearest } from '../engine/pickup';
 
+import { applyEffects } from '../render/stageAudio';
 import { audio } from '../render/audio';
 
 import { adjustCameraZoom, canvas, resizeCanvas, screenToWorld, worldToScreen } from '../render/canvas';
@@ -80,8 +81,9 @@ function usePortal() {
 export function initInput() {
   initHideoutEditor();
   initIdleCam();
+  window.addEventListener('keydown', () => { audio.init(); applyEffects(); }, { once:true, capture:true });
   // Start audio on the first menu interaction, before the first combat sound.
-  window.addEventListener('pointerdown', () => audio.init(), { once:true, capture:true });
+  window.addEventListener('pointerdown', () => { audio.init(); applyEffects(); }, { once:true, capture:true });
   window.addEventListener('resize', () => {
     resizeCanvas();
     setDockScale();

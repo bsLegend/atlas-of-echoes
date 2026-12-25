@@ -42,6 +42,7 @@ import { sanitizeDeferredRituals } from '../engine/leagues/ritual';
 
 import { LOOT_FILTER_ORDER } from '../engine/loot';
 
+import { mix, restoreMix } from '../render/stageAudio';
 import { audio } from '../render/audio';
 
 import { setCameraZoom } from '../render/canvas';
@@ -868,6 +869,7 @@ export function savePrefs() {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
       volume: typeof audio.volume === 'number' ? audio.volume : 0.75,
       muted: !!audio.muted,
+      mix,
       dockScale,
       minimapOpacity,
       graphics: storedGraphics(),
@@ -885,6 +887,7 @@ export function applyPrefs(prefs) {
   const glow = typeof prefs?.glow === 'number' ? prefs.glow / 100 : undefined;
   restoreGraphics(typeof prefs?.graphics === 'string' ? { mode: prefs.graphics, bloom: glow, lighting: glow } : prefs?.graphics);
   if (!prefs || typeof prefs !== 'object') return;
+  restoreMix(prefs.mix);
   if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
   if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {
     audio.setVolume(Math.max(0, Math.min(1, prefs.volume)));

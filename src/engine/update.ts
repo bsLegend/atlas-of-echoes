@@ -59,6 +59,7 @@ import { updateWisps } from './sacredWisps';
 import { findEnemiesNear, hitEnemiesInRadius, projectileContacts, rebuildSpatial } from './spatial';
 
 import { projectileCue } from '../render/combatCues';
+import { capTwisters, moveTwister, pulseTwister } from './echoTwister';
 import { audio } from '../render/audio';
 
 import { canvas, screenToWorld } from '../render/canvas';
@@ -317,7 +318,8 @@ export function update(dt) {
           chains: bs.chains, fork: bs.fork, hitSet: new Set(),
           ...(bs.extraFields || {})
         });
-        audio.playCombat(projectileCue(bs.elem, !!SKILLS[bs.skillId]?.tags.includes('Bow'), bs.skillId));
+        if (bs.extraFields?.isEchoTwister) audio.playWindBurst();
+        else audio.playCombat(projectileCue(bs.elem, !!SKILLS[bs.skillId]?.tags.includes('Bow'), bs.skillId));
       }
     }
   }
@@ -1115,6 +1117,7 @@ export function update(dt) {
     }
     return lastVolley;
   }
+  capTwisters();
   shots: for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.flight) {
@@ -1160,7 +1163,9 @@ export function update(dt) {
       }
     }
     const prevX = pr.x, prevY = pr.y;
-    const direct = !pr.isWinterOrbProj && !pr.isBallLightning && !pr.isOrb;
+    const direct = !pr.isWinterOrbProj && !pr.isBallLightning && !pr.isEchoTwister && !pr.isOrb;
+    // Until it flies back to the player, a twister's place and lifetime follow from its age.
+    const twisting = pr.isEchoTwister && !pr.returning;
     let travelTime = direct ? Math.min(dt, Math.max(0,pr.life)) : dt;
     const homeTime = pr.returning && direct
       ? Math.hypot(p.x-prevX,p.y-prevY)/Math.hypot(pr.vx,pr.vy) : Infinity;
@@ -1169,7 +1174,8 @@ export function update(dt) {
       ? projectileWallTime(prevX, prevY, pr.vx, pr.vy, travelTime) : Infinity;
     if (wallTime !== Infinity) travelTime = Math.max(0,wallTime-1e-7);
     const nxtX = pr.x + pr.vx * travelTime, nxtY = pr.y + pr.vy * travelTime;
-    if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
+    if (twisting) moveTwister(pr,dt);
+    else if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
       if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;
       if (!isWalkable(pr.x, nxtY)) pr.vy = -pr.vy;
       if (isWalkable(nxtX, pr.y) && isWalkable(pr.x, nxtY)) { pr.vx = -pr.vx; pr.vy = -pr.vy; }
@@ -1193,9 +1199,9 @@ export function update(dt) {
       pr.life = 0;
       pr.canReturn = false;
     }
-    pr.life -= dt;
+    if (!twisting) pr.life -= dt;
 
-    const hitWall = wallTime !== Infinity || (!pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y));
+    const hitWall = wallTime !== Infinity || (!twisting && !pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y));
     if (pr.isOrb) {
       const ending = hitWall || pr.life<=0;
       const count = ending ? 39 : Math.floor(31*(1-pr.life/pr.orbLife));
@@ -1310,6 +1316,8 @@ export function update(dt) {
       }
       continue;
     }
+
+    if (pr.isEchoTwister && pr.life > 0) pulseTwister(pr,dt,getCastHitMap(pr.castId));
 
     const applyProjImpact = (target: any) => {
       if (pr.skillId==='explosive_arrow') return embedFuse(pr,target);
@@ -1448,7 +1456,8 @@ export function update(dt) {
         if (pr.isEtherealKnife || pr.isTornadoSecondary || pr.isBallLightning) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
         pr.dmg *= retMult;
         if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult);
-        pr.life = 0.75;
+        // The player may have walked far during a twister's trip.
+        pr.life = pr.isEchoTwister ? 1.5 : 0.75;
         continue;
       }
       runtime.projectiles.splice(i, 1); continue;

@@ -19,7 +19,7 @@ import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
 
-import { ARC_DAMAGE_PER_CHAIN, AURAS, gearSkillLevel, overloadTargets, SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, AURAS, ECHO_TWISTER, gearSkillLevel, overloadTargets, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META, localDamageLabel } from '../data/statsMeta';
 
@@ -519,7 +519,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     if (g.elusiveCritMulti) suppElusiveCritMulti += g.elusiveCritMulti;
     if (g.barrage) hasBarrage = true;
     if (g.spellCascade) hasCascade = true;
-    if (g.returningProjectiles) returnMult = g.returningProjectiles.returnDamageMult;
+    // A returning twister reaches a standing player at once and shares its cast's hit limit.
+    if (g.returningProjectiles && sk.type !== 'echo_twister') returnMult = g.returningProjectiles.returnDamageMult;
     if (g.cullThreshold) cullThresh = Math.max(cullThresh, g.cullThreshold);
     if (g.everyNthHit) ruthlessAvgFactor *= (g.everyNthHit.n - 1 + g.everyNthHit.moreDamage) / g.everyNthHit.n;
     if (g.cooldownBoost) fowAvgFactor *= 1 + (g.cooldownBoost.moreDamage - 1) * Math.min(1, effectiveCd / Math.max(0.2, g.cooldownBoost.cooldown / st.cdrMult));
@@ -619,7 +620,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     return total + hit * (1 + st.crit * (st.critChanceMult ?? 1) / 100 * (critMulti / 100 - 1));
   }, 0) / links.length * (hasCwc ? 1 : 1+SUPPORT_GEMS.coc.triggerRepeatChance/100) : 0;
 
-  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
+  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'echo_twister' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const curse = sk.tags.includes('Curse');
   const hexes = sk.type==='bane' ? equippedHexes(st) : [];
   const bane = sk.type==='bane' ? baneStats(bd.dmgMap.chaos,castParams.durMult,hexes.length,st,supps) : null;
@@ -640,7 +641,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const firstHit = sk.chains ? 1+ARC_DAMAGE_PER_CHAIN*(sk.chains+projectiles.extraChains) : 1;
   const singleDps = bane ? bane.dps : curse ? 0 : pureDot ? dotDps : avgHit*hitsPerSec*firstHit*(skillId==='double_strike'?2:1)+dotDps;
   const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
-  const projHitFactor = sk.targets ? 1 : hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
+  // All twisters of a cast share one hit limit, so extra ones do not multiply damage.
+  const projHitFactor = sk.type === 'echo_twister' ? ECHO_TWISTER.hitsPerCast : sk.targets ? 1 : hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;

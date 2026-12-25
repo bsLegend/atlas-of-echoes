@@ -1,5 +1,6 @@
 import { SKILLS } from '../data/skills';
 import type { Projectile } from '../types';
+import { ELEM_META } from '../data/statsMeta';
 
 // The annulus follows the simulation radius. Expand only the narrow strip
 // carrying the glow, so even a map-sized boundary shades very little ground.
@@ -132,8 +133,16 @@ export function arrowMaterial() {
 }
 
 export function bowShot(pr:Projectile) {
-  return pr.isTornadoPrimary || pr.isTornadoSecondary || SKILLS[pr.skillId]?.tags.includes('Bow');
+  return !pr.isEchoTwister && (pr.isTornadoPrimary || pr.isTornadoSecondary || SKILLS[pr.skillId]?.tags.includes('Bow'));
 }
+
+/** Physical twisters are midnight blue. Any other main damage type shows its own colour. */
+export function twisterColor(pr:Projectile) {
+  return pr.ignited ? '#ffb327' : pr.elem==='phys' ? '#2b48c8' : ELEM_META[pr.elem].color;
+}
+
+/** True once a twister has turned around. */
+export const twisterEchoes = (pr:Projectile) => pr.returning || pr.twister.age>pr.twister.turnAt;
 
 export function paintArrow(ctx:CanvasRenderingContext2D, color:string) {
   ctx.fillStyle = color;

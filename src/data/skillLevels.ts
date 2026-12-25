@@ -134,6 +134,7 @@ const curves:Record<string,Curve> = {
   rain_of_arrows: {cost:[6,10],effect:[48,60]},
   toxic_rain: {cost:[6,10],effect:[50,73],convert:['chaos',60],dot:[20,360],step:.10},
   tornado_shot: {cost:[9,13],effect:[100,120]},
+  echo_twister: {cost:[6,10],effect:[32,44],count:[2,3]},
   fireball: {cost:[5,20],effect:[300,480],min:[9,1883],max:[14,2825],step:.129},
   glacial_cascade: {cost:[10,20],effect:[65,75],min:[24,342],max:[36,513],step:.115,convert:['cold',100]},
   soulrend: {cost:[12,22],effect:[170,170],min:[21,885],max:[31,1327],step:.11,dot:[179.4,3840.8]},

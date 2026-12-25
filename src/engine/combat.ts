@@ -70,6 +70,7 @@ import { bulk, findEnemiesNear, hitEnemiesInRadius } from './spatial';
 import { spawnFloater, spawnParticles } from './update';
 
 import { projectileCue } from '../render/combatCues';
+import { twisterFields, twisterLifetime } from './echoTwister';
 import { audio } from '../render/audio';
 
 import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
@@ -985,6 +986,18 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       buildExtra: () => ({ isBallLightning: true, castId, pulseTimer: 0.02, pulseRadius: pulseRad })
     });
     audio.playLightning();
+  } else if (sk.type === 'echo_twister') {
+    const spd = sk.speed * projSpdMult;
+    const castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+    spawnProjectilePattern({
+      proxyHit,
+      ox, oy, ang, baseCount: sk.proj, spd, spread: 0.22, minNovaCount: 8,
+      dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
+      life: twisterLifetime(durMult), pierces: 9999, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
+      chains: 0, fork: false, pMods,
+      buildExtra: (i, a) => twisterFields(i, a, castId, spd, sk.aoeRadius * aoeMult, durMult)
+    });
+    audio.playWindBurst();
   } else if (sk.type === 'freezing_pulse') {
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({

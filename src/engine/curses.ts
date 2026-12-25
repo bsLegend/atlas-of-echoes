@@ -336,7 +336,7 @@ export function splitProjectile(pr:Projectile,e:Enemy,count:number) {
   for (const other of targets.slice(0,count)) {
     const angle = Math.atan2(other.y-e.y,other.x-e.x);
     runtime.projectiles.push({...pr,x:e.x,y:e.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-      life:Math.max(0.6,400/speed),hitSet:new Set([e.id]),hasSplit:true,returning:false,isBallLightning:false,
+      life:Math.max(0.6,400/speed),hitSet:new Set([e.id]),hasSplit:true,returning:false,isBallLightning:false,isEchoTwister:false,
       canReturn:false,fork:false,chains:0,pierces:0,distTraveled:0});
   }
 }

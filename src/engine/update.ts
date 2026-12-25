@@ -51,6 +51,7 @@ import { dropLootAt, pullPickup, stackNewPickups, sweepForfeitedLoot } from './l
 
 import { isWalkable } from './mapGen';
 import { leaveDeadRealm } from './openMap';
+import { isMagnetic } from './pickup';
 import { openModal } from '../ui/modals/modalManager';
 
 import { updateHeralds } from './heralds';
@@ -1585,10 +1586,13 @@ export function updateGroundLoot(dt: number) {
     l.age = (l.age || 0) + dt;
     if (l.item?.fx === 'solid_river') l.riverAge = (l.riverAge || 0) + dt;
     if (l.t < 1) { l.t = Math.min(1, l.t + dt*3.5); l.x += (l.tx-l.x)*dt*6; l.y += (l.ty-l.y)*dt*6; }
-    if ((l.kind === 'currency' || l.kind === 'card') && pullPickup(l, p, dt, magnetOn)) {
+    if (isMagnetic(l) && pullPickup(l, p, dt, magnetOn)) {
       if (l.kind === 'card') {
         collectCard(l.cardId, l.amt);
         spawnFloater(p.x, p.y-26, `+${l.amt ?? 1} ${l.label}`, l.color, true);
+      } else if (l.kind === 'map') {
+        state.maps.push(l.map);
+        spawnFloater(p.x, p.y-26, '+ ' + l.label, l.color, true);
       } else {
         state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
         spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);

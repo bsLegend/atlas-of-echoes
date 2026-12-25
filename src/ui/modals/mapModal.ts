@@ -121,7 +121,7 @@ export function renderMapModal() {
   if (open) {
     const { item, portals, maxPortals, place } = open;
     strip.innerHTML = `<span class="map-portals" aria-hidden="true">${'<i></i>'.repeat(portals)}${'<i class="spent"></i>'.repeat(maxPortals - portals)}</span>
-      <span><b>T${item.tier} ${mapName(item)}</b> · ${portalText(portals)} · ${place.at ? 'An encounter is paused where you left it' : place.world.mapCompleted ? 'Boss defeated' : 'Boss alive'}</span>
+      <span><b>T${item.tier} ${mapName(item)}</b> · ${portalText(portals)} · ${place.encounter ? 'An encounter is paused where you left it' : place.world.mapCompleted ? 'Boss defeated' : 'Boss alive'}</span>
       <button class="arpg-btn" data-action="map-enter" ${home ? '' : 'disabled'}>Enter portal</button>`;
   }
 

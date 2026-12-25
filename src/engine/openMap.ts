@@ -67,13 +67,14 @@ export function suspendOpenMap() {
   const { biome, mapSeed, mapTier, monsterLevel, mapMods, mapStats, mapTime, mapCompleted, mapCorrupted, mapVaalImplicit, mapRarity,
     mapW, mapH, mapFeatures, grid, explored, chunks, enemies, totalMapMobs, props, hazards, groundLoot, portalPos, leagues, ritual,
     shrines, strongboxes, mapBlessedPets, player } = runtime;
+  const encounter = encounterRunning();
   open.place = {
     world: { biome, mapSeed, mapTier, monsterLevel, mapMods, mapStats, mapTime, mapCompleted, mapCorrupted, mapVaalImplicit, mapRarity,
       mapW, mapH, mapFeatures, grid, explored, chunks, enemies, totalMapMobs, props, hazards, groundLoot, portalPos, leagues, ritual,
       shrines, strongboxes, mapBlessedPets },
     title: document.getElementById('zoneTitle').textContent,
     sub: document.getElementById('zoneSub').textContent,
-    at: encounterRunning() ? { x: player.x, y: player.y } : null
+    encounter, at: encounter || player.hp > 0 ? { x: player.x, y: player.y } : null
   };
   // The hideout clears the chunk cache in place, so it needs its own.
   runtime.chunks = new Map();
@@ -83,14 +84,17 @@ export function suspendOpenMap() {
 export function reenterMap() {
   const open = runtime.openMap;
   if (!open?.place || open.portals < 1 || runtime.mode !== 'hideout') return false;
-  const { world, title, sub, at } = open.place;
+  const { world, title, sub, at, encounter } = open.place;
   open.portals--;
   open.place = null;
   clearPlace();
   Object.assign(runtime, world);
-  const { player, portalPos } = runtime;
-  player.x = at?.x ?? portalPos.x;
-  player.y = at?.y ?? portalPos.y + 68;
+  const { player } = runtime;
+  // The portal opens where the player stands. It replaces the one they first came through.
+  if (at) runtime.portalPos = { x: at.x, y: at.y - 68 };
+  player.x = runtime.portalPos.x;
+  player.y = runtime.portalPos.y + 68;
+  runtime.effects.push({ type: 'nova', ...runtime.portalPos, r: 130, life: .7, maxLife: .7, color: '#93c5fd' });
   resetPlayerTempBuffs();
   readyPlayer();
   runtime.portalGrace = PORTAL_GRACE;
@@ -99,7 +103,7 @@ export function reenterMap() {
   showMapPanel();
   rebuildSpatial();
   if (Engine3D.active) Engine3D.rebuildLevel();
-  showLootBanner((at ? 'The encounter resumes · ' : '') + portalText(open.portals), 'text-cyan-300');
+  showLootBanner((encounter ? 'The encounter resumes · ' : '') + portalText(open.portals), 'text-cyan-300');
   updateHUD();
   return true;
 }

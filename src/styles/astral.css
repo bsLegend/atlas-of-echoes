@@ -855,7 +855,7 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
   #modal-hideout { padding: 12px; }
 }
 
-:is(#modal-atlas, #modal-gacha) .roster-field {
+:is(#modal-atlas, #modal-gacha, .map-finder) .roster-field {
   background: var(--midnight);
   color: #e2e8f0;
   border: 1px solid var(--line);
@@ -1309,6 +1309,10 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 .map-cell b { font: bold 16px Cinzel, serif; }
 #invGrid > .map-card:hover { filter: brightness(1.25); }
 .map-card strong { font: bold 20px Cinzel, serif; }
+.map-finder { display: flex; gap: 6px; margin-bottom: 6px; }
+.map-finder .roster-field { font-size: 12px; }
+.map-finder input { flex: 1; min-width: 0; }
+.map-none { grid-column: 1 / -1; padding: 14px; text-align: center; color: #aeb4cc; font-size: 12px; }
 .map-upcycle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 58px; overflow-y: auto; font-size: 11px; color: #aeb4cc; }
 .map-upcycle b { margin-right: 4px; color: #e8d9ae; }
 .map-upcycle button { padding: 2px 8px; border-radius: 4px; font-size: 11px; }

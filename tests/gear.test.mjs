@@ -746,8 +746,23 @@ test('unique defenses respect elemental caps and attribute tradeoffs',()=>{
   const omni = equippedStats({amulet:unique('omni')});
   assert.equal(omni.accuracy,0);
   assert.equal(omni.omni,omni.str+omni.int+omni.dex);
-  const svallin = equippedStats({offhand:unique('svallin'),helm:{stats:{block:80}}});
-  assert.equal(svallin.blockChance,65);
+});
+
+test('Svallin rolls spell block and lowers both block caps by ten points',()=>{
+  const shield = unique('svallin');
+  assert.deepEqual(shield.rollRanges.spellBlock,[10,15]);
+  assert.ok(shield.stats.spellBlock >= 10 && shield.stats.spellBlock <= 15);
+  assert.equal(equippedStats({offhand:shield}).spellBlockChance,shield.stats.spellBlock);
+  const capped = equippedStats({offhand:shield,helm:{stats:{block:80,spellBlock:80}}});
+  assert.deepEqual([capped.blockChance,capped.spellBlockChance],[65,65]);
+  const card = renderItemCardHtml(shield,{showRollRanges:true});
+  assert.ok(card.includes('+'+shield.stats.spellBlock+'(10-15)% Chance to Block Spell Damage'));
+  for (const kind of ['Attack','Spell']) assert.ok(card.includes('-10% to maximum Chance to Block '+kind+' Damage'));
+  delete shield.stats.spellBlock;
+  delete shield.rollRanges.spellBlock;
+  normalizeItem(shield);
+  assert.equal(shield.stats.spellBlock,12);
+  assert.deepEqual(shield.rollRanges.spellBlock,[10,15]);
 });
 
 test('Mageblood caps legacy resistance and rerolls all four Legacies and duplicate effect on Divine',t=>{

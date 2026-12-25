@@ -42,7 +42,7 @@ const { getLeagueBonuses } = await server.ssrLoadModule('/src/engine/leagues/sha
 const outlaw = await server.ssrLoadModule('/src/engine/leagues/outlaw.ts');
 
 function setupMap() {
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   generateEndgameMap(BIOMES[0], 1, [], { mapSeed: 77 });
   runtime.leagues.outlaws = [];
   runtime.outlawPendingConvoyId = null;

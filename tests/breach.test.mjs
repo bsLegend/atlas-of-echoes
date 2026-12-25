@@ -22,7 +22,7 @@ const store = await server.ssrLoadModule('/src/state/store.ts');
 
 test('overlapping breaches open and refill independently at the mob cap', t => {
   t.after(() => clearTimeout(el._t));
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   runtime.mapW = runtime.mapH = 32;
   runtime.grid = new Uint8Array(32 * 32).fill(1);
   runtime.player.x = runtime.player.y = 1024;
@@ -61,7 +61,7 @@ test('each Breach has its own maximum duration', t => {
   t.after(() => clearTimeout(el._t));
   const nodes = ATLAS_CLUSTERS.find(c => c.id === 'c_br_sp2').nodes.map(n => 'c_br_sp2_' + n.suffix);
   for (const [allocated, start, max] of [[[], 11, 15], [nodes, 17, 26]]) {
-    setState(createNewSave('berserker'));
+    setState(createNewSave('marauder'));
     store.state.atlasLoadouts[0].nodes = ['atlas_origin', ...allocated];
     for (let seed = 1; seed < 80; seed++) {
       generateEndgameMap(BIOMES[0], 1, [], { mapSeed:seed });

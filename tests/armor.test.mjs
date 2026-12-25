@@ -38,7 +38,7 @@ test('legacy gear and cluster jewels retain their defense rolls after loading', 
 });
 
 function equip(stats, nodes = []) {
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   save.equipped = { chest: { slot: 'chest', rarity: 'rare', stats } };
   save.allocatedNodes = nodes;
   setState(save);

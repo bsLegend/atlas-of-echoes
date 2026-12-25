@@ -25,7 +25,7 @@ const { damagePlayer } = await load('engine/combat');
 const { MAP_MOD_POOL } = await load('data/mapMods');
 
 test('monster hits never crit, even with leftover crit stats', t => {
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   runtime.mode = 'map';
   const hit = mapStats => {
     runtime.mapStats = mapStats;
@@ -44,7 +44,7 @@ test('monster hits never crit, even with leftover crit stats', t => {
 
 test('the crit map mod is gone and old maps lose it', async () => {
   assert.ok(!MAP_MOD_POOL.some(m => m.id === 'crit'));
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   save.maps = [(await load('state/maps')).createMap(3)];
   save.maps[0].mods = [{ id: 'crit', mobCrit: 30, iiq: 22 }, { ...MAP_MOD_POOL[0] }];
   assert.deepEqual(migrateSave(save).maps[0].mods.map(m => m.id), [MAP_MOD_POOL[0].id]);

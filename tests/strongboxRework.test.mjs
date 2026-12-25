@@ -101,7 +101,7 @@ const { getPlayerStats } = await load('state/stats');
 const { damagePlayer } = await load('engine/combat');
 
 function resetMap(curOverrides = {}) {
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   save.currencies = {
     ...save.currencies,
     transmute: 10,

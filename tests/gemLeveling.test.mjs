@@ -50,7 +50,7 @@ test('each equipped skill and even a disabled aura receive full XP, loose copies
 });
 
 test('one award updates combat levels, carries XP and reports each final level once', () => {
-  const hero = createNewSave('berserker');
+  const hero = createNewSave('marauder');
   setState(hero);
   const armor = getPlayerStats().armor;
   const events = [];

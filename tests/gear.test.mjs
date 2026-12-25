@@ -835,9 +835,9 @@ test('class starters, dual wield, hidden tags and invalid casts',()=>{
   }
   assert.deepEqual(off('quiver').tags,[]);
   assert.ok(hasItemTag(off('focus'),'shield'));
-  for (const [cls,type] of Object.entries({berserker:'axe_1h',ranger:'dagger',shadow:'claw',templar:'claw',duelist:'wand_1h',witch:'wand_1h'}))
+  for (const [cls,type] of Object.entries({marauder:'axe_1h',ranger:'dagger',shadow:'claw',templar:'claw',duelist:'wand_1h',witch:'wand_1h'}))
     assert.ok(fitsOffhand(cls,weapon(type),weapon(type)));
-  const h = createNewSave('berserker');
+  const h = createNewSave('marauder');
   setState(h);
   assert.equal(castSkill('split_arrow',0,0,true),false);
   h.equipped.offhand = weapon('axe_1h');
@@ -851,7 +851,7 @@ test('class starters, dual wield, hidden tags and invalid casts',()=>{
 });
 
 test('legacy migration preserves rolls through reload and inspection hides internal tags',()=>{
-  const hero = createNewSave('berserker');
+  const hero = createNewSave('marauder');
   hero.equipped.weapon = {slot:'weapon',rarity:'magic',name:'Blade',ilvl:51,stats:{dmg:5,crit:4},
     mods:[{stat:'crit',val:4}],baseStat:{stat:'dmg',val:5,min:3,max:7}};
   hero.equipped.offhand = {slot:'offhand',rarity:'normal',stats:{es:10}};
@@ -984,7 +984,7 @@ test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes u
 });
 
 test('all classes can dual-wield two 1H wands but cannot mix wands with other 1H weapons', () => {
-  const classes = ['berserker', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
+  const classes = ['marauder', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
   const wand = () => weapon('wand_1h');
   const otherOneHand = ['sword_1h', 'axe_1h', 'mace_1h', 'dagger', 'claw', 'sceptre_1h'];
   for (const cls of classes) {

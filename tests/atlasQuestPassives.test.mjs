@@ -122,7 +122,7 @@ test('aq_eth16 and aq_eth50 grant Atlas points only, while aq_pin16 and aq_atlas
 });
 
 test('retroactive passive point granting on migrateSave is idempotent', () => {
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   const startUnspent = save.unspentPts;
   delete save.claimedAtlasQuestPassivePts;
   save.completedAtlasQuests = ['aq_t1', 'aq_t2', 'aq_clear_white_1', 'aq_clear_white_5', 'aq_eth16'];

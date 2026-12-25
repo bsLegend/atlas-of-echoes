@@ -210,7 +210,7 @@ test('Rainbow occupies three of 48 chest slots before Atlas promotion',ctx=>{
 });
 
 test('Lucia rolls once per chest at C0 through C5 and switches to triples at C6',()=>{
-  const s=createNewSave('berserker');setState(s);
+  const s=createNewSave('marauder');setState(s);
   s.equippedLeaguePets=['lucia_arcana'];
   for(let c=0;c<=6;c++){
     s.petsOwned.lucia_arcana={constellation:c};
@@ -224,7 +224,7 @@ test('Lucia rolls once per chest at C0 through C5 and switches to triples at C6'
 });
 
 test('wrong hats stun and shield, the large hat clears its own trial without arena notes',()=>{
-  const s=createNewSave('berserker');setState(s);
+  const s=createNewSave('marauder');setState(s);
   s.arcana=path();
   Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier:1,monsterLevel:5,mapStats:{},enemies:[]});
   Object.assign(r.player,{x:512,y:512,stunT:0});
@@ -250,7 +250,7 @@ test('wrong hats stun and shield, the large hat clears its own trial without are
   for(let i=1;i<=5;i++) assert.equal(reviveArcana(),i<5);
 });
 function activate(face,arena=false,mapTier=1,mapStats={}){
-  const s=createNewSave('berserker');setState(s);
+  const s=createNewSave('marauder');setState(s);
   Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier,monsterLevel:5,mapStats,enemies:[]});
   Object.assign(r.player,{x:768,y:768,stunT:0});
   scatter([{x:768,y:768}]);
@@ -610,7 +610,7 @@ test('Court of Destiny displays and opens chests in ascending rarity order start
     const store=new Map();
     globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
   }
-  setState(createNewSave('berserker'));
+  setState(createNewSave('marauder'));
   const p=newPath();
   p.pos=75;
   p.chests=[5,2,0,4,1,3,0];
@@ -642,7 +642,7 @@ test('Court of Destiny displays and opens chests in ascending rarity order start
 test('Lucia replaces the original reward once and each copy opens separately',ctx=>{
   const random=ctx.mock.method(Math,'random');
   for(const [constellation,count] of [[0,2],[6,3]]){
-    const s=createNewSave('berserker');setState(s);
+    const s=createNewSave('marauder');setState(s);
     s.equippedLeaguePets=['lucia_arcana'];
     s.petsOwned.lucia_arcana={constellation};
     book().path={...newPath(),pos:75,chests:[1,2]};
@@ -683,7 +683,7 @@ test('Lucia replaces the original reward once and each copy opens separately',ct
 });
 
 test('C6 Lucia gives each of three Rainbow chests 192 loot rolls',ctx=>{
-  const s=createNewSave('berserker');setState(s);
+  const s=createNewSave('marauder');setState(s);
   s.equippedLeaguePets=['lucia_arcana'];
   s.petsOwned.lucia_arcana={constellation:6};
   book().path={...newPath(),pos:75,chests:[5]};

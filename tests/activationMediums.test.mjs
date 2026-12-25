@@ -287,10 +287,10 @@ test('rolling_magma, molten_strike range gating and consecrated_nova stationary 
 
   assert.ok(runScenario('rolling_magma','rhythm',240).dealt > 0);
   assert.ok(runScenario('rolling_magma','wind_rhythm',240).dealt > 0);
-  const msFar = runScenario('molten_strike','rhythm',240,'berserker','sword_1h');
+  const msFar = runScenario('molten_strike','rhythm',240,'marauder','sword_1h');
   assert.equal(msFar.dealt, 0);
   assert.equal(msFar.cd, undefined, 'molten_strike must not trigger when enemy is out of melee reach');
-  assert.ok(runScenario('molten_strike','rhythm',80,'berserker','sword_1h').dealt > 0);
+  assert.ok(runScenario('molten_strike','rhythm',80,'marauder','sword_1h').dealt > 0);
   const cn = runScenario('consecrated_nova','still_attack',120,'templar','mace_1h');
   assert.ok(cn.dealt > 0);
   assert.equal(cn.moved, 0);

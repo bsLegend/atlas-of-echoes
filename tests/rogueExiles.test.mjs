@@ -24,7 +24,7 @@ const { isWalkable } = await load('engine/placement');
 const { ROGUE_EXILES, EXILE_CONVERSIONS } = await load('data/rogueExiles');
 const { TILE_SIZE } = await load('data/constants');
 const { getMobArchetypeConfig } = await load('data/enemyArchetypes');
-setState(createNewSave('berserker'));
+setState(createNewSave('marauder'));
 
 function reset(tier=16) {
   Object.assign(runtime,{mapTier:tier,mode:'map',monsterLevel:20,mapStats:{iiq:0,iir:0,turbo:0},mapW:50,mapH:50,
@@ -143,7 +143,7 @@ test('nine equipment slots, four conversions and separate cache', () => {
 test('map entry reads the selected loadout and announces Ruckus', async () => {
   const { generateEndgameMap } = await load('engine/mapGen');
   const { BIOMES } = await load('data/biomes');
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   setState(save);
   const ruckus = ATLAS_NODES.find(n=>n.name==='Ruckus');
   const previous = ruckus.mod;
@@ -162,7 +162,7 @@ test('removed exile_map currency is absent and rejected by craftMap', async () =
   const { CURRENCIES } = await load('data/currencies');
   const { craftMap } = await load('ui/modals/mapBag');
   const { createMap } = await load('state/maps');
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   setState(save);
   assert.equal(Object.hasOwn(CURRENCIES, 'exile_map'), false);
   save.maps = [createMap(1)];

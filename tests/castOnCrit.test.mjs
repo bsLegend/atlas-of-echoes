@@ -70,7 +70,7 @@ test('no retired currency in core, league rewards, tracker or migrated saves', a
   for (const file of ['loot.ts','dropRoll.ts',...leagues.map(f=>'leagues/'+f)]) {
     assert.doesNotMatch(readFileSync('src/engine/'+file,'utf8'), /coc_gem|cocDropBoost/, file);
   }
-  const hero = createNewSave('berserker');
+  const hero = createNewSave('marauder');
   hero.currencies.coc_gem = 2;
   hero.tracker.currencyDrops.coc_gem = 7;
   hero.cocTriggers.whirlwind = 'arc';
@@ -83,7 +83,7 @@ test('no retired currency in core, league rewards, tracker or migrated saves', a
 });
 
 test('legacy implicit Ice Nova migrates once and clearing the link persists', () => {
-  const hero = createNewSave('berserker');
+  const hero = createNewSave('marauder');
   hero.currencies.coc_gem = 0;
   hero.equippedGems.whirlwind.supports = [{id:'old', kind:'support', gemId:'coc', level:1}];
   migrateSave(hero);
@@ -94,7 +94,7 @@ test('legacy implicit Ice Nova migrates once and clearing the link persists', ()
 });
 
 test('shop purchase and socket enable only direct attack crits to launch linked spells', async t => {
-  const hero = createNewSave('berserker');
+  const hero = createNewSave('marauder');
   hero.equipped.offhand = (await load('state/items')).makeItem('offhand','normal',1,0,{offhandType:'focus'});
   setState(hero);
   assert.equal(buyGem('support','coc'), '');

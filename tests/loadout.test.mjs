@@ -57,7 +57,7 @@ test('legacy saves keep unlocked auras and migrate up to five distinct active sl
 });
 
 test('aura supports only affect their linked aura and respect life and mana limits', () => {
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   setState(save);
   const base = getPlayerStats();
   save.auraSupports.determination = ['amplification','conversion'];
@@ -169,7 +169,7 @@ test('T0 and T1 samples are reserved for drops, including T1 annulments', () => 
 });
 
 test('draft allocations, mastery, Ascendancy and currency edits stay isolated', () => {
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   save.level = 25;
   setState(save);
   const d = treeDraft();
@@ -186,7 +186,7 @@ test('draft allocations, mastery, Ascendancy and currency edits stay isolated', 
 });
 
 test('legacy Pride transfers its level and refunds sockets once without changing reservation', () => {
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   save.unlockedSkills.pride = 12;
   save.hotbar[2] = 'pride';
   save.skillSockets.pride = 5;
@@ -209,7 +209,7 @@ test('legacy Pride transfers its level and refunds sockets once without changing
 
 test('Pride reserves mana and ramps only physical damage while active', async t => {
   const { applyDamage } = await load('engine/combat');
-  const save = createNewSave('berserker');
+  const save = createNewSave('marauder');
   save.unlockedAuras.pride = 1;
   save.auraSlots[0] = 'pride';
   save.activeAuras = ['pride'];

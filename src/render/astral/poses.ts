@@ -9,7 +9,7 @@ export type Clip = typeof clips[number];
 
 type Style = 'dual' | 'blade' | 'shield' | 'archer' | 'heavy' | 'mage' | 'staff' | 'beast' | 'insect';
 const styles: Record<string, Style> = {
-  berserker: 'dual', duelist: 'dual', shadow: 'dual', ranger: 'archer', templar: 'shield', witch: 'staff',
+  marauder: 'dual', duelist: 'dual', shadow: 'dual', ranger: 'archer', templar: 'shield', witch: 'staff',
   husk: 'dual', marksman: 'archer', brute: 'heavy', golem: 'heavy', behemoth: 'heavy', colossus: 'heavy',
   cultist: 'mage', weaver: 'mage', soulweaver: 'mage', harbinger: 'mage', archon: 'mage',
   champion: 'blade', dreadlord: 'blade', imperator: 'shield', ravager: 'beast', ghoul: 'beast', spitter: 'insect', brood: 'insect',

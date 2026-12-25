@@ -15,7 +15,7 @@ const {passivePath,passiveRefund}=await load('engine/treeRefund');
 const {computeSkillCastParams,computeSkillDamageBreakdown}=await load('state/stats');
 const {damagePlayer}=await load('engine/combat');
 const {SKILLS}=await load('data/skills');
-const classes=['berserker','ranger','witch','shadow','templar','duelist'];
+const classes=['marauder','ranger','witch','shadow','templar','duelist'];
 const roundTrip=s=>migrateSave(JSON.parse(JSON.stringify(s)));
 test('approved graph inventory, reciprocal edges, terminal masteries, stat mapping and wormholes',()=>{
   assert.equal(data.nodes.length,1438);

@@ -7,7 +7,7 @@ const { CLASSES } = await load('data/classes');
 test('each class gains its starting attributes before pool and defense scaling', () => {
   const hero = setup();
   for (const [id, str, dex, int] of [
-    ['berserker', 15, 7, 7],
+    ['marauder', 15, 7, 7],
     ['ranger', 7, 15, 7],
     ['templar', 7, 15, 7],
     ['duelist', 7, 7, 15],
@@ -27,7 +27,7 @@ test('each class gains its starting attributes before pool and defense scaling',
 
 test('class, gear and implicit attributes stack before applying complete tens', () => {
   const hero = setup([], { str: 3, dex: 1, int: 1, accuracy: 10, eva: 80, es: 100, evaPct: 5, esPct: 7 });
-  hero.classId = 'berserker';
+  hero.classId = 'marauder';
   for (const [points, bonus] of [[9, 0], [10, 2], [19, 2], [20, 4]]) {
     hero.equipped.weapon.implicits = [{ stat: 'allAttributes', val: points - 8 }];
     const st = getPlayerStats();

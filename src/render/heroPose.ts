@@ -1,7 +1,7 @@
 import type { Sculpture } from './monsterSculpt';
 
 export function dualWields(id:string) {
-  return id==='duelist'||id==='shadow'||id==='berserker';
+  return id==='duelist'||id==='shadow'||id==='marauder';
 }
 
 type Part=Sculpture[number];
@@ -26,7 +26,7 @@ function ease(t:number) {
 }
 
 function articulatedPose(id:string,parts:Sculpture) {
-  const templar=id==='templar', witch=id==='witch', heavy=id==='berserker'||templar;
+  const templar=id==='templar', witch=id==='witch', heavy=id==='marauder'||templar;
   const bones=parts.map(part=>{
     const anchor=parts.find(p=>p.joint===parent[part.joint]&&(!p.side||p.side===part.side));
     const delta=part.pivot.map((v,i)=>v-(anchor?.pivot[i]??0));

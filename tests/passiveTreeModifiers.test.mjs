@@ -97,7 +97,7 @@ test('Prismatic Skin raises only elemental caps and its minors apply independent
   assert.deepEqual(capped(full, {maxRes:11}).elementRes, all(90));
   assert.deepEqual(capped(full, {}, 'loreweave').elementRes, all(78));
   const chieftain = setup({
-    classId:'berserker', ascendancyId:'chieftain', allocatedAscendancyNodes:['0','32249'],
+    classId:'marauder', ascendancyId:'chieftain', allocatedAscendancyNodes:['0','32249'],
     allocatedNodes:full, equipped:{chest:{slot:'chest',stats:{elemRes:120}}}
   });
   assert.deepEqual(chieftain.elementRes, {fire:80, cold:82, light:82});

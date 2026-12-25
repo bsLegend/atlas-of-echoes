@@ -1313,9 +1313,10 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 .map-finder .roster-field { font-size: 12px; }
 .map-finder input { flex: 1; min-width: 0; }
 .map-none { grid-column: 1 / -1; padding: 14px; text-align: center; color: #aeb4cc; font-size: 12px; }
-.map-upcycle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 58px; overflow-y: auto; font-size: 11px; color: #aeb4cc; }
+.map-upcycle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-height: 86px; overflow-y: auto; font-size: 11px; color: #aeb4cc; }
 .map-upcycle b { margin-right: 4px; color: #e8d9ae; }
 .map-upcycle button { padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+.map-upcycle .auto-on, .map-upcycle .auto-on:hover { border-color: #34d399; color: #6ee7b7; }
 #gemQueue .map-upcycle { margin-block: 6px; }
 .map-orbs { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-block: 4px; }
 .mist-orbs { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block: 4px; }

@@ -242,6 +242,8 @@ export function createNewSave(classId) {
     lootFilter: 'all',
     highlightedUniqueFx: [],
     magnet: true,
+    autoUpcycle: false,
+    autoUpcycleSpecial: false,
     ownedActivationMediums: [], activationMediumUid: {}
   };
   return migrateGems(hero as unknown as SaveState);
@@ -738,6 +740,8 @@ export function migrateSave(p) {
   }
   delete p.craftedMap;
   p.maps = sanitizeMaps(p.maps);
+  p.autoUpcycle = p.autoUpcycle === true;
+  p.autoUpcycleSpecial = p.autoUpcycleSpecial === true;
   if (!p.maps.some(m => m.uid === p.selectedMapUid)) p.selectedMapUid = null;
   p.tutorial = restoreTutorial(p.tutorial);
   reconcileAscendancy(p);

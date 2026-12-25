@@ -4,7 +4,7 @@ import { CURRENCIES } from '../../data/currencies';
 import { DELIRIUM_ORBS } from '../../data/leagues';
 import { MAX_MAP_TIER, computeMapTotals, mapPortals } from '../../data/mapMods';
 import { audio } from '../../render/audio';
-import { MAP_ORBS, UPCYCLE_COST, craftMapItem, findMap, mapBiome, mapCraftError, mapJuice, mapName, selectedMap, sortedMaps, upcycleFodder, upcycleMaps } from '../../state/maps';
+import { MAP_ORBS, UPCYCLE_COST, autoUpcycle, craftMapItem, findMap, isPlainMap, mapBiome, mapCraftError, mapJuice, mapName, selectedMap, sortedMaps, upcycleFodder, upcycleMaps } from '../../state/maps';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import type { MapItem } from '../../types';
@@ -48,7 +48,9 @@ const pills = () => finder() + `<div class="echo-pills">${FILTERS.map(id =>
 /** One button per tier that has enough maps to trade up. */
 function upcycleStrip() {
   const tiers = Array.from({ length: MAX_MAP_TIER - 1 }, (_, i) => i + 1).filter(t => upcycleFodder(t));
-  return `<div class="map-upcycle"><b>Upcycle ${UPCYCLE_COST} maps</b>${tiers.map(tier =>
+  return `<div class="map-upcycle"><b>Upcycle ${UPCYCLE_COST} maps</b>
+    <button class="arpg-btn ${state.autoUpcycle ? 'auto-on' : ''}" data-action="map-auto-upcycle" aria-pressed="${state.autoUpcycle}" title="Upcycles maps by itself, now and on every pickup, up to your highest unlocked tier (T${state.maxTierUnlocked}). Uses only Normal maps without extras unless Special is on. Never uses locked maps or the selected one.">Auto: ${state.autoUpcycle ? 'ON' : 'OFF'}</button>
+    <button class="arpg-btn ${state.autoUpcycleSpecial ? 'auto-on' : ''}" data-action="map-auto-special" aria-pressed="${state.autoUpcycleSpecial}" title="Auto also uses Magic, Rare, corrupted and delirious maps, the least rewarding first.">Special: ${state.autoUpcycleSpecial ? 'ON' : 'OFF'}</button>${tiers.map(tier =>
     `<button class="arpg-btn" data-action="map-upcycle" data-arg="${tier}" title="Turn ${UPCYCLE_COST} T${tier} maps into one Normal T${tier + 1} map. Uses the least rewarding maps first and never a locked one.">T${tier} → T${tier + 1}</button>`).join('')
     || `<span>${UPCYCLE_COST} unlocked maps of one tier make one of the next.</span>`}</div>`;
 }
@@ -181,10 +183,26 @@ export function upcycle(tier: number) {
     saveGame();
     refresh(`[data-action="map-upcycle"][data-arg="${tier}"]`);
   };
-  const crafted = used.filter(m => m.rarity !== 'normal' || m.corrupted || m.deliriumRewards?.length);
+  const crafted = used.filter(m => !isPlainMap(m));
   if (!crafted.length) return run();
   openConfirmPopup({ title: 'Upcycle crafted maps?', danger: true, onConfirm: run,
     message: `This also uses ${crafted.map(m => `a ${m.corrupted ? 'corrupted ' : ''}${m.rarity} T${m.tier} ${mapName(m)}`).join(' and ')}. Lock a map to keep it.` });
+}
+
+export function toggleAutoUpcycle(key: 'autoUpcycle' | 'autoUpcycleSpecial') {
+  const other = key === 'autoUpcycle' ? 'autoUpcycleSpecial' : 'autoUpcycle';
+  if (state[key] || !state[other]) return flipAuto(key);
+  openConfirmPopup({ title: 'Auto upcycle special maps?', danger: true, onConfirm: () => flipAuto(key),
+    message: 'Magic, Rare, corrupted and delirious maps are then used without asking, starting now. Lock a map to keep it.' });
+}
+
+function flipAuto(key: 'autoUpcycle' | 'autoUpcycleSpecial') {
+  state[key] = !state[key];
+  const made = autoUpcycle();
+  notice = made.length ? 'Upcycled into ' + made.map(m => `T${m.tier} ${mapName(m)}`).join(', ') : '';
+  if (made.length) audio.playItemUse(3);
+  saveGame();
+  refresh(`[data-action="${key === 'autoUpcycle' ? 'map-auto-upcycle' : 'map-auto-special'}"]`);
 }
 
 export function showMapTooltip(e: MouseEvent, uid: string) {

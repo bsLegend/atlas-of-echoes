@@ -131,20 +131,45 @@ export function craftMapItem(map: MapItem | null, orb: string): string | null {
   }
 }
 
+const leastRewarding = (a: MapItem, b: MapItem) => Number(isPlainMap(b)) - Number(isPlainMap(a)) || mapJuice(a) - mapJuice(b) || (a.deliriousPct || 0) - (b.deliriousPct || 0);
+
 /** The three maps an upcycle of this tier would consume, least rewarding first, or null. Locked maps are never used. */
 export function upcycleFodder(tier: number): MapItem[] | null {
   if (tier >= MAX_MAP_TIER) return null;
   const chosen = (m: MapItem) => Number(m.uid === state.selectedMapUid);
   const pool = state.maps.filter(m => m.tier === tier && !m.locked).sort((a, b) =>
-    chosen(a) - chosen(b) || mapJuice(a) - mapJuice(b) || (a.deliriousPct || 0) - (b.deliriousPct || 0));
+    chosen(a) - chosen(b) || leastRewarding(a, b));
   return pool.length < UPCYCLE_COST ? null : pool.slice(0, UPCYCLE_COST);
+}
+
+/** A map nobody has spent anything on. */
+export const isPlainMap = (m: MapItem) => m.rarity === 'normal' && !m.corrupted && !m.deliriumRewards?.length;
+
+/** Trades up maps while the toggle is on, up to the highest unlocked tier: plain ones, or with `autoUpcycleSpecial` all,
+ * least rewarding first. Never takes a locked map or the one in the
+ * Map Device. Returns the new maps that are left. */
+export function autoUpcycle(): MapItem[] {
+  const made: MapItem[] = [];
+  if (!state.autoUpcycle) return made;
+  for (let tier = 1; tier < Math.min(MAX_MAP_TIER, state.maxTierUnlocked); tier++) {
+    for (;;) {
+      const pool = state.maps.filter(m => m.tier === tier && (state.autoUpcycleSpecial || isPlainMap(m)) && !m.locked && m.uid !== state.selectedMapUid)
+        .sort(leastRewarding);
+      if (pool.length < UPCYCLE_COST) break;
+      made.push(tradeUp(pool.slice(0, UPCYCLE_COST)));
+    }
+  }
+  return made.filter(m => state.maps.includes(m));
 }
 
 /** Turns three maps of one tier into a Normal map of the tier above. */
 export function upcycleMaps(tier: number): MapItem | null {
   const used = upcycleFodder(tier);
-  if (!used) return null;
-  const map = createMap(tier + 1);
+  return used && tradeUp(used);
+}
+
+function tradeUp(used: MapItem[]) {
+  const map = createMap(used[0].tier + 1);
   state.maps = state.maps.filter(m => !used.includes(m));
   state.maps.push(map);
   if (used.some(m => m.uid === state.selectedMapUid)) state.selectedMapUid = map.uid;

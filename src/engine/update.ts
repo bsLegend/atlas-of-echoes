@@ -51,7 +51,7 @@ import { dropLootAt, pullPickup, stackNewPickups, sweepForfeitedLoot } from './l
 
 import { isWalkable } from './mapGen';
 import { leaveDeadRealm } from './openMap';
-import { isMagnetic } from './pickup';
+import { collectMap, isMagnetic } from './pickup';
 import { openModal } from '../ui/modals/modalManager';
 
 import { updateHeralds } from './heralds';
@@ -1591,8 +1591,7 @@ export function updateGroundLoot(dt: number) {
         collectCard(l.cardId, l.amt);
         spawnFloater(p.x, p.y-26, `+${l.amt ?? 1} ${l.label}`, l.color, true);
       } else if (l.kind === 'map') {
-        state.maps.push(l.map);
-        spawnFloater(p.x, p.y-26, '+ ' + l.label, l.color, true);
+        collectMap(l);
       } else {
         state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
         spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);

@@ -12,5 +12,5 @@
 - Deaths in Boss Realms, the Simulacrum, the Tarot arena, Deep Echoes and the campaign keep their own rules.
 - Drops exist only in the open map and its side areas. The last boss always drops a map (35% one tier higher). Monsters add about two per clear before Item Quantity (`DROP_CHANCE`). Delirium's `Maps` reward pays Rare maps.
 - The magnet collects maps like currency (`isMagnetic`), whatever the loot filter hides.
-- Three unlocked maps of a tier upcycle into a Normal map of the next, least rewarding first. An empty device receives a free T1 map, so nobody is ever stuck.
+- Three unlocked maps of a tier upcycle into a Normal map of the next, least rewarding first. `state.autoUpcycle` does this on every pickup, but only with plain Normal maps, or with `state.autoUpcycleSpecial` with all of them. It never takes a locked or the selected map and stops at `maxTierUnlocked`. An empty device receives a free T1 map, so nobody is ever stuck.
 - Any owned map can be opened. Killing the boss of tier N raises `maxTierUnlocked` to N + 1. It still sets the tier of realms.

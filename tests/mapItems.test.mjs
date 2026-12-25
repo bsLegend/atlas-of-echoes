@@ -231,6 +231,36 @@ test('three maps become one of the next tier, without locked ones and the best l
   assert.equal(maps.upcycleMaps(16), null);
 });
 
+test('auto upcycle chains plain maps up to the highest unlocked tier and spares the rest', () => {
+  const save = setup();
+  const make = (tier, extra = {}) => ({ ...maps.createMap(tier), ...extra });
+  const spared = [make(1, { locked: true }), make(1, { corrupted: true }), make(1, { deliriumRewards: ['Maps'] }), maps.createMap(1, 'magic'), make(1)];
+  const plain = Array.from({ length: 9 }, () => make(1));
+  Object.assign(save, { maxTierUnlocked: 3, autoUpcycle: false, selectedMapUid: spared[4].uid, maps: [...spared, ...plain] });
+  assert.deepEqual(maps.autoUpcycle(), []);
+  assert.equal(save.maps.length, 14, 'off by default');
+  save.autoUpcycle = true;
+  const made = maps.autoUpcycle();
+  assert.deepEqual(made.map(m => [m.tier, m.rarity]), [[3, 'normal']]);
+  assert.deepEqual(save.maps, [...spared, ...made]);
+  save.maps = [...spared, make(1)];
+  save.autoUpcycleSpecial = true;
+  assert.deepEqual(maps.autoUpcycle().map(m => m.tier), [2], 'special maps join in');
+  assert.deepEqual(save.maps.slice(0, -1).map(m => m.uid).sort(), [spared[0], spared[3], spared[4]].map(m => m.uid).sort(), 'locked, selected and the most rewarding stay');
+  save.maps = Array.from({ length: 3 }, () => make(3));
+  assert.deepEqual(maps.autoUpcycle(), [], 'T4 is not unlocked');
+  const fresh = createNewSave('witch');
+  assert.deepEqual([fresh.autoUpcycle, fresh.autoUpcycleSpecial], [false, false]);
+});
+
+test('picking up the third map triggers auto upcycle', () => {
+  const save = open();
+  Object.assign(save, { magnet: true, autoUpcycle: true, maxTierUnlocked: 5, selectedMapUid: null, maps: [maps.createMap(4), maps.createMap(4)] });
+  r.groundLoot = [{ kind: 'map', map: maps.createMap(4), amt: 1, label: 'Map', color: '#fff', tier: 3, x: r.player.x, y: r.player.y, tx: r.player.x, ty: r.player.y, t: 1 }];
+  for (let i = 0; i < 120; i++) updateGroundLoot(1 / 60);
+  assert.deepEqual(save.maps.map(m => m.tier), [5]);
+});
+
 test('an existing character receives the crafted map and five of the highest tier, once', () => {
   const save = endgame(createNewSave('witch'));
   delete save.maps;

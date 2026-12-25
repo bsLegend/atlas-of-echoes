@@ -1506,9 +1506,15 @@ body .skill-details {
 .cursor-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cursor-presets button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; font-size: 12px; }
 .cursor-presets b { height: 52px; font: 300 40px/48px Inter, sans-serif; }
+.cursor-loadouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cursor-loadouts > div { display: grid; gap: 4px; }
+.cursor-loadouts button { padding: 4px 2px; font-size: 12px; }
+.cursor-loadouts [data-action=cursor-load] { display: grid; justify-items: center; gap: 2px; padding-top: 6px; }
+.cursor-loadouts b { height: 52px; font: 300 40px/48px Inter, sans-serif; }
+.cursor-loadouts [hidden] { display: none; }
 .cursor-shapes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .cursor-shapes button { display: grid; place-items: center; padding: 4px; }
-:is(.cursor-presets, .cursor-shapes) button[aria-pressed=true] { border-color: var(--cyan); color: #d6faff; box-shadow: inset 0 0 14px #38bdf855; }
+:is(.cursor-presets, .cursor-loadouts, .cursor-shapes) button[aria-pressed=true] { border-color: var(--cyan); color: #d6faff; box-shadow: inset 0 0 14px #38bdf855; }
 .cursor-swatches { grid-column: 1 / -1; display: flex; gap: 6px; }
 .cursor-swatches button { width: 26px; height: 26px; border-radius: 3px; border: 1px solid #ffffff55; background: var(--swatch); }
 .cursor-swatches button[aria-pressed=true] { outline: 2px solid var(--cyan); outline-offset: 2px; }

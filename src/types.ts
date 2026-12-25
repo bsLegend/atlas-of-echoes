@@ -1097,8 +1097,10 @@ export interface OpenMap {
     world: Record<string, any>;
     title: string;
     sub: string;
-    /** Where the player left a running encounter. Otherwise they return to the entrance. */
+    /** Where the player left alive or lost a running encounter. After any other death they return to the last portal. */
     at: { x: number; y: number } | null;
+    /** A league encounter was running and waits for the player. */
+    encounter: boolean;
   } | null;
 }
 

@@ -8,7 +8,7 @@ const { MAP_MOD_POOL, MAP_PORTALS, mapPortals, sealedWays } = await load('data/m
 const { openMapItem, reenterMap, encounterRunning } = await load('engine/openMap');
 const { damagePlayer } = await load('engine/combat');
 const { enterHideout } = await load('engine/mapGen');
-const { update } = await load('engine/update');
+const { update, updateGroundLoot } = await load('engine/update');
 const { closeModal } = await load('ui/modals/modalManager');
 const { collectDrop } = await load('engine/pickup');
 const { createNewSave, migrateSave } = await load('state/save');
@@ -53,13 +53,16 @@ test('leaving and coming back uses a portal and keeps the map as it was', () => 
   const { enemies, grid, explored, chunks, portalPos } = r;
   explored[7] = 1;
   chunks.set('kept', 1);
+  const spot = [r.player.x += 700, r.player.y += 300];
   enterHideout();
   assert.equal(r.enemies.length, 0);
   assert.ok(reenterMap());
   assert.equal(r.openMap.portals, 4);
-  assert.ok(r.enemies === enemies && r.grid === grid && r.explored === explored && r.portalPos === portalPos);
+  assert.ok(r.enemies === enemies && r.grid === grid && r.explored === explored);
   assert.ok(r.chunks.has('kept'), 'the hideout must not clear the chunks of the map');
-  assert.deepEqual([r.player.x, r.player.y], [portalPos.x, portalPos.y + 68]);
+  assert.deepEqual([r.player.x, r.player.y], spot, 'the player continues where they left');
+  assert.deepEqual(r.portalPos, { x: spot[0], y: spot[1] - 68 }, 'beside a new portal');
+  assert.notDeepEqual(r.portalPos, portalPos);
 });
 
 test('an ordinary death costs a portal and leads back to the entrance', () => {
@@ -83,6 +86,7 @@ test('a map with one portal closes for good after a death', () => {
 
 test('an encounter stops with a death and resumes on the same spot', () => {
   open();
+  delete r.leagues.mirage; // The tracker would draw its badge on the mocked canvas.
   r.leagues.breaches = [{ id: 1, x: 5000, y: 5000, state: 'open', radius: 200, maxR: 400, timer: 6.5, maxTimer: 11, elapsed: 4, spawnCd: 9, kills: 0, hands: [], blessedPets: [], dropMult: 1 }];
   assert.ok(encounterRunning());
   const breach = r.leagues.breaches[0], spot = [r.player.x += 40, r.player.y];
@@ -179,6 +183,37 @@ test('the last map boss drops a map of its tier or the next, and higher tiers un
   r.enemies = r.enemies.filter(e => e.isBoss).slice(0, 1);
   withRandom(.1, () => killEnemy(r.enemies[0]));
   assert.equal(r.groundLoot.find(l => l.kind === 'map').map.tier, 16);
+});
+
+test('the magnet collects maps like currency', () => {
+  const save = open(), map = maps.createMap(4);
+  const drop = () => ({ kind: 'map', map, amt: 1, label: 'Map', color: '#fff', tier: 3, x: r.player.x + 250, y: r.player.y, tx: r.player.x + 250, ty: r.player.y, t: 1 });
+  save.magnet = false;
+  r.groundLoot = [drop()];
+  for (let i = 0; i < 120; i++) updateGroundLoot(1 / 60);
+  assert.equal(save.maps.length, 0);
+  save.magnet = true;
+  for (let i = 0; i < 120; i++) updateGroundLoot(1 / 60);
+  assert.deepEqual([save.maps, r.groundLoot.length], [[map], 0]);
+});
+
+test('maps are found by tier, rarity and words', async () => {
+  const { shownMaps, setMapFilter, setMapTier, searchMaps } = await load('ui/modals/mapBag');
+  const save = setup();
+  const life = { ...maps.createMap(1), biomeId: 'dunes', rarity: 'magic', mods: [MAP_MOD_POOL.find(m => m.id === 'life')] };
+  const beach = { ...maps.createMap(16), biomeId: 'beach' };
+  save.maps = [life, beach];
+  const found = (text, tier = 0) => { setMapTier(tier); searchMaps(text); return shownMaps(); };
+  assert.deepEqual(found(''), [beach, life]);
+  assert.deepEqual(found('', 16), [beach]);
+  assert.deepEqual(found('monster LIFE'), [life]);
+  assert.deepEqual(found('t1'), [life]);
+  assert.deepEqual(found('keeper of shells'), [beach]);
+  assert.deepEqual(found('dunes', 16), []);
+  found('');
+  setMapFilter('magic');
+  assert.deepEqual(shownMaps(), [life]);
+  setMapFilter('all');
 });
 
 test('three maps become one of the next tier, without locked ones and the best last', () => {

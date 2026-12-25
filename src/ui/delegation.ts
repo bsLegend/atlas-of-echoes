@@ -32,7 +32,7 @@ import {
 import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
 import { enterMapPortal, enterRift, launchSelectedMap, leaveRift } from './modals/mapModal';
-import { craftMap, selectMap, setMapFilter, showMapTooltip, toggleMapLock, upcycle } from './modals/mapBag';
+import { craftMap, searchMaps, selectMap, setMapFilter, setMapTier, showMapTooltip, toggleMapLock, upcycle } from './modals/mapBag';
 import { enterPicked, pickChart, pickStar } from './modals/campaignModal';
 import { dismissTip, switchTutorials } from './tutorial';
 import { tutorialsOn } from '../state/guidance';
@@ -540,6 +540,7 @@ export function initDelegation(): void {
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el instanceof HTMLSelectElement && el.dataset.change === 'map-tier') setMapTier(Number(el.value));
     if (el instanceof HTMLInputElement && el.dataset.change === 'compatible-weapon') setCompatibleWeaponOnly(el.checked);
     if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.dataset.graphic) changeGraphic(el, true);
     if (el instanceof HTMLInputElement && el.dataset.cursor) changeCursor(el, true);
@@ -554,6 +555,7 @@ export function initDelegation(): void {
     if (el.dataset.graphic && el.type === 'range') changeGraphic(el, false);
     if (el.dataset.cursor && el.type !== 'checkbox') changeCursor(el, false);
     if (el.id === 'petSearch') renderPetRoster();
+    if (el.dataset.input === 'map-search') searchMaps(el.value);
     if (el.id === 'atlasLoadoutName') renameAtlasLoadout(el.value);
     if (el.dataset.input === 'support-picker-search') {
       setSupportPickerSearch(el.value);

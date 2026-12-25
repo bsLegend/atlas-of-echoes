@@ -8,6 +8,9 @@ import { inventoryCapacity } from './ascendancy';
 import { passesLootFilter } from './loot';
 import { spawnFloater } from './update';
 
+/** Drops the magnet pulls in and that are collected by walking over them. */
+export const isMagnetic = drop => drop.kind === 'currency' || drop.kind === 'card' || drop.kind === 'map';
+
 export const PICKUP_RANGE = TILE_SIZE * 4;
 
 // The drop the pickup key takes next. The renderer puts brackets around it.
@@ -17,7 +20,7 @@ export function nearestPickup() {
   let nearest = null, best = PICKUP_RANGE ** 2;
   for (const drop of runtime.groundLoot) {
     // The magnet already collects these within a larger radius.
-    if (state.magnet !== false && (drop.kind === 'currency' || drop.kind === 'card')) continue;
+    if (state.magnet !== false && isMagnetic(drop)) continue;
     const distance = (drop.x - x) ** 2 + (drop.y - y) ** 2;
     if (distance > best || !passesLootFilter(drop)) continue;
     best = distance;

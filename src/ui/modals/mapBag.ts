@@ -9,23 +9,45 @@ import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import type { MapItem } from '../../types';
 import { updateHUD } from '../hud';
-import { hideTooltip, positionTooltip } from '../tooltip';
+import { escapeHtml, hideTooltip, positionTooltip } from '../tooltip';
 import { openConfirmPopup } from './confirmPopup';
 import { renderInvModal } from './invModal';
 import { renderMapModal } from './mapModal';
 
 const FILTERS = ['all', 'normal', 'magic', 'rare', 'corrupted'];
-let filter = 'all';
+let filter = 'all', tier = 0, search = '';
 let notice = '';
 
-const shownMaps = () => sortedMaps().filter(m => filter === 'all' || (filter === 'corrupted' ? m.corrupted : m.rarity === filter));
+/** Every word has to match. `t5` finds exactly that tier, anything else searches the text of the map. */
+function matches(map: MapItem, words: string[]) {
+  const { layoutArchetype, boss } = mapBiome(map);
+  const text = [mapName(map), LAYOUT_LABELS[layoutArchetype], boss, map.rarity, map.corrupted ? 'corrupted' : '', map.locked ? 'locked' : '',
+    map.vaalImplicit?.text, ...map.mods.map(m => m.text), ...(map.deliriumRewards?.length ? ['delirious', ...map.deliriumRewards] : [])].join(' ').toLowerCase();
+  return words.every(word => /^t\d+$/.test(word) ? word === 't' + map.tier : text.includes(word));
+}
 
-const pills = () => `<div class="echo-pills">${FILTERS.map(id =>
+export function shownMaps() {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  return sortedMaps().filter(m => (filter === 'all' || (filter === 'corrupted' ? m.corrupted : m.rarity === filter)) &&
+    (!tier || m.tier === tier) && matches(m, words));
+}
+
+/** Search field and tier list. Typing redraws only the maps, so the field keeps its cursor. */
+function finder() {
+  const counts = new Map<number, number>(tier ? [[tier, 0]] : []);
+  for (const m of state.maps) counts.set(m.tier, (counts.get(m.tier) || 0) + 1);
+  const tiers = [...counts].sort(([a], [b]) => b - a);
+  return `<div class="map-finder"><input data-input="map-search" type="search" class="roster-field" aria-label="Search maps" placeholder="Search name, boss or modifier" value="${escapeHtml(search)}">
+    <select class="roster-field" data-change="map-tier" aria-label="Map tier"><option value="0">All tiers</option>${tiers.map(([t, n]) =>
+      `<option value="${t}" ${t === tier ? 'selected' : ''}>T${t} (${n})</option>`).join('')}</select></div>`;
+}
+
+const pills = () => finder() + `<div class="echo-pills">${FILTERS.map(id =>
   `<button class="tl-tab ${filter === id ? 'tl-tab-active' : ''}" data-action="map-filter" data-arg="${id}" aria-pressed="${filter === id}">${id[0].toUpperCase() + id.slice(1)}</button>`).join('')}</div>`;
 
 /** One button per tier that has enough maps to trade up. */
 function upcycleStrip() {
-  const tiers = Array.from({ length: MAX_MAP_TIER - 1 }, (_, i) => i + 1).filter(tier => upcycleFodder(tier));
+  const tiers = Array.from({ length: MAX_MAP_TIER - 1 }, (_, i) => i + 1).filter(t => upcycleFodder(t));
   return `<div class="map-upcycle"><b>Upcycle ${UPCYCLE_COST} maps</b>${tiers.map(tier =>
     `<button class="arpg-btn" data-action="map-upcycle" data-arg="${tier}" title="Turn ${UPCYCLE_COST} T${tier} maps into one Normal T${tier + 1} map. Uses the least rewarding maps first and never a locked one.">T${tier} → T${tier + 1}</button>`).join('')
     || `<span>${UPCYCLE_COST} unlocked maps of one tier make one of the next.</span>`}</div>`;
@@ -57,25 +79,36 @@ const label = (map: MapItem) => `Tier ${map.tier} ${mapName(map)}, ${map.rarity}
 
 /** The bag beside the Map Device. Hover for details, click to put the map into the device. */
 export function renderMapBag() {
-  const maps = shownMaps();
-  document.getElementById('mapBagCount').textContent = String(state.maps.length);
   document.getElementById('mapBagPills').innerHTML = pills();
-  document.getElementById('mapBagGrid').innerHTML = maps.map(map => `
+  document.getElementById('mapBagUpcycle').innerHTML = upcycleStrip();
+  drawBag();
+}
+
+const noMatch = (maps: MapItem[]) => !maps.length && state.maps.length ? '<p class="map-none">No map matches your search.</p>' : '';
+
+function drawBag() {
+  const maps = shownMaps(), all = state.maps.length;
+  document.getElementById('mapBagCount').textContent = maps.length === all ? String(all) : maps.length + ' of ' + all;
+  document.getElementById('mapBagGrid').innerHTML = noMatch(maps) + maps.map(map => `
     <button class="echo-cell map-cell rarity-${map.rarity} ${map.corrupted ? 'corrupted' : ''}" data-action="map-select" data-arg="${map.uid}" data-tip="map" data-uid="${map.uid}"
       aria-pressed="${map.uid === state.selectedMapUid}" aria-label="${label(map)}" style="--area:${mapBiome(map).accent}">
       <b>T${map.tier}</b><small>+${mapJuice(map)}%</small>${map.locked ? '<i>\uE103</i>' : ''}</button>`).join('') +
     '<div class="empty-cell" aria-hidden="true"></div>'.repeat(Math.max(0, 30 - maps.length));
-  document.getElementById('mapBagUpcycle').innerHTML = upcycleStrip();
 }
 
 /** The Maps tab of the backpack. */
 export function renderMapInventory() {
-  const maps = shownMaps(), chosen = selectedMap();
+  const chosen = selectedMap();
   document.getElementById('invCount').textContent = String(state.maps.length);
   document.getElementById('invCap').textContent = '∞';
   document.getElementById('gemQueue').innerHTML = pills() + upcycleStrip() + mapCraftStrip(chosen) +
     `<p class="echo-notice" role="status">${chosen ? `<b class="rarity-${chosen.rarity}">T${chosen.tier} ${mapName(chosen)}</b> ${notice}` : notice || 'Select a map to craft it. Open it at the Map Device.'}</p>`;
-  document.getElementById('invGrid').innerHTML = maps.map(map => `
+  drawTab();
+}
+
+function drawTab() {
+  const maps = shownMaps(), chosen = selectedMap();
+  document.getElementById('invGrid').innerHTML = noMatch(maps) + maps.map(map => `
     <div class="echo-card map-card border rarity-${map.rarity} ${map.corrupted ? 'corrupted' : ''} ${map === chosen ? 'ring-1 ring-cyan-400' : ''}" data-tip="map" data-uid="${map.uid}" style="--area:${mapBiome(map).accent}">
       <button data-action="map-select" data-arg="${map.uid}" aria-pressed="${map === chosen}" aria-label="${label(map)}"><strong>T${map.tier}</strong><b>${mapName(map)}</b>
         <small title="Item Quantity + Item Rarity">Juice +${mapJuice(map)}%</small></button>
@@ -104,6 +137,18 @@ export function selectMap(uid: string) {
 export function setMapFilter(id: string) {
   filter = id;
   refresh(`[data-action="map-filter"][data-arg="${id}"]`);
+}
+
+export function setMapTier(value: number) {
+  tier = value;
+  refresh('[data-change="map-tier"]');
+}
+
+export function searchMaps(text: string) {
+  search = text;
+  hideTooltip();
+  if (runtime.modalOpen === 'inv') drawTab();
+  else if (runtime.modalOpen === 'map') drawBag();
 }
 
 export function toggleMapLock(uid: string) {

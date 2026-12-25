@@ -9,7 +9,7 @@ import { audio } from '../../render/audio';
 
 import { SpriteBank } from '../../render/sprites';
 
-import { activateLoadout, createGachaState, PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
+import { activateLoadout, cleanLoadoutName, createGachaState, PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
 
 import { isAtlasLocked } from './atlasModal';
 import { runtime, state } from '../../state/store';
@@ -128,7 +128,7 @@ export function toggleLoadoutLink(): void {
 export function renamePactspiritLoadout(value: string) {
   if (!ensurePactspiritLoadouts() || (state.linkAtlasPactspirits && isAtlasLocked())) return;
   const idx = state.activePactspiritLoadout;
-  const name = value.trim() || `Loadout ${idx + 1}`;
+  const name = cleanLoadoutName(value, idx);
   state.pactspiritLoadouts[idx].name = name;
   if (state.linkAtlasPactspirits) state.atlasLoadouts[idx].name = name;
   saveGame();

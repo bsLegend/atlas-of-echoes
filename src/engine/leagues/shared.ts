@@ -227,6 +227,9 @@ export function recordLeagueQuestProgress(_leagueKey, statKey, val = 1, mode = '
   return 0;
 }
 
+/** Seconds a Breach can last at most. Those without their own limit close after 15. */
+export const breachLimit = br => br.maxDuration ?? 15;
+
 export function awardLeaguePoint(leagueKey, label) {
   if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0, expedition:0, afterlight:0 };
   state.leagueProgress[leagueKey] = (state.leagueProgress[leagueKey] || 0) + 1;
@@ -241,7 +244,7 @@ export function onLeagueEnemyKilled(e) {
       br.kills++;
       if (br.kills % 12 === 0) {
         const ext = 0.65 + (brLb.breachKillExt || 0) * 1.8;
-        const maxRemain = Math.max(0, 15 - (br.elapsed || 0));
+        const maxRemain = Math.max(0, breachLimit(br) - (br.elapsed || 0));
         br.timer = Math.min(maxRemain, br.timer + ext);
       }
     }

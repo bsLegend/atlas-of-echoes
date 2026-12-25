@@ -366,19 +366,6 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     recordDropFeed({ kind:'currency', curId:cid, amt });
     return;
   }
-  if (opts.source === 'outlaw' && Math.random() < 0.16) {
-    const cid = Math.random() < 0.65 ? 'tower_coin' : (Math.random() < 0.72 ? 'tower_token' : 'base_mod');
-    const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
-    const amt = Math.max(1, Math.round(coinScale)) * leagueCurrencyMult;
-    if (passesLootFilter({kind:'currency', curId:cid})) {
-      audio.playDrop(CURRENCIES[cid].tier);
-      if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `\uE100 ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
-    }
-    runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
-    recordCurrencyDrop(cid, amt);
-    recordDropFeed({ kind:'currency', curId:cid, amt });
-    return;
-  }
 
   const input: DropInput = {
     monster: opts.monster,

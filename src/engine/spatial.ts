@@ -1,4 +1,4 @@
-import { applyDamage, createHitBatch } from './combat';
+import { applyDamage, createHitBatch, settleSplash } from './combat';
 
 import { runtime, state } from '../state/store';
 
@@ -142,4 +142,5 @@ export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, c
     if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad + (hitOpts.exactRadius ? 0 : 28))
       applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts);
   }
+  settleSplash(hitOpts.strike,{x,y});
 }

@@ -185,7 +185,7 @@ const definitions = {
     desc:"Fires an arrow that bursts on impact/cursor, leaving 2.5s Caustic Ground dealing heavy Chaos DoT scaling with Projectile Damage and Gem Level." },
   explosive_arrow: { id:'explosive_arrow', name:'Explosive Arrow', icon:'\uE107', cls:'ranger', kind:'attack', type:'proj', elem:'fire', range:620, color:'#fb923c',
     tags:['Attack','Bow','Projectile','AoE','Duration','Fire'], cd:1, attackSpeedMult:100, proj:1, projSpeedMps:16, speed:800,
-    desc:"Arrows embed fuses in enemies (max 20, detonate after 1.0s). Each stacked fuse adds +5% more explosion & Ignite damage." },
+    desc:"Arrows stick in enemies (max 20 per enemy). Each arrow explodes 1.0s after it sticks, dealing its own hit & Ignite damage." },
   elemental_hit: { id:'elemental_hit', name:'Elemental Hit', icon:'\uE116', cls:'ranger', kind:'attack', type:'proj', elem:'fire', range:600, color:'#fb923c',
     tags:['Attack','Bow','Projectile','AoE','Fire','Cold','Lightning'], cd:1, attackSpeedMult:100, proj:1, projSpeedMps:16, speed:800, ailmentStats:{igniteChance:25,freezeChance:25,shockChance:25}, damageTypes:['fire','cold','light'],
     desc:"Chooses a random element (never the same twice in a row) and deals only that element's damage. +10% more dmg per elemental ailment (Ignite/Chill/Shock) on target." },

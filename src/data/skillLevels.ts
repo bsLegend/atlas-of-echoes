@@ -139,7 +139,7 @@ const curves:Record<string,Curve> = {
   soulrend: {cost:[12,22],effect:[170,170],min:[21,885],max:[31,1327],step:.11,dot:[179.4,3840.8]},
   spark: {cost:[6,26],effect:[190,190],min:[1,104],max:[28,1983],step:.094,count:[4,8]},
   frost_orb: {cost:[14,26],effect:[55,55],step:.123},
-  skeletal_volley: {cost:[8,20],effect:[110,140],min:[12,680],max:[18,1020],step:.11,count:[4,6]},
+  skeletal_volley: {cost:[8,20],effect:[110,140],min:[19,1088],max:[29,1632],step:.11,count:[4,6]},
   ethereal_knives: {cost:[5,20],effect:[210,250],min:[7,1104],max:[11,1656],step:.115,count:[10,15]},
   winter_orb: {cost:[2,4],effect:[70,70],step:.091},
   ball_lightning: {cost:[15,29],effect:[60,60],min:[2,32],max:[47,617],step:.118},

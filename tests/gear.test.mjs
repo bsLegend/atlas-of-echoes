@@ -1232,6 +1232,26 @@ test('local block is a prefix on every shield and on nothing else',()=>{
     }
 });
 
+test('shields roll spell block as a prefix that adds only to spell block',()=>{
+  for (const [slot,opts] of [...armorSlots,['offhand',{offhandType:'focus'}],['offhand',{offhandType:'quiver'}],['weapon',{}],['belt',{}],['ring1',{}],['amulet',{}]])
+    for (const [type] of armorTypes) {
+      const affix = affixPool(makeItem(slot,'normal',100,0,{...opts,defenseBase:type})).find(a=>a.stat==='spellBlock');
+      assert.equal(!!affix,opts.offhandType==='shield',slot);
+      if (!affix) continue;
+      assert.equal(affix.kind,'prefix');
+      assert.deepEqual(affix.tiers.map(t=>[t.tier,t.minILvl,t.min,t.max,t.weight]),
+        [[5,1,6,7,100],[4,22,8,9,85],[3,44,10,11,65],[2,64,12,13,45],[1,82,14,15,25]]);
+    }
+  const it = makeItem('offhand','normal',84,0,{offhandType:'shield',defenseBase:'str'});
+  const before = equippedStats({offhand:it});
+  it.rarity = 'rare';
+  it.mods = [{stat:'spellBlock',kind:'prefix',tier:1,min:14,max:15,val:15}];
+  rebuildItemStats(it);
+  const st = equippedStats({offhand:it});
+  assert.deepEqual([st.spellBlockChance-before.spellBlockChance,st.blockChance],[15,before.blockChance]);
+  assert.match(renderItemCardHtml(it),/15%[^]*Chance to Block Spell Damage/);
+});
+
 test('local block scales the shield once, through crafts, saves and player stats',()=>{
   const shield = type => makeItem('offhand','normal',84,0,{offhandType:'shield',defenseBase:type});
   const it = shield('int');

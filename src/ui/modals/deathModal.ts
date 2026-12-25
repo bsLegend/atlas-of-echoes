@@ -1,6 +1,7 @@
 import { PLAYER_DMG_TYPE_META } from '../../data/statsMeta';
 
 import { runtime } from '../../state/store';
+import { portalText } from '../../engine/openMap';
 
 
 
@@ -9,13 +10,20 @@ export function renderDeathModal() {
   const metaEl = document.getElementById('deathZoneMeta');
   const bodyEl = document.getElementById('deathSummaryBody');
   if (!bodyEl) return;
+  // `place` is only set in the hideout. A death in a side area leaves the player in the map.
+  const open = s?.openMap && runtime.openMap?.place ? runtime.openMap : null, inMap = !!s?.sideArea && runtime.mode === 'map';
+  document.getElementById('deathPortals').textContent = inMap ? `${s.sideArea} is closed. No map portal was used.`
+    : !s?.openMap ? '' : !open ? 'That was the last portal. The map is closed.'
+    : portalText(open.portals) + (s.encounter ? ' · The encounter waits where you died' : '');
+  document.getElementById('deathReenter').classList.toggle('hidden', !open);
+  document.getElementById('deathContinue').textContent = inMap ? 'Continue in the map' : 'Continue in Hideout';
   if (!s) {
     if (metaEl) metaEl.textContent = '';
     bodyEl.innerHTML = '<div class="text-xs text-slate-400">No map death data recorded.</div>';
     return;
   }
   const xpTag = s.xpLossPct > 0 ? ` • <span class="text-rose-400 font-semibold">-${Math.round(s.xpLossPct * 100)}% XP (-${s.xpLost})</span>` : '';
-  const depthsTag = s.inAbyssDepths ? ' • <span class="text-emerald-300 font-semibold">Abyssal Portal Sealed</span>' : s.inBossRealm ? ' • <span class="text-purple-300 font-semibold">Realm Portal Closed</span>' : '';
+  const depthsTag = s.sideArea ? ` • <span class="text-emerald-300 font-semibold">${s.sideArea} Closed</span>` : s.inBossRealm ? ' • <span class="text-purple-300 font-semibold">Realm Portal Closed</span>' : '';
   if (metaEl) {
     metaEl.innerHTML = `${s.zone} (${s.campaign ? '' : `T${s.mapTier} • `}Monster Lv.${s.monsterLevel})${s.campaign ? ' • <span class="text-sky-300">Your star waits on the chart. Retry it any time</span>' : ''}${xpTag}${depthsTag}`;
   }

@@ -38,6 +38,9 @@ export function collectDrop(drop): string {
     // Deepechoes have their own tab and never fill the backpack.
     state.deepEchoes.inventory.push(drop.echo);
     spawnFloater(x, y - 26, '+ ' + drop.echo.name, drop.color, true);
+  } else if (drop.kind === 'map') {
+    state.maps.push(drop.map);
+    spawnFloater(x, y - 26, '+ ' + drop.label, drop.color, true);
   } else if (drop.kind === 'card') {
     collectCard(drop.cardId, drop.amt);
     spawnFloater(x, y - 26, drop.label, drop.color, true);

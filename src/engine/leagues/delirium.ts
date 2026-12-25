@@ -18,6 +18,7 @@ import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../../ui/hud';
 import { startLeagueEncounter } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
+import { dropMap } from '../openMap';
 import { getLeagueBonuses, spawnLeagueMob } from './shared';
 
 type Point = { x:number, y:number } | Record<string, number>;
@@ -162,7 +163,10 @@ function reward(at:Point, type:string, source?:string) {
     case 'Maps & Fragments':
       reward(at,'League Fragments');
       return reward(at,'Maps');
-    case 'Maps': return currency(at,pick(['alchemy','chaos','vaal','exalted']),2);
+    case 'Maps':
+      if (runtime.campaign) return currency(at,pick(['alchemy','chaos','vaal','exalted']),2);
+      for (let i=0;i<d.dropMult;i++) dropMap({x:at.x,y:at.y},runtime.mapTier,'rare');
+      return;
     case 'League Fragments': return currency(at,pick(['breach_splinter','abyss_eye','expedition_artifact','tower_coin']),3);
   }
   const slot=type==='Weapons'?'weapon':type==='Armor'?pick(['helm','gloves','chest','boots']):

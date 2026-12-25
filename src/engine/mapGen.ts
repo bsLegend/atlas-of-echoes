@@ -1,4 +1,5 @@
 import { scatter } from './leagues/arcana';
+import { inOpenMap, portalText, suspendOpenMap } from './openMap';
 import { CHARTS } from '../data/campaign';
 import { atlasOpen } from './campaign/progress';
 import { keyHints } from '../ui/keyHints';
@@ -51,6 +52,9 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 
 
 export function enterHideout() {
+  suspendOpenMap();
+  runtime.realmDeath = null;
+  runtime.portalGrace = 0;
   runtime.deepEcho = null;
   runtime.campaign = null;
   runtime.pinnacleBoss = null;
@@ -90,6 +94,7 @@ export function enterHideout() {
     for (let x=2; x<HIDEOUT_TILES-2; x++) runtime.grid[y*HIDEOUT_TILES+x] = 1;
 
   runtime.props = createLayout(state.hideoutLayout);
+  if (runtime.openMap) for (const pr of runtime.props) if (pr.type === 'map_device') pr.label += ' · ' + portalText(runtime.openMap.portals);
   resetPlayerTempBuffs();
   resetDummyDps();
   const st = getPlayerStats();
@@ -107,6 +112,7 @@ export function enterHideout() {
   document.getElementById('btnPortal').title = keyHints('Town Portal [T]');
   document.getElementById('btnPortal').classList.add('hidden');
   document.getElementById('activeMapModsPanel').classList.add('hidden');
+  document.getElementById('hudPortals')?.classList.add('hidden');
   document.getElementById('targetBarWrap').classList.add('hidden');
   const lpill = document.getElementById('leagueHudPill');
   if (lpill) lpill.classList.add('hidden');
@@ -165,6 +171,8 @@ export function getTargetMonsters(tier: number, mapPackPct = 0, scale = MAP_MOBS
 
 /** Leaves whatever place was open and clears everything that lived in it. */
 export function clearPlace() {
+  runtime.realmDeath = null;
+  runtime.portalGrace = 0;
   runtime.deepEcho = null;
   runtime.campaign = null;
   runtime.pinnacleBoss = null;
@@ -269,10 +277,18 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
   document.getElementById('zoneSub').textContent = runtime.deepEcho ? (runtime.deepEcho.nodeId === 'pinnacle_boss' ? PINNACLE : DEEP_ECHO_NODES[runtime.deepEcho.nodeId]).objective : runtime.secretRealm
     ? secretRealmStatus(SECRET_REALM_BOSSES.length) : `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
+  showMapPanel();
+  if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
+}
+
+/** Shows the portal button and the modifiers of the current map, top right. */
+export function showMapPanel() {
+  const ms = runtime.mapStats, mods = runtime.mapMods as Record<string, any>[];
   document.getElementById('minimapBox').classList.remove('in-hideout');
   document.getElementById('btnPortal').classList.remove('hidden');
-
-  // Show Active Map Mods Panel on Top-Right
+  const portals = document.getElementById('hudPortals'), open = inOpenMap();
+  portals.classList.toggle('hidden', !open);
+  if (open) portals.textContent = `◈ ${runtime.openMap.portals} of ${runtime.openMap.maxPortals} portals left`;
   const panel = document.getElementById('activeMapModsPanel');
   panel.classList.remove('hidden');
   document.getElementById('hudMapIIQ').textContent = runtime.secretRealm ? `IIQ: ×${SECRET_REALM_LOOT}` : `IIQ: +${ms.iiq}%`;
@@ -284,7 +300,6 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     (runtime.secretRealm ? `<div class="text-teal-200 font-semibold">• Item Quantity and Rarity ×${SECRET_REALM_LOOT}</div>` : mods.length
       ? mods.map(m => `<div>• ${m.text}</div>`).join('')
       : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
-  if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
 }
 
 

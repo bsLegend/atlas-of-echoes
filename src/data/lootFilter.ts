@@ -4,6 +4,7 @@ import { dropTier, UNTIERED } from './lootTiers';
 import { weapons, WEAPON_BASES } from './weapons';
 import { CURRENCIES } from './currencies';
 import { cards } from './divination';
+import { MAX_MAP_TIER } from './mapMods';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from './supports';
 import { EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS } from './uniques';
 
@@ -19,6 +20,7 @@ export function filterKey(entry): string {
     case 'card': return 'card:' + entry.cardId;
     case 'inverse': return 'inverse';
     case 'deepecho': return 'deepecho';
+    case 'map': return 'map:' + entry.map?.tier;
     case 'gem': return 'gem:' + entry.gem?.gemId;
     case 'medium': return 'medium:' + entry.gem?.mediumId + ':' + entry.gem?.tier;
     case 'item': {
@@ -59,6 +61,7 @@ function buildRules() {
     add('Currency', 'Currency · Tier ' + cur.tier, cur.name, { kind:'currency', curId:cur.id });
   }
   add('Currency', 'Deep Echoes', 'Deepecho', { kind:'deepecho' });
+  for (let tier = MAX_MAP_TIER; tier > 0; tier--) add('Maps', 'Maps', `Tier ${tier} Map`, { kind:'map', map:{ tier } });
   for (const card of cards) add('Cards', 'Divination cards', card.name, { kind:'card', cardId:card.id });
   for (const [gemId, gem] of Object.entries(SUPPORT_GEMS)) {
     if (gem.dropOnly) add('Gems', 'Support gems', gem.name, { kind:'gem', gem:{ gemId } });

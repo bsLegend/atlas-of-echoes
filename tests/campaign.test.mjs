@@ -85,7 +85,7 @@ test('every route reaches the promised level even when no monster is slain', () 
     assert.ok(s.campaign.complete);
     assert.equal(s.level, 60);
     assert.equal(getTotalAscendancyPoints(), 4);
-    assert.equal(s.craftedMap.tier, 1);
+    assert.deepEqual(s.maps.map(m => [m.tier, m.rarity]), [[1, 'normal'], [1, 'normal'], [1, 'normal']]);
     assert.equal(s.campaign.claimed.length, 30);
     assert.equal(route.mapsSeen(s.campaign) && Object.values(route.mapsSeen(s.campaign)).reduce((a, b) => a + b), 24);
   }
@@ -144,7 +144,8 @@ test('locks follow the save: rarities, orbs, jewels, affixes and the Atlas', asy
   // No launcher opens the endgame early.
   newHero('ranger');
   const s = store.state;
-  s.craftedMap = { tier: 1, rarity: 'normal', mods: [] };
+  s.maps = [(await load('state/maps')).createMap(1)];
+  assert.equal((await load('engine/openMap')).openMapItem(s.maps[0].uid), false);
   s.currencies.mirror = 5;
   const realms = await load('engine/leagues/bossRealms'), map = await load('engine/mapGen');
   assert.equal(realms.enterBossRealm('shaper') || false, false);

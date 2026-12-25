@@ -31,7 +31,8 @@ import {
 } from './modals/outlawModal';
 import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
-import { craftMap, enterRift, launchSelectedMap, leaveRift } from './modals/mapModal';
+import { enterMapPortal, enterRift, launchSelectedMap, leaveRift } from './modals/mapModal';
+import { craftMap, selectMap, setMapFilter, showMapTooltip, toggleMapLock, upcycle } from './modals/mapBag';
 import { enterPicked, pickChart, pickStar } from './modals/campaignModal';
 import { dismissTip, switchTutorials } from './tutorial';
 import { tutorialsOn } from '../state/guidance';
@@ -164,6 +165,8 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
     if (item) showTooltip(ev, item, { compare: true, hint: 'Click to take' });
   } else if (kind === 'deepecho') {
     showEchoTooltip(ev, el.dataset.uid);
+  } else if (kind === 'map') {
+    showMapTooltip(ev, el.dataset.uid);
   } else if (kind === 'item-codex') {
     showCodexUniqueTooltip(ev, el.dataset.uid || '');
   } else if (kind === 'item-shop') {
@@ -289,6 +292,11 @@ export function initDelegation(): void {
       case 'end-delirium': endDelirium(); break;
       case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
+      case 'map-enter': enterMapPortal(); break;
+      case 'map-select': selectMap(arg); break;
+      case 'map-filter': setMapFilter(arg); break;
+      case 'map-lock': toggleMapLock(arg); break;
+      case 'map-upcycle': upcycle(Number(arg)); break;
       case 'tutorial-next': dismissTip(id); break;
       case 'tutorial-off': switchTutorials(false); break;
       case 'tutorial-toggle': switchTutorials(!tutorialsOn()); break;

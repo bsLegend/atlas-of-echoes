@@ -93,12 +93,14 @@ test('endgame maps hold more monsters while sealed places keep their number', as
 
 test('migration retires biome selection and preserves conquest and T16 credit', () => {
   const save=createNewSave('berserker');
-  save.craftedMap.biomeId='sunken_crypt';
+  delete save.maps;
+  save.craftedMap={tier:2,rarity:'normal',mods:[],biomeId:'sunken_crypt'};
   save.atlasT16Biomes=['crypt','frozen_tundra','marsh','foundry','astral_citadel','citadel'];
   save.completedAtlasQuests=['aq_bw_crypt'];
   save.atlasQuestProgress={aq_bw_crypt:1};
   const p=migrateSave(save);
-  assert.equal(p.craftedMap.biomeId,undefined);
+  assert.equal(p.craftedMap,undefined);
+  assert.ok(p.maps.every(m=>BIOMES.some(b=>b.id===m.biomeId)));
   assert.deepEqual(p.atlasT16Biomes,['burial_chambers','glacier','toxic_sewer','canyon','crimson_temple']);
   assert.ok(p.completedAtlasQuests.includes('aq_clear_white_1'));
   assert.equal(p.atlasQuestProgress.aq_clear_white_5,1);

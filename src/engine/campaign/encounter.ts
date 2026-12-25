@@ -6,6 +6,7 @@ import { CAMPAIGN_MAPS, type CampaignMapId } from '../../data/campaignMaps';
 import { TILE_SIZE } from '../../data/constants';
 import { rollPack } from '../../data/enemyArchetypes';
 import { computeMapTotals } from '../../data/mapMods';
+import { createMap } from '../../state/maps';
 import { getXpForNextLevel } from '../../data/experience';
 import { emit } from '../../events';
 import { audio } from '../../render/audio';
@@ -261,7 +262,7 @@ export function clearRun() {
     payout = payoutFor(chart, step, star === 'I' ? undefined : CHARTS[chart].stars[star as SkirmishId].reward);
     grant(payout);
     if (trial) awardAscendancy(trial);
-    if (finished) state.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
+    if (finished) state.maps.push(...Array.from({ length: 3 }, () => createMap(1)));
   }
   topUp(targetLevel(chart, step));
   const report: ClearReport = { chart, step, star, payout, levels: [before, state.level], penalty: [penalty, resistancePenalty(state)],

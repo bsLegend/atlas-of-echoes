@@ -1,21 +1,16 @@
-import { DELIRIUM_ORBS } from '../../data/leagues';
 import { ATLAS_QUESTS } from '../../data/atlasTree';
 
-import { BIOMES, LAYOUT_LABELS } from '../../data/biomes';
+import { LAYOUT_LABELS } from '../../data/biomes';
 
 import { MAX_PLAYER_LEVEL } from '../../data/constants';
 
-import { CURRENCIES } from '../../data/currencies';
-
-import { MAP_MOD_POOL, MAP_VAAL_IMPLICITS, computeMapTotals } from '../../data/mapMods';
+import { computeMapTotals } from '../../data/mapMods';
 
 import { RARITY_ORDER_MAP } from '../../engine/leagues/shared';
 
-import { generateEndgameMap, getTargetMonsters } from '../../engine/mapGen';
+import { getTargetMonsters } from '../../engine/mapGen';
 
 import { on } from '../../events';
-
-import { audio } from '../../render/audio';
 
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, reconcileAtlasPoints, saveGame } from '../../state/save';
 
@@ -24,6 +19,10 @@ import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../hud';
 
 import { closeModal } from './modalManager';
+import { openConfirmPopup } from './confirmPopup';
+import { mapCraftStrip, mapModRows, mapNotice, mapTotalsText, renderMapBag } from './mapBag';
+import { openMapError, openMapItem, portalText, reenterMap } from '../../engine/openMap';
+import { createMap, mapBiome, mapName, selectedMap, sortedMaps } from '../../state/maps';
 import { ATLAS_LOCKED, atlasOpen } from '../../engine/campaign/progress';
 import { renderMapFracture } from './deepEchoModal';
 import { enterSecretRealm } from '../../engine/leagues/secretRealm';
@@ -43,7 +42,7 @@ export function renderMapAtlasQuests() {
   const maxTier = Math.max(1, state.maxTierUnlocked || 1);
   const doneSet = new Set(state.completedAtlasQuests || []);
   const progObj = state.atlasQuestProgress || {};
-  const cm = state.craftedMap || { tier: 1, rarity: 'normal', corrupted: false };
+  const cm = selectedMap() || { tier: 1, rarity: 'normal', corrupted: false };
   const cmRank = RARITY_ORDER_MAP[cm.rarity || 'normal'] ?? 0;
 
   let nextLockedTier: number | null = null;
@@ -106,148 +105,52 @@ export function renderMapAtlasQuests() {
 
 export function renderMapModal() {
   renderMapFracture();
-  document.getElementById('riftButton').classList.toggle('hidden', !state.secretRealm?.seen || runtime.mode !== 'hideout');
-  const cm = state.craftedMap;
-  cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
-  cm.corrupted = !!cm.corrupted;
-  cm.vaalImplicit = cm.vaalImplicit || null;
-  document.getElementById('maxTierUnlocked').textContent = String(state.maxTierUnlocked);
-  (document.getElementById('mapTierSlider') as HTMLInputElement).max = String(state.maxTierUnlocked);
-  if (cm.tier > state.maxTierUnlocked) cm.tier = state.maxTierUnlocked;
+  const home = runtime.mode === 'hideout', open = runtime.openMap?.place ? runtime.openMap : null;
+  document.getElementById('riftButton').classList.toggle('hidden', !state.secretRealm?.seen || !home);
+  // Nobody can run out of maps for good.
+  if (home && !state.maps.length && !open) {
+    state.maps.push(createMap(1));
+    saveGame();
+  }
+  if (!selectedMap()) state.selectedMapUid = sortedMaps()[0]?.uid ?? null;
+  const map = selectedMap();
+  renderMapBag();
 
-  document.getElementById('biomeList').innerHTML = BIOMES.map(b => `
-    <div class="px-3 py-2 rounded-lg border text-xs bg-black/40 border-slate-700 text-slate-300">
-      <div class="flex items-center justify-between gap-1 font-bold">
-        <span>${b.name}</span>
-        <span class="rounded border border-white/15 bg-black/40 px-1.5 py-0.5 text-[10px]" style="color:${b.accent}">${LAYOUT_LABELS[b.layoutArchetype]}</span>
-      </div><div class="text-[10px] text-slate-400">Boss: ${b.boss}</div>
-    </div>`).join('');
-  (document.getElementById('mapTierSlider') as HTMLInputElement).value = String(cm.tier);
-  document.getElementById('mapTierVal').textContent = 'T' + cm.tier;
-  document.getElementById('dialTier').textContent = 'T' + cm.tier;
-  const mlvl = state.level + (cm.tier-1)*2;
-  const totals = computeMapTotals(cm.mods, cm.vaalImplicit);
-  const { areaLvl, effMlvl } = getEffectiveXpMonsterLevel(state.level, cm.tier, false);
-  const xpEffPct = state.level >= MAX_PLAYER_LEVEL ? 0 : Math.round(calcPoeXpMultiplier(state.level, effMlvl) * 100);
-  const deathLossPct = Math.round(getDeathXpLossPct(state.level) * 100);
-  const xpEffCls = state.level >= MAX_PLAYER_LEVEL ? 'text-amber-300' : xpEffPct >= 95 ? 'text-emerald-300' : xpEffPct >= 50 ? 'text-amber-300' : 'text-rose-300';
-  document.getElementById('mapMobEst').innerHTML = `Lv.${mlvl} • ~${getTargetMonsters(cm.tier, totals.pack)} Mobs • <span class="${xpEffCls}">XP Eff: ${state.level>=MAX_PLAYER_LEVEL?'MAX':xpEffPct+'%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${deathLossPct}%)</span>`;
-  document.getElementById('mapTotalsLine').textContent = `IIQ: +${totals.iiq}% • IIR: +${totals.iir}% • Pack Size: +${totals.pack}%` +
-    (totals.rareCorruptUniqChance > 0 ? ` • Rare Corrupted Uniques: ${Math.round(totals.rareCorruptUniqChance*100)}%` : '');
-  const rb = document.getElementById('mapRarityBadge');
-  rb.className = `text-[11px] px-2 py-0.5 rounded border uppercase font-bold rarity-${cm.rarity}${cm.corrupted ? ' border-red-500/70 text-red-300' : ''}`;
-  rb.textContent = cm.rarity + (cm.corrupted ? ' • CORRUPTED' : '');
+  const strip = document.getElementById('openMapStrip');
+  strip.hidden = !open;
+  if (open) {
+    const { item, portals, maxPortals, place } = open;
+    strip.innerHTML = `<span class="map-portals" aria-hidden="true">${'<i></i>'.repeat(portals)}${'<i class="spent"></i>'.repeat(maxPortals - portals)}</span>
+      <span><b>T${item.tier} ${mapName(item)}</b> · ${portalText(portals)} · ${place.at ? 'An encounter is paused where you left it' : place.world.mapCompleted ? 'Boss defeated' : 'Boss alive'}</span>
+      <button class="arpg-btn" data-action="map-enter" ${home ? '' : 'disabled'}>Enter portal</button>`;
+  }
 
-  const impHtml = cm.vaalImplicit
-    ? `<div class="text-red-300 font-semibold">\uE138 ${cm.vaalImplicit.text}</div><div class="border-t border-red-500/30 my-1"></div>`
-    : '';
-  const modsHtml = cm.mods.length
-    ? cm.mods.map(m => `<div class="text-amber-200">• ${m.text}</div>`).join('')
-    : (cm.vaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map. Use Orbs below to roll real gameplay modifiers!</div>');
-  const corrBanner = cm.corrupted
-    ? '<div class="text-[10.5px] font-bold text-red-400 uppercase tracking-wider pt-1">\uE138 Corrupted — Cannot be modified</div>'
-    : '';
-  document.getElementById('mapModList').innerHTML = impHtml + modsHtml + corrBanner;
-
-  const c = state.currencies || {};
-  const rewards=cm.deliriumRewards||[];
-  const badge=rewards.length ? cm.deliriousPct+'% Delirious ['+rewards.join(', ')+']' : 'Delirium Orbs · +20% each · permanent fog';
-  const craft=document.getElementById('mistCraft');
-  craft.innerHTML='<div class="text-xs mb-1"></div><div class="grid grid-cols-5 gap-1">'+
-    Object.entries(DELIRIUM_ORBS).map(([id,label])=>{
-      const cur=CURRENCIES[id], count=c[id]||0;
-      const disabled=cm.corrupted || rewards.length>=5 || count<1;
-      return '<button class="arpg-btn text-[10px] py-1" title="'+cur.name+' · '+label+' · +20% Delirious" data-action="craft-map" data-arg="'+id+'" '+(disabled?'disabled':'')+'>'+cur.icon+' '+label.split(' ')[0]+' ×'+count+'</button>';
-    }).join('')+'</div>';
-  if (craft.firstElementChild) craft.firstElementChild.textContent='\uE10E '+badge;
-  const mapBtns = [
-    { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
-    { id:'btnMapAlchemy',   orb:'alchemy',   label:'Alchemy' },
-    { id:'btnMapRegal',     orb:'regal',     label:'Regal' },
-    { id:'btnMapChaos',     orb:'chaos',     label:'Chaos' },
-    { id:'btnMapExalted',   orb:'exalted',   label:'Exalted' },
-    { id:'btnMapVaal',      orb:'vaal',      label:'Vaal' }
-  ];
-  mapBtns.forEach(({ id, orb, label }) => {
-    const btn = document.getElementById(id) as HTMLButtonElement | null;
-    if (!btn) return;
-    const cnt = c[orb] || 0;
-    btn.textContent = `${label} (${cnt})`;
-    btn.disabled = cm.corrupted || cnt < 1 || !canAddMapMod(cm, orb);
-  });
+  document.getElementById('dialTier').textContent = map ? 'T' + map.tier : '–';
+  document.getElementById('mapCraftNotice').textContent = mapNotice();
+  document.getElementById('mapOrbs').innerHTML = mapCraftStrip(map);
+  const badge = document.getElementById('mapRarityBadge'), name = document.getElementById('mapItemName');
+  badge.className = `text-[11px] px-2 py-0.5 rounded border uppercase font-bold rarity-${map?.rarity ?? 'normal'}${map?.corrupted ? ' border-red-500/70 text-red-300' : ''}`;
+  badge.textContent = map ? map.rarity + (map.corrupted ? ' • CORRUPTED' : '') : 'Empty';
+  if (map) {
+    const biome = mapBiome(map), totals = computeMapTotals(map.mods, map.vaalImplicit), maxed = state.level >= MAX_PLAYER_LEVEL;
+    const { areaLvl, effMlvl } = getEffectiveXpMonsterLevel(state.level, map.tier, false);
+    const xp = Math.round(calcPoeXpMultiplier(state.level, effMlvl) * 100);
+    const tone = maxed ? 'text-amber-300' : xp >= 95 ? 'text-emerald-300' : xp >= 50 ? 'text-amber-300' : 'text-rose-300';
+    name.textContent = `T${map.tier} ${mapName(map)}`;
+    document.getElementById('mapAreaLine').textContent = `${LAYOUT_LABELS[biome.layoutArchetype]} · Boss: ${biome.boss}`;
+    document.getElementById('mapMobEst').innerHTML = `Lv.${state.level + (map.tier - 1) * 2} • ~${getTargetMonsters(map.tier, totals.pack)} Mobs • <span class="${tone}">XP Eff: ${maxed ? 'MAX' : xp + '%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${Math.round(getDeathXpLossPct(state.level) * 100)}%)</span>`;
+    document.getElementById('mapTotalsLine').textContent = mapTotalsText(map) +
+      (totals.rareCorruptUniqChance > 0 ? ` · Rare Corrupted Uniques ${Math.round(totals.rareCorruptUniqChance * 100)}%` : '');
+    document.getElementById('mapModList').innerHTML = mapModRows(map);
+  } else {
+    name.textContent = 'No map in the device';
+    for (const id of ['mapAreaLine', 'mapMobEst', 'mapTotalsLine']) document.getElementById(id).textContent = '\u00a0';
+    document.getElementById('mapModList').innerHTML = '<div class="text-slate-400">Map bosses always drop a map. Other monsters sometimes do.</div>';
+  }
+  const launch = document.querySelector<HTMLButtonElement>('#modal-map [data-action="launch-map"]'), error = openMapError(map);
+  launch.disabled = !!error;
+  launch.textContent = error ? error.toUpperCase() : 'OPEN MAP';
   renderMapAtlasQuests();
-}
-
-function canAddMapMod(cm, orb: string) {
-  if (orb === 'regal') return cm.rarity === 'magic' && cm.mods.length < 6;
-  return orb !== 'exalted' || cm.mods.length < 6;
-}
-
-const MAP_CRAFT_ORBS = new Set(['transmute', 'alchemy', 'regal', 'chaos', 'exalted', 'vaal']);
-
-export function craftMap(orb) {
-  const cm = state.craftedMap;
-  const isDeliriumOrb = Object.hasOwn(DELIRIUM_ORBS, orb);
-  if (!cm || cm.corrupted || (!MAP_CRAFT_ORBS.has(orb) && !isDeliriumOrb) || (state.currencies[orb]||0) < 1) return false;
-  cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
-  if (!canAddMapMod(cm, orb)) return false;
-  if (isDeliriumOrb) {
-    const rewards=cm.deliriumRewards??=[];
-    if (rewards.length>=5) return false;
-    rewards.push(DELIRIUM_ORBS[orb]);
-    cm.deliriousPct=rewards.length*20;
-  }
-  state.currencies[orb]--;
-  const pickUnique = (arr) => {
-    const avail = MAP_MOD_POOL.filter(m => !arr.some(x => x.id === m.id));
-    return avail.length ? avail[Math.floor(Math.random()*avail.length)] : null;
-  };
-  const reroll = (count: number) => {
-    cm.mods = cm.mods.filter(m => m.fractured);
-    while (cm.mods.length < count) {
-      const mod = pickUnique(cm.mods);
-      if (!mod) break;
-      cm.mods.push(mod);
-    }
-  };
-  if (orb === 'transmute') {
-    cm.rarity = 'magic';
-    reroll(1 + Math.floor(Math.random()*2));
-  } else if (orb === 'alchemy' || orb === 'chaos') {
-    cm.rarity = 'rare';
-    reroll(4 + Math.floor(Math.random()*2));
-  } else if (orb === 'exalted' || orb === 'regal') {
-    cm.rarity = 'rare';
-    const m = pickUnique(cm.mods);
-    if (m) cm.mods.push(m);
-  } else if (orb === 'vaal') {
-    cm.corrupted = true;
-    const outcome = Math.floor(Math.random() * 4);
-    if (outcome === 0) {
-      cm.rarity = 'rare';
-      reroll(4 + Math.floor(Math.random() * 3));
-      showLootBanner(`\uE138 VAAL MAP: Corrupted & rerolled ${cm.mods.length} modifiers!`, 'text-red-300');
-    } else if (outcome === 1) {
-      let added = 0;
-      for (let i = 0; i < 2; i++) {
-        const m = pickUnique(cm.mods);
-        if (m) { cm.mods.push(m); added++; }
-      }
-      if (cm.mods.length >= 3) cm.rarity = 'rare';
-      else if (cm.mods.length >= 1 && cm.rarity === 'normal') cm.rarity = 'magic';
-      showLootBanner(`\uE138 VAAL MAP: Corrupted & added +${added} explicit modifier${added === 1 ? '' : 's'}!`, 'text-red-300');
-    } else if (outcome === 2) {
-      cm.vaalImplicit = { ...MAP_VAAL_IMPLICITS[Math.floor(Math.random() * MAP_VAAL_IMPLICITS.length)] };
-      showLootBanner(`\uE138 VAAL MAP: ${cm.vaalImplicit.text}!`, 'text-red-300');
-    } else {
-      cm.rarity = 'rare';
-      reroll(8);
-      showLootBanner('\uE138 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
-    }
-  }
-  audio.playItemUse(CURRENCIES[orb].tier);
-  updateHUD(); renderMapModal(); saveGame();
-  return true;
 }
 
 export function leaveRift() {
@@ -261,23 +164,21 @@ export function enterRift() {
 
 export function launchSelectedMap() {
   if (!atlasOpen(state)) return showLootBanner(ATLAS_LOCKED, 'text-amber-300');
-  const cm = state.craftedMap;
-  const b = BIOMES[Math.floor(Math.random() * BIOMES.length)];
-  const rolledMods = [...(cm.mods || [])];
-  const tier = cm.tier;
-  const rarity = cm.rarity || 'normal';
-  const corrupted = !!cm.corrupted;
-  const vaalImplicit = cm.vaalImplicit ? { ...cm.vaalImplicit } : null;
-  cm.rarity = 'normal';
-  cm.mods = [];
-  cm.corrupted = false;
-  cm.vaalImplicit = null;
-  const {deliriousPct,deliriumRewards}=cm;
-  delete cm.deliriousPct;
-  delete cm.deliriumRewards;
-  state.deepEchoes.starOpen = false;
-  saveGame();
-  generateEndgameMap(b, tier, rolledMods, { rarity, corrupted, vaalImplicit, deliriousPct, deliriumRewards });
-  updateHUD();
-  closeModal();
+  const uid = state.selectedMapUid, open = runtime.openMap;
+  if (openMapError(selectedMap())) return;
+  const launch = () => {
+    state.deepEchoes.starOpen = false;
+    if (!openMapItem(uid)) return;
+    updateHUD();
+    closeModal();
+  };
+  // A finished map can be left behind without a question.
+  if (!open || open.place?.world.mapCompleted) return launch();
+  openConfirmPopup({ title: 'Close the open map?', danger: true, onConfirm: launch,
+    message: `T${open.item.tier} ${mapName(open.item)} still has ${portalText(open.portals)} and its boss is alive. Opening another map closes it for good.` });
+}
+
+/** Steps back into the open map, from the Map Device or the death screen. */
+export function enterMapPortal() {
+  if (reenterMap()) closeModal();
 }

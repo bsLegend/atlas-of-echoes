@@ -23,6 +23,7 @@ import { effectiveSkillLevel, grantGemXp, reconcileEnergy } from '../state/gems'
 import { attackInterval, cocLinks, cocTiming, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
+import { dropBossMap, encounterRunning, inOpenMap, portalText, rollMonsterMap, sideAreaName } from './openMap';
 import { awakeningProtects, bankLoot, banksLoot, onDeepEchoDeath, onMapCleared } from './leagues/deepEchoes';
 import { onDeepEchoEnemyKilled, releaseExile } from './leagues/deepEchoNodes';
 import { deliriousPct, deliriumDamage, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
@@ -2482,7 +2483,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   else if (e.isBoss && !runtime.campaign && !runtime.deepEcho && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
     const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
     if (!anyBossLeft && runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
-      state.maxTierUnlocked++;
+      state.maxTierUnlocked = Math.min(16, runtime.mapTier + 1);
       showLootBanner(`\uE134 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
     }
     if (runtime.mode === 'map' && !runtime.mapCompleted && !anyBossLeft && typeof recordAtlasMapCompletion === 'function') {
@@ -2495,6 +2496,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
       });
       rollSecretRealm(runtime.mapTier || 1);
       onMapCleared(e);
+      dropBossMap(e);
     }
   }
   if (Math.random() < 0.20*(1+(st.gear.flaskGain || 0)/100)) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
@@ -2592,6 +2594,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     dropExileLoot(e.x, e.y, e.rogueExile, iiqMult, (iirMult + wildIir) * monster.multiplier);
   }
   for (let i = 0; i < realmLoot; i++) dropCurseSupport(e,dropMult);
+  rollMonsterMap(e, iiqMult * quantity);
   // The realm spreads its extra rolls over more monsters instead of dropping them in heaps.
   const rollFor = (chance: number) => runtime.secretRealm ? chance : Number(Math.random() < chance);
   const baseRolls = e.rogueExile ? 0 : e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -2682,7 +2685,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   combatRevision++;
   const p = runtime.player, st = getPlayerStats();
   if (runtime.campaign?.gatekeeper && (runtime.campaign.target.dead || runtime.campaign.gatekeeper.intro > 0)) return;
-  if (arcana()?.arena?.protection>0 || runtime.leagues?.delirium?.protection>0 || awakeningProtects()) return;
+  if (runtime.realmDeath || runtime.portalGrace > 0 || arcana()?.arena?.protection>0 || runtime.leagues?.delirium?.protection>0 || awakeningProtects()) return;
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {
       spawnFloater(p.x, p.y - 30, '\uE100 DIVINE INVULN', '#fde047', false);
@@ -2937,7 +2940,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         total5s, hp5s, es5s, mp5s, byType,
         hitCount5s: winEvents.length,
         events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
-        zone: wasInDepths ? 'Abyssal Depths' : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
+        zone: sideAreaName() ? sideAreaName() : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
         mapTier: runtime.mapTier || 1,
         campaign: !!runtime.campaign,
         monsterLevel: runtime.monsterLevel || state.level,
@@ -2947,10 +2950,12 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         xpLossPct: lossPct,
         playerMaxHp: Math.round(p.maxHp || 0),
         playerMaxEs: Math.round(p.maxEs || 0),
-        mapTime: now
+        mapTime: now,
+        sideArea: sideAreaName(), openMap: inOpenMap(), encounter: encounterRunning()
       };
     }
     if (reviveArcana() || reviveInSimulacrum()) return;
+    const sideArea = sideAreaName();
     if (runtime.inSimulacrum) {
       showLootBanner('Simulacrum failed · No portals remaining','text-red-400');
     } else if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
@@ -2960,7 +2965,14 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         parentAb.depthsPortal.entered = true;
         parentAb.state = 'done';
       }
-      showLootBanner(`\uE109 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
+    }
+    if (sideArea) {
+      // The start of the next tick returns the player to the map, see leaveDeadRealm.
+      runtime.realmDeath = sideArea;
+      return;
+    }
+    if (runtime.inSimulacrum) {
+      // Announced above.
     } else if (wasInBossRealm) {
       showLootBanner(`\uE109 SLAIN IN ${bossRealmName.toUpperCase()}${xpLossTag} — PORTAL CLOSED!`, 'text-red-400');
     } else if (runtime.inOutlawVault) {
@@ -2969,7 +2981,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       runtime.savedParentMap = null;
       showLootBanner(`\uE109 SLAIN IN CENTRAL VAULT${xpLossTag} — VAULT SEALED!`, 'text-red-400');
     } else {
-      showLootBanner(`\uE109 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
+      showLootBanner(`\uE109 YOU DIED${xpLossTag} — ${inOpenMap() ? portalText(runtime.openMap.portals).toUpperCase() : 'RETURNING TO HIDEOUT'}`, 'text-red-400');
     }
     onDeepEchoDeath();
     enterHideout();

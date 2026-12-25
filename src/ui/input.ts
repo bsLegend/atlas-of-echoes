@@ -52,9 +52,8 @@ import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlas
 import { closeCraftBench, getCraftTargetItem } from './modals/crafting';
 
 import { closeRingEquipPicker, isRingEquipPickerOpen } from './modals/invModal';
+import { inOpenMap } from '../engine/openMap';
 import { closeConfirmPopup, isConfirmPopupOpen } from './modals/confirmPopup';
-
-import { renderMapModal } from './modals/mapModal';
 
 import { closeModal, openModal } from './modals/modalManager';
 
@@ -66,7 +65,7 @@ import { changeSkillKey, closeGemSelectMenu, closeSupportPicker, isGemSelectMenu
 
 export let testDropIdx = 0;
 
-
+let leaveUntil = 0;
 function usePortal() {
   const arena = arcana()?.arena;
   if (arena && arena.phase !== 'finished') return;
@@ -79,6 +78,12 @@ function usePortal() {
     const { campaign } = runtime, cleared = !!campaign?.cleared;
     // The last gate needs a moment to open.
     if (cleared && !runtime.portalPos) return;
+    // Without a portal to come back through, leaving takes a second press.
+    if (inOpenMap() && !runtime.openMap.portals && performance.now() > leaveUntil) {
+      leaveUntil = performance.now() + 4000;
+      return showLootBanner('Last portal · Leaving closes this map. Press [T] again to leave.', 'text-rose-300');
+    }
+    leaveUntil = 0;
     enterHideout();
     if (cleared) openModal('campaign');
   }
@@ -101,7 +106,6 @@ export function initInput() {
   const minimapOpacitySlider = document.getElementById('minimapOpacity') as HTMLInputElement;
   minimapOpacitySlider.addEventListener('input', () => setMinimapOpacity(minimapOpacitySlider.valueAsNumber));
   minimapOpacitySlider.addEventListener('change', savePrefs);
-  document.getElementById('mapTierSlider').oninput = e => { state.craftedMap.tier = parseInt((e.target as HTMLInputElement).value, 10); renderMapModal(); };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {
     if (runtime.modalOpen) return;

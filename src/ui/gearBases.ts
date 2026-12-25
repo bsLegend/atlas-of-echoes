@@ -56,7 +56,7 @@ function armorEntries(slot:string): GearBase[] {
       id:b.id, name:b.name, type:shield ? 'shield' : slot, item, minILvl:b.minILvl,
       ...(last < TOP_LEVEL && { maxILvl:last }),
       stats:[b.armor ? 'Armor: '+b.armor : b.evasion ? 'Evasion: '+b.evasion : 'Energy Shield: '+b.es, ...(b.baseBlock ? [`Chance to Block: ${b.baseBlock}%`] : [])],
-      implicits:shield ? [statLine(offhandBases.shield.implicit)] : []
+      implicits:[]
     };
   });
 }
@@ -73,7 +73,7 @@ function plainEntry(slot:string, offhandType?:OffhandType): GearBase {
     type:offhandType || (slot.startsWith('ring') ? 'ring' : slot), item, minILvl:1,
     stats:amount(normal) === amount(rare) ? [statLine(rare)]
       : [statLine(rare)+' on Rare', `Magic ${amount(magic)}${unit} • Normal ${amount(normal)}${unit}`],
-    implicits:offhand ? [statLine(offhand.implicit)] : []
+    implicits:offhand?.implicit ? [statLine(offhand.implicit)] : []
   };
 }
 

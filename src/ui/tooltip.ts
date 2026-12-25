@@ -229,8 +229,8 @@ export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChan
 
 export function renderDefenseOverview(it) {
   return '<div class="text-slate-300 tabular-nums">' +
-    [['Armor',it.armor,it.baseArmor],['Evasion',it.evasion,it.baseEvasion],['Energy Shield',it.es,it.baseEs]].filter(([,total]) => total)
-      .map(([label,total,base]) => `<div>${label}: <b class="text-sm" style="color:${total === base ? '#f1f5f9' : '#93c5fd'}">${total}</b></div>`).join('') + '</div>';
+    [['Armor',it.armor,it.baseArmor],['Evasion',it.evasion,it.baseEvasion],['Energy Shield',it.es,it.baseEs],['Chance to Block',it.blockChance,it.baseBlock,'%']].filter(([,total]) => total)
+      .map(([label,total,base,unit = '']) => `<div>${label}: <b class="text-sm" style="color:${total === base ? '#f1f5f9' : '#93c5fd'}">${total}${unit}</b></div>`).join('') + '</div>';
 }
 
 export function renderWeaponOverview(it) {

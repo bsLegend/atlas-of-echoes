@@ -795,7 +795,7 @@ function showModifierIndex(it, ilvl: number, subtitle: string, intro: string, al
 
   const mods = it.mods || [];
   const armor = armorById.get(it.baseId);
-  const defenses = armor ? [['armor',armor.armor],['eva',armor.evasion],['es',armor.es]] as const : [];
+  const defenses = armor ? [['armor',armor.armor],['eva',armor.evasion],['es',armor.es],['block',armor.baseBlock]] as const : [];
   const locked = mods.filter(m => m.fractured);
   const excluded = [it.baseStat?.stat, ...locked.flatMap(m => [m.stat,m.bonus?.stat])].filter(Boolean);
   const affixes = it.jewel ? jewelPool(it).filter(a=>!excluded.includes(a.stat)).map(a=>({

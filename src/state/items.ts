@@ -447,6 +447,7 @@ function setArmorBase(it, base:ArmorBaseDef) {
   it.baseArmor = base.armor;
   it.baseEvasion = base.evasion;
   it.baseEs = base.es;
+  it.baseBlock = base.baseBlock || 0;
 }
 
 // Defense rolls on a unique scale its base. Older saves still store them as global stats.
@@ -481,11 +482,11 @@ export function gearStats(it): Record<string,number> {
   const armor = armorById.has(it.baseId);
   if (!armor && it.slot !== 'weapon') return stats;
   const result = Object.fromEntries(Object.entries<number>(stats).filter(([key]) => !(armor ? isLocalDefense(key) : isWeaponLocal(key))));
-  if (armor) for (const [stat,val] of [['armor',it.armor],['eva',it.evasion],['es',it.es]]) if (val) result[stat] = (result[stat] || 0)+val;
+  if (armor) for (const [stat,val] of [['armor',it.armor],['eva',it.evasion],['es',it.es],['block',it.blockChance]]) if (val) result[stat] = (result[stat] || 0)+val;
   return result;
 }
 
-/** Final defenses of an armor or shield: (base + local flat) * (1 + local %). */
+/** Final defenses of an armor or shield: (base + local flat) * (1 + local %). Chance to Block has no local flat rolls. */
 export function recomputeLocalDefenses(it) {
   const local: Record<string,number> = it.rarity === 'unique' ? {...it.stats} : {};
   for (const m of [...(it.implicits || []),...(it.prefixes || []),...(it.suffixes || [])]) {
@@ -497,6 +498,7 @@ export function recomputeLocalDefenses(it) {
   it.armor = total(it.baseArmor,(local.localArmorFlat || 0)+2*(local.hybridLife || 0),local.localArmorPct);
   it.evasion = total(it.baseEvasion,local.localEvasionFlat,local.localEvasionPct);
   it.es = total(it.baseEs,local.localEsFlat,local.localEsPct);
+  it.blockChance = total(it.baseBlock,0,local.localBlockPct);
 }
 
 function rebuildWeapon(it, st, base) {
@@ -578,7 +580,7 @@ export function rebuildItemStats(it) {
     recomputeLocalDefenses(it);
     for (const key in st) if (isLocalDefense(key)) delete st[key];
     // Player stats, passives and item comparison read the final defenses from here, once.
-    for (const [stat,val] of [['armor',it.armor],['eva',it.evasion],['es',it.es]]) if (val) st[stat] = (st[stat] || 0)+val;
+    for (const [stat,val] of [['armor',it.armor],['eva',it.evasion],['es',it.es],['block',it.blockChance]]) if (val) st[stat] = (st[stat] || 0)+val;
   }
 
   if (base) {

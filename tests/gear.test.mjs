@@ -1213,6 +1213,75 @@ test('saved armor gains a base, keeps its tiers and does not change again',()=>{
   assert.equal(normalizeItem({slot:'offhand',offhandType:'shield',rarity:'normal',ilvl:5,name:'Iron Shield',defenseBase:'int',stats:{es:60}}).name,'Twig Spirit Shield');
 });
 
+test('all 15 shield bases have innate block that rises with item level',()=>{
+  const expected = {str:[20,23,25,27,29],dex:[19,21,23,25,27],int:[18,20,22,24,26]};
+  for (const [type,block] of Object.entries(expected))
+    assert.deepEqual(ARMOR_BASES.filter(b=>b.slot==='offhand' && b.defenseBase===type).map(b=>b.baseBlock),block);
+  assert.ok(ARMOR_BASES.every(b=>b.slot==='offhand' || !b.baseBlock));
+});
+
+test('local block is a prefix on every shield and on nothing else',()=>{
+  for (const [slot,opts] of [...armorSlots,['offhand',{offhandType:'focus'}],['offhand',{offhandType:'quiver'}],['weapon',{}],['belt',{}],['ring1',{}],['amulet',{}]])
+    for (const [type] of armorTypes) {
+      const affix = affixPool(makeItem(slot,'normal',100,0,{...opts,defenseBase:type})).find(a=>a.stat==='localBlockPct');
+      assert.equal(!!affix,opts.offhandType==='shield',slot);
+      if (!affix) continue;
+      assert.equal(affix.kind,'prefix');
+      assert.deepEqual(affix.tiers.map(t=>[t.tier,t.minILvl,t.min,t.max,t.weight]),
+        [[5,1,10,14,100],[4,22,15,19,85],[3,44,20,24,65],[2,64,25,29,45],[1,82,30,35,25]]);
+    }
+});
+
+test('local block scales the shield once, through crafts, saves and player stats',()=>{
+  const shield = type => makeItem('offhand','normal',84,0,{offhandType:'shield',defenseBase:type});
+  const it = shield('int');
+  it.baseId = 'shield_int_5';
+  it.implicits = [];
+  normalizeItem(it);
+  assert.deepEqual([it.baseBlock,it.blockChance,it.stats.block],[26,26,26]);
+  assert.match(renderItemCardHtml(it),/Chance to Block: <b[^>]*#f1f5f9">26%</);
+  it.rarity = 'rare';
+  it.mods = [{stat:'localBlockPct',kind:'prefix',val:25}];
+  rebuildItemStats(it);
+  rebuildItemStats(it);
+  assert.equal(it.blockChance,33);
+  assert.equal(it.stats.localBlockPct,undefined);
+  assert.match(renderItemCardHtml(it),/Chance to Block: <b[^>]*#93c5fd">33%</);
+  const st = equippedStats({offhand:it}), none = equippedStats({});
+  assert.equal(st.gear.localBlockPct,undefined);
+  assert.equal(st.blockChance-none.blockChance,33);
+  // Flat block rolls stay global and are not scaled.
+  it.mods.push({stat:'block',kind:'prefix',val:10});
+  rebuildItemStats(it);
+  assert.deepEqual([it.blockChance,it.stats.block],[33,43]);
+
+  let rolled = 0;
+  for (let i=0;i<60;i++) {
+    const drop = shield(['str','dex','int'][i%3]);
+    for (const orb of ['alchemy','chaos','exalted','divine','annulment','chaos','scouring']) {
+      applyOrbMutation(drop,orb);
+      const pct = drop.mods.filter(m=>m.stat==='localBlockPct').reduce((n,m)=>n+m.val,0);
+      if (pct) rolled++;
+      assert.equal(drop.blockChance,Math.round(drop.baseBlock*(100+pct)/100));
+      const copy = normalizeItem(JSON.parse(JSON.stringify(drop)));
+      assert.deepEqual([copy.blockChance,copy.stats],[drop.blockChance,drop.stats]);
+    }
+  }
+  assert.ok(rolled>0);
+});
+
+test('shields saved before innate block gain it on load, uniques included',()=>{
+  const old = makeItem('offhand','rare',84,0,{offhandType:'shield',defenseBase:'str'});
+  const expected = structuredClone(old);
+  for (const k of ['baseBlock','blockChance']) delete old[k];
+  old.stats.block -= expected.blockChance;
+  assert.deepEqual(normalizeItem(old).stats,expected.stats);
+
+  const aegis = unique('aegis');
+  assert.equal(aegis.baseBlock,26);
+  assert.equal(equippedStats({offhand:aegis}).blockChance-equippedStats({}).blockChance,26+aegis.stats.block);
+});
+
 test('armor uniques have bases, local defenses and stable rolls',async()=>{
   const { UNIQUES } = await load('data/uniques');
   const { armorById } = await load('data/armorBases');

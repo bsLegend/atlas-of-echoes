@@ -116,7 +116,7 @@ const gearLabels = {
   mpPct:'%Increased Maximum Mana', armorPct:'%Increased Armor', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
   localArmorFlat:'to Armor', localArmorPct:'%Increased Armor',
   localEvasionFlat:'to Evasion', localEvasionPct:'%Increased Evasion',
-  localEsFlat:'to Energy Shield', localEsPct:'%Increased Energy Shield',
+  localEsFlat:'to Energy Shield', localEsPct:'%Increased Energy Shield', localBlockPct:'%Increased Chance to Block (Local)',
   hybridLife:'Life and twice as much Armor', hybridPhys:'%Physical Damage and Accuracy',
   burstStep:'%Cast Speed per Burst Step', burstHit:'%More Burst Hit Damage per Step',
   burstAuto:'%Cast Speed for Automatic Burst',

@@ -7,6 +7,7 @@
 - Armor bases roll only their own local prefixes: `localArmorFlat`, `localArmorPct`, `localEvasionFlat`, `localEvasionPct`, `localEsFlat`, `localEsPct`. Flat rolls scale by slot in `flatDefenseScale`. `hybridLife` needs a `str` chest and its Armor is local.
 - `recomputeLocalDefenses` sets `Item.armor`, `evasion` and `es` from `baseArmor`, `baseEvasion` and `baseEs`: `(base + flat) * (1 + pct / 100)`.
 - `rebuildItemStats` calls it, removes the local keys and copies the totals into `item.stats` as `armor`, `eva` and `es`. `getPlayerStats`, passives and item comparison read `item.stats`. Never add `Item.armor` on top of it.
+- Shields also have `baseBlock`, their innate Chance to Block. The `localBlockPct` prefix scales only that: `Item.blockChance = baseBlock * (1 + pct / 100)`, rounded. `rebuildItemStats` and `gearStats` add it to `block`, next to the flat `block` rolls and the shield implicit, which stay global. Hybrid shields average the block of their two parent bases.
 - `armorPct`, `evaPct` and `esPct` stay global and come from jewelry, focuses and passives.
 - Uniques in these slots have a fixed base from `uniqueArmorBase` in `src/data/uniqueArmorBases.ts`: the fourth base of their type, unless listed in `exceptions`. Two defenses use a hybrid base worth 55% of each. Tabula Rasa has none.
 - Unique definitions keep the short keys (`es`, `esPct`). `attachUniqueArmorBase` turns them into local rolls on the item, also for older saves. Skin of the Loyal and Skin of the Lords stay global by their text.

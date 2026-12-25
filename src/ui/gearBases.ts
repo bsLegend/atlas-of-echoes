@@ -55,7 +55,7 @@ function armorEntries(slot:string): GearBase[] {
     return {
       id:b.id, name:b.name, type:shield ? 'shield' : slot, item, minILvl:b.minILvl,
       ...(last < TOP_LEVEL && { maxILvl:last }),
-      stats:[b.armor ? 'Armor: '+b.armor : b.evasion ? 'Evasion: '+b.evasion : 'Energy Shield: '+b.es],
+      stats:[b.armor ? 'Armor: '+b.armor : b.evasion ? 'Evasion: '+b.evasion : 'Energy Shield: '+b.es, ...(b.baseBlock ? [`Chance to Block: ${b.baseBlock}%`] : [])],
       implicits:shield ? [statLine(offhandBases.shield.implicit)] : []
     };
   });

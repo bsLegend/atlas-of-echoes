@@ -161,11 +161,6 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     for (const g of defs) {
       if (g.physAsExtraChaosPct) extraFrom.phys.chaos = (extraFrom.phys.chaos || 0) + g.physAsExtraChaosPct;
     }
-    if (unique?.has('doomfletch') && isAttack && sk.tags.includes('Bow')) {
-      extraFrom.phys.light = (extraFrom.phys.light || 0) + 30;
-      extraFrom.phys.cold  = (extraFrom.phys.cold || 0) + 30;
-      extraFrom.phys.fire  = (extraFrom.phys.fire || 0) + 30;
-    }
     if ((st.seqPhysExtra || 0) > 0) {
       const share = st.seqPhysExtra / 3;
       extraFrom.phys.light = (extraFrom.phys.light || 0) + share;
@@ -230,7 +225,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       zeroDamageType(buckets, 'chaos');
     }
   }
-  if (unique?.has('oro_sacrifice') || isAttack && (unique?.has('dyadian') || unique?.has('piscators'))) zeroDamageType(buckets, 'phys');
+  if (unique?.has('oro_sacrifice') || isAttack && unique?.has('dyadian')) zeroDamageType(buckets, 'phys');
   let brutalityBlocked = false;
   if (defs.some(g => g.onlyPhys)) {
     brutalityBlocked = (sumDamageType(buckets, 'phys') <= 0);

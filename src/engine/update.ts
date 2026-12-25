@@ -64,7 +64,7 @@ import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
 import { tickUniqueEffects } from './uniqueEffects';
 import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
-import { avoidsSlow, keepsActionSpeed, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
+import { avoidsSlow, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state, usesHomeCamera } from '../state/store';
 
@@ -240,7 +240,7 @@ export function update(dt) {
   }
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || st.chillImmune || keepsActionSpeed(st) || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || st.chillImmune || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune) p.strongboxIgniteT = 0;
     else {
@@ -555,7 +555,7 @@ export function update(dt) {
 
   rebuildSpatial();
   updateHeralds(dt,st);
-  tickUniqueEffects(st,mx!==0||my!==0,dt);
+  tickUniqueEffects(st,dt);
   updateCurseSupports(dt,st);
   if (p.bvBlades.length) updateBladeVortex(dt, st);
   if (runtime.totems.length) updateTotems(dt,st);

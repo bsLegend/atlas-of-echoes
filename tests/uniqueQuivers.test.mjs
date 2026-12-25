@@ -35,9 +35,7 @@ const { rebuildSpatial } = await load('engine/spatial');
 const { PASSIVE_NODES } = await load('data/passiveTree');
 
 const QUIVER_IDS = [
-  'voidfletcher', 'signal_fire', 'soul_strike', 'drillneck',
-  'skirmish', 'hyrri_bite', 'rearguard', 'asphyxia_wrath',
-  'blackgleam', 'cragfall', 'saemus_gift', 'scorned_quiver', 'widowhail_q'
+  'voidfletcher', 'drillneck', 'skirmish', 'asphyxia_wrath', 'blackgleam', 'saemus_gift'
 ];
 
 function setupBowRanger(quiverId = null) {
@@ -131,38 +129,6 @@ test('Voidfletcher adds +1 projectile, +15% proj speed, and triggers Void Burst 
   assert.ok(nearby.hp < nearby.maxHp);
   applyDamage(primary, 100, 'phys', [], 'split_arrow');
   assert.equal(runtime.effects.filter(ef => ef.color === '#a855f7').length, 1);
-});
-
-test('The Signal Fire converts 50% phys to fire and adds 20% phys as extra fire', () => {
-  setupBowRanger('signal_fire');
-  const st = getPlayerStats();
-  assert.ok(st.conv.physToFire >= 50);
-  assert.ok(st.physAsExtraFire >= 20);
-
-  const bd = computeSkillDamageBreakdown('split_arrow', st, []);
-  assert.ok(bd.dmgMap.fire > 0);
-});
-
-test('Soul Strike boosts ES recharge rate by 40% and lowers ES recharge delay to 1.5s (uninterrupted active recharge with Wicked Ward)', () => {
-  setupBowRanger(null);
-  const base = getPlayerStats();
-
-  const hero = setupBowRanger('soul_strike');
-  const st = getPlayerStats();
-  assert.ok(Math.abs((st.esRechargeMult - base.esRechargeMult) - 0.40) < 1e-8);
-
-  runtime.player.esDelay = 0;
-  damagePlayer(10, false, { bypassMitigation: true });
-  assert.equal(runtime.player.esDelay, 1.5);
-
-  const wwNode = Object.values(PASSIVE_NODES).find(n => n.stats?.keystone === 'wicked_ward');
-  assert.ok(wwNode);
-  hero.allocatedNodes = [wwNode.id];
-  const ww = getPlayerStats();
-  assert.ok(ww.keystones.has('wicked_ward'));
-  runtime.player.esDelay = 0;
-  damagePlayer(10, false, { bypassMitigation: true });
-  assert.equal(runtime.player.esDelay, runtime.player.es<runtime.player.maxEs?0:1.0);
 });
 
 test('Drillneck grants +1 pierce and +15% more damage on piercing bow hits', t => {

@@ -92,7 +92,7 @@ test('getPlayerStats clamps dodge between 0 and 75 while exposing rawDodge and m
 });
 
 test('damagePlayer respects the 75% dodge hardcap when overcapped', () => {
-  const st = setupPlayer({ dodge: 90, fx: 'kaoms_roots', elusive: true });
+  const st = setupPlayer({ dodge: 90, fx: 'gluttony', elusive: true });
   assert.equal(st.dodge, 75);
   assert.equal(st.rawDodge, 120);
   assert.equal(st.eva, 0);

@@ -2,9 +2,9 @@ import { current as arcana, reviveArcana, warded, tarotDeath } from './leagues/a
 import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,chaosBonuses,resistanceLoss,targetMemory } from './passiveCombat';
 import { HIT_TAKEN_AS, UNIQUE_EFFECTS } from '../data/uniqueEffects';
-import { applyUniqueHit, onUniqueCast, onUniqueDamageTaken, onUniqueKill, uniqueHitMultiplier } from './uniqueEffects';
+import { applyUniqueHit, onUniqueDamageTaken, onUniqueKill, uniqueHitMultiplier } from './uniqueEffects';
 import { gloriousMadness } from '../state/uniqueModifiers';
-import { spendMana, mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
+import { mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
 import { evalLinear, skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { calculateSkillDamage } from './skillDamage';
 import { CURSE_BLASTS } from '../data/curses';
@@ -422,8 +422,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     return;
   }
   if (!isTriggered && runtime.manaWaiting===skillId) runtime.manaWaiting = null;
-  spendMana(beforeMana-p.mp);
-  if (!isTriggered && !opts.fromMedium) onUniqueCast(st,skillId,beforeMana-p.mp,tx,ty);
   dmgScale*=onCast(st,sk,castParams,opts,isTriggered,beforeMana-p.mp,summon,gainCharge,tx,ty);
   if (!isTriggered && bypass) p.charges.frenzy--;
   if (!isTriggered && skillId==='cold_snap') p.snapLock=castParams.stepCd;
@@ -1565,7 +1563,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (hitOpts.brandedEnemyId!=null && e.id===hitOpts.brandedEnemyId) hitMult *= hitOpts.brandedMoreMult;
   if (foresight) hitMult *= 1.3;
   const unavoidable = a(56967)&&attack&&targetMemory(e).unavoidable>simulation.time
-    || st.uniques.has('kongors_rage') || st.uniques.has('lioneye_glare') || st.uniques.has('lycosidae');
+    || st.uniques.has('kongors_rage');
   if (!unavoidable && e.rogueExile?.exileId==='augustina' && Math.random()<0.2) return;
   if (e.rogueExile?.exileId === 'augustina') hitMult *= 0.75;
   if (e.shrineBuffId === 'shrine_divine') hitMult *= 0.25;
@@ -1645,7 +1643,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   if (!periodic) {
-    hitMult *= uniqueHitMultiplier(st,attack,bow,projectile,Math.hypot(e.x-(hitOpts.originX ?? p.x),e.y-(hitOpts.originY ?? p.y)));
+    hitMult *= uniqueHitMultiplier(st,bow,Math.hypot(e.x-(hitOpts.originX ?? p.x),e.y-(hitOpts.originY ?? p.y)));
   }
   const malice = !periodic && st.uniques.has('eye_malice') && target.range<=UNIQUE_EFFECTS.maliceRadius;
 
@@ -1683,7 +1681,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const toChaos = st.uniques.has('original_sin');
   const noElements = st.uniques.has('starforge') || st.uniques.has('cold_iron');
   const onlyElements = st.uniques.has('voidforge');
-  const noPhys = onlyElements || st.uniques.has('oro_sacrifice') || (attack && (st.uniques.has('dyadian') || st.uniques.has('piscators')));
+  const noPhys = onlyElements || st.uniques.has('oro_sacrifice') || (attack && st.uniques.has('dyadian'));
   if (toChaos || noElements || noPhys) {
     const restrict = map => {
       const out = { ...map };
@@ -1989,9 +1987,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     }
     hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9*(asc.heavySnows ? 1.4 : 1), 'cold', [], null, false, true, secondary('cold',0.9),{fromTotemId:hitOpts.fromTotemId});
     audio.playShatter();
-    if (st.uniques.has('nuro_harp') && !(runtime.consecratedZones || []).some(z=>Math.hypot(e.x-z.x,e.y-z.y)<=z.r)) {
-      (runtime.consecratedZones ??= []).push({ x:e.x, y:e.y, r:90, t:4, maxT:4 });
-    }
     const shFrenzy = (st.frenzyOnShatter || 0) + (supps.includes('fcos') ? 55 : 0);
     if (!proxy && shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1, st);
   }
@@ -2097,7 +2092,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (!proxy) p.warlordT = 3;
   }
   const elementalHit = dmgMap ? (dmgMap.fire||0)+(dmgMap.cold||0)+(dmgMap.light||0) : ['fire','cold','light'].includes(elem) ? rawDmg : 0;
-  const doryani = UNIQUE_EFFECTS.doryaniLeech*(Number(st.uniques.has('doryani_cat'))+Number(st.uniques.has('doryani_inv')));
+  const doryani = UNIQUE_EFFECTS.doryaniLeech*Number(st.uniques.has('doryani_cat'));
   const leechPct = doryani*elementalHit/Math.max(1,rawDmg) + target.leech + markLeech + st.leech + suppLeechPct + (st.gear.physLeech || 0)*physHit/Math.max(1,rawDmg);
   if (sourceSkillId==='bone_shatter' && e.stunT>stunBefore && !hitOpts.pulse) {
     const radius = 65*Math.sqrt(1+Math.min(4,1.5*e.stunT));
@@ -2690,8 +2685,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
   // Reflect returns the player's own damage.
   if (!isDot && dmgType === 'chaos' && source !== 'Reflect') rawDmg *= ENEMY_CHAOS_HIT_MULT;
-  const boxCurseMult = (p.strongboxCurse?.kind === 'vulnerability' && !st.purityImmune && !st.shrineImpenetrable) ? 1+0.25*st.curseTakenEffect : 1;
-  let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1+0.25*st.curseTakenEffect : 1) * boxCurseMult;
+  const boxCurseMult = (p.strongboxCurse?.kind === 'vulnerability' && !st.purityImmune && !st.shrineImpenetrable) ? 1.25 : 1;
+  let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1.25 : 1) * boxCurseMult;
 
   const aegisRecovery = !isDot && st.uniques.has('aegis') ? Math.min(st.armor*0.02, p.maxEs*0.10) : 0;
   if (!info?.bypassMitigation) {
@@ -2781,11 +2776,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     if (!isDot) {
       if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
       p.recentHitTimer = 0.14;
-    }
-    if (st.uniques.has('kintsugi') && !remaining('hitTaken')) dmg *= UNIQUE_EFFECTS.kintsugiDamageTaken;
-    if (!isDot) {
-      remember('hitTaken');
-      onUniqueDamageTaken(st,attacker,info);
+      onUniqueDamageTaken(st);
       if (st.uniques.has('tanu_ahi')) tanuRush();
     }
   }

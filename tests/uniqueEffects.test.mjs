@@ -10,7 +10,7 @@ const { tickUniqueEffects } = await load('engine/uniqueEffects');
 const { triggerHitCurses } = await load('engine/curses');
 const { update } = await load('engine/update');
 const { simulation } = await load('engine/clock');
-const { mark, recent, resetPassiveEvents, spendMana } = await load('engine/passiveEvents');
+const { mark, recent, resetPassiveEvents } = await load('engine/passiveEvents');
 const { rebuildSpatial } = await load('engine/spatial');
 const { spread } = await load('engine/ailments');
 const { computeSkillMetrics } = await load('ui/tooltip');
@@ -224,63 +224,15 @@ test('Ungil\'s Harmony raises crit chance by 300% and crits deal normal damage',
   near(c/d,1.75);
 });
 
-test('Kintsugi takes 35% less damage until a hit lands within 4 seconds',()=>{
-  const [a,b] = compare('kintsugi',()=>{
-    const taken = [];
-    for (const pause of [0,1,5]) {
-      wait(pause);
-      Object.assign(r.player,{hp:500,recentHitTimer:0});
-      damagePlayer(100);
-      taken.push(500-r.player.hp);
-    }
-    return taken;
-  });
-  near(b[0]/a[0],.65); near(b[1],a[1]); near(b[2]/a[2],.65);
-});
-
-test('Kaom\'s Roots ignore chilled ground, hinder and freeze',()=>{
-  const [a,b] = compare('kaoms_roots',()=>{
-    const free = getPlayerStats().speed;
-    r.hazards = [{type:'chill',x:200,y:200,r:100,life:9}];
-    Object.assign(r.player,{hinderT:3,freezeT:1});
-    const st = getPlayerStats();
-    const out = {action:st.actionSpeed,slowed:st.speed<free};
-    update(.01);
-    return {...out,frozen:r.player.freezeT>0};
-  });
-  assert.deepEqual(a,{action:.65,slowed:true,frozen:true});
-  assert.deepEqual(b,{action:1,slowed:false,frozen:false});
-});
-
 test('Death\'s Oath damages nearby enemies over time without hitting them',()=>{
   const [a,b] = compare('death_oath',()=>{
     const close = enemy(260), far = enemy(700);
-    for (let i=0;i<30;i++) { tickUniqueEffects(getPlayerStats(),false); wait(1/30); }
+    for (let i=0;i<30;i++) { tickUniqueEffects(getPlayerStats()); wait(1/30); }
     return {close:close.maxHp-close.hp,far:far.maxHp-far.hp,ailments:close.ailments?.instances.length||0};
   });
   assert.deepEqual(a,{close:0,far:0,ailments:0});
   assert.ok(b.close>0);
   assert.deepEqual([b.far,b.ailments],[0,0]);
-});
-
-test('Corpsewalker leaves a corpse per second while moving',()=>{
-  const walk = moving => compare('corpsewalker',hero=>{
-    hero.unlockedSkills.detonate_dead = 1;
-    for (let i=0;i<3;i++) { tickUniqueEffects(getPlayerStats(),moving); wait(.5); }
-    return r.effects.filter(f=>f.type==='remnant' && f.hp>0).length;
-  });
-  assert.deepEqual(walk(true),[0,2]);
-  assert.deepEqual(walk(false),[0,0]);
-});
-
-test('moving in the game loop drives the walking effects',()=>{
-  const [a,b] = compare('corpsewalker',hero=>{
-    hero.unlockedSkills.detonate_dead = 1;
-    r.keys = {[hero.controls.up]:true};
-    try { update(1/30); } finally { r.keys = {}; }
-    return r.effects.some(f=>f.type==='remnant' && f.hp>0);
-  });
-  assert.deepEqual([a,b],[false,true]);
 });
 
 // Text that ordinary item stats already deliver.
@@ -310,25 +262,13 @@ test('conditional stat uniques apply only while their condition holds',()=>{
   assert.equal(gain('divinarius','spellDamage',()=>recent('kill',4,true)),25);
   assert.equal(gain('magnate','seqDoubleDmg'),0);
   assert.equal(gain('magnate','seqDoubleDmg',h=>gear(h,{str:200})),15);
-  assert.equal(gain('kalisa_grace','spellCrit',()=>spendMana(799)),0);
-  assert.equal(gain('kalisa_grace','spellCrit',()=>spendMana(800)),2);
   assert.equal(gain('touch_anguish','projChain',()=>charges({frenzy:2})),0);
   assert.equal(gain('touch_anguish','projChain',()=>charges({frenzy:3})),1);
   assert.equal(gain('veruso','meleeDamage',()=>charges({end:3})),12);
-  assert.equal(gain('snakebite','poisonChance',()=>charges({frenzy:3})),60);
   assert.equal(gain('restless_ward','hpRegen',()=>charges({end:2})),40);
-  assert.equal(gain('light_lunaris','critMulti'),25);
-  assert.equal(gain('light_lunaris','critMulti',()=>recent('block',4,true)),0);
   assert.equal(gain('beltimber','extraProj'),0);
   assert.equal(gain('beltimber','extraProj',()=>mark('dash')),2);
   assert.equal(gain('rise_phoenix','hpRegen',()=>{ r.player.hp = 100; }),150);
-  assert.equal(gain('daresso_courage','spellBlock',()=>{ r.player.hp = 100; }),30);
-  assert.equal(gain('wondertrap','iir'),0);
-  assert.equal(gain('wondertrap','iir',()=>{ r.player.hp = 100; }),100);
-  assert.equal(gain('dusktoe','chaosRes',()=>mark('flask')),50);
-  assert.equal(gain('prismweave','elementalAttack',()=>mark('flask')),30);
-  assert.equal(gain('deb_dirge','elemDmgPct',()=>mark('warcry')),150);
-  assert.equal(gain('shadows_dust','dmgPct',()=>{ for (let i=0;i<30;i++) recent('kill',4,true); }),40);
 });
 
 test('attribute, defence and charge uniques scale with the final value',()=>{
@@ -337,9 +277,7 @@ test('attribute, defence and charge uniques scale with the final value',()=>{
   assert.ok(gain('replica_dream','attackIncrease',h=>gear(h,{armor:2000}))>=4);
   assert.ok(gain('dreamfeather','attackIncrease',h=>gear(h,{eva:2000}))>=4);
   assert.ok(gain('queen_forest','speed',h=>gear(h,{eva:4000}))>0);
-  assert.equal(gain('scorned_quiver','fireAttack',h=>gear(h,{str:100})),gain('scorned_quiver','fireAttack')+10);
   assert.equal(gain('wilma_requital','attackSpeed',h=>gear(h,{castSpeed:20})),20);
-  assert.equal(gain('oskarm','spellBlock',h=>gear(h,{accuracy:1000}))>=10,true);
   assert.ok(gain('hand_wisdom','addedAttackLightMax',h=>gear(h,{int:100}))>=100);
 });
 
@@ -356,10 +294,8 @@ test('Utula\'s Hunger gives life only without life on other gear',()=>{
 });
 
 test('Intimidate, Ash and Frost raise damage taken and do not stack',()=>{
-  for (const id of ['tombfist','belt_deceiver']) {
-    const [,t] = compare(id,()=>{ const e = enemy(); applyDamage(e,10,'phys'); applyDamage(e,10,'phys'); return e.intimidatedT; });
-    assert.equal(t,FX.intimidateSeconds,id);
-  }
+  const [,t] = compare('belt_deceiver',()=>{ const e = enemy(); applyDamage(e,10,'phys'); applyDamage(e,10,'phys'); return e.intimidatedT; });
+  assert.equal(t,FX.intimidateSeconds);
   const dealt = (elem,mod) => { setup(); const e = enemy(); Object.assign(e,mod); const hp = e.hp; applyDamage(e,100,elem); return hp-e.hp; };
   near(dealt('phys',{intimidatedT:2})/dealt('phys',{}),1.1);
   near(dealt('fire',{ashCoverT:2})/dealt('fire',{}),1.2);
@@ -416,7 +352,7 @@ test('damage-taken-as uniques move their share to the other resistance',()=>{
   } finally { Math.random = random; }
 });
 
-test('Saffell\'s Frame blocks spells only and Kikazaru weakens player curses',()=>{
+test('Saffell\'s Frame blocks spells only',()=>{
   const [,blocked] = compare('saffell_frame',h=>{
     gear(h,{block:60});
     const random = Math.random; Math.random = ()=>.3;
@@ -426,12 +362,11 @@ test('Saffell\'s Frame blocks spells only and Kikazaru weakens player curses',()
     } finally { Math.random = random; }
   });
   assert.deepEqual(blocked,[false,true]);
-  assert.equal(compare('kikazaru',stat('curseTakenEffect'))[1],.4);
 });
 
 test('on-kill uniques recover life and spread poison',()=>{
   const heal = id => { const [a,b] = compare(id,()=>{ r.player.hp = 100; killEnemy(enemy()); return r.player.hp; }); return b-a; };
-  near(heal('atziri_promise_axe'),25); near(heal('flesh_spirit'),10);
+  near(heal('atziri_promise_axe'),25);
   const [a,b] = compare('bino_knife',()=>{
     const e = enemy(), o = enemy(340); rebuildSpatial();
     spread(e,[{type:'poison',magnitude:5,remaining:3,maxDuration:3},{type:'poison',magnitude:9,remaining:3,maxDuration:3}]);
@@ -442,14 +377,12 @@ test('on-kill uniques recover life and spread poison',()=>{
 });
 
 test('self-damaging uniques burn their wearer on maps and tick effects run',()=>{
-  const lost = (id,before) => compare(id,()=>{ before(); const hp = r.player.hp; tickUniqueEffects(getPlayerStats(),false,.1); return hp-r.player.hp; });
+  const lost = (id,before) => compare(id,()=>{ before(); const hp = r.player.hp; tickUniqueEffects(getPlayerStats(),.1); return hp-r.player.hp; });
   for (const [id,before] of [['brittle_boots',()=>recent('gloriousMadness',10,true)]]) {
     const [a,b] = lost(id,before);
     assert.ok(a===0 && b>0,id+' '+a+' '+b);
   }
-  const [,shock] = compare('wake_destr',()=>{ const e = enemy(230); rebuildSpatial(); tickUniqueEffects(getPlayerStats(),true,.1); return e.ailments?.shockEffect; });
-  assert.equal(shock,FX.shockedGround);
-  const [,mad] = compare('impresence',()=>{ const e = enemy(230); rebuildSpatial(); tickUniqueEffects(getPlayerStats(),true,.1); return e.malignantMadness; });
+  const [,mad] = compare('impresence',()=>{ const e = enemy(230); rebuildSpatial(); tickUniqueEffects(getPlayerStats(),.1); return e.malignantMadness; });
   assert.ok(mad>0);
 });
 
@@ -458,8 +391,6 @@ test('charge and trigger uniques',()=>{
   assert.deepEqual([c.power,c.frenzy],[0,1]);
   const [,d] = compare('daresso_def',()=>{ charges({end:3}); const s = getPlayerStats().speed; Math.random.mock?.mockImplementation?.(()=>.999); damagePlayer(5); return [r.player.charges.end,getPlayerStats().speed>s]; });
   assert.deepEqual(d,[0,true]);
-  const [plain,echo] = compare('pledge_hands',h=>{ h.equipped.weapon ??= {slot:'weapon',stats:{}}; Object.assign(h.equipped.weapon,{weaponType:'staff_2h',handedness:'2h'}); castSkill('fireball',300,200); return r.pendingEchoCasts.length; });
-  assert.deepEqual([plain,echo],[0,1]);
   const [,mana] = compare('mind_spiral',()=>{ Math.random.mock?.mockImplementation?.(()=>.999); r.player.mp = 0; r.player.recentHitTimer = 0; damagePlayer(100); const before = r.player.mp; update(.1); return r.player.mp-before; });
   assert.ok(mana>0);
 });
@@ -469,9 +400,6 @@ test('immunities and forms',()=>{
   assert.ok(a>0 && b===0);
   const [c,d] = compare('death_door',()=>{ r.player.bleedT = 2; update(.01); return r.player.bleedT; });
   assert.ok(c>0 && d===0);
-  const forms = new Set();
-  for (let i=0;i<3;i++) { const [,k] = compare('vulconus',()=>getPlayerStats().keystones.has('avatar_fire')); forms.add(k); wait(4); }
-  assert.equal(forms.size,2);
   // Acrobatics must bring its dodge, not only its drawbacks.
   const seen = new Set();
   for (let i=0;i<2;i++) {
@@ -483,12 +411,6 @@ test('immunities and forms',()=>{
   }
   assert.equal(seen.size,2);
   assert.equal(compare('diadem',()=>getPlayerStats().keystones.has('eldritch_battery'))[1],true);
-});
-
-test('Kitava\'s Thirst triggers another spell',()=>{
-  Math.random.mock?.mockImplementation(()=>.2);
-  const [c,d] = compare('kitava_thirst',h=>{ h.hotbar = ['fireball','spark','','','']; r.player.mp = 500; gear(h,{manaCost:100}); assert.ok(castSkill('fireball',300,200)); return [500-r.player.mp>=100,r.projectiles.some(p=>p.skillId==='spark')]; });
-  assert.deepEqual([c,d],[[true,false],[true,true]]);
 });
 
 test('leech and conversion uniques',()=>{
@@ -544,39 +466,26 @@ const STAT_COVERED = {
   wasp_nest:['localPhys','localFlatChaos','localAps','localCrit'],
   atziri_disf:['localPhys','localFlatPhys','localAps'],
   brightbeak:['localAps'],
-  twyzel:['extraProj'],
-  rebuke_vaal:['localFlatPhys','localFlatCold','localFlatLight','localFlatChaos'],
-  lioneye_vision:['pierce'],
-  dendrobate:['poisonChance'],
-  cowl_thermo:['maxRes'], cowl_cryo:['maxRes'],
   skin_loyal:['skillLvl','armorPct','evaPct','esPct'],
-  lioneye_remorse:['armor','hp'],
-  hyrri_bite:['str','dex','int'],
   blackgleam:['convPhysToFire'],
   thousand_ribbons:['hp','mp','elemRes'],
   meginord_girdle:['physAttack'],
   sadima:['iiq'], aurseize:['iir'], goldwyrm:['iiq'],
   sin_trek:['eva','es','moveSpeed'],
   le_heup:['allAttributes','dmgPct','elemRes','iir'],
-  rearguard:['block'],
   hyrri_ire:['coldAttack','dodge'],
-  hegemony_era:['localPhys','localFlatPhys','powerOnCrit'],
   brain_rattler:['convPhysToLight','lightPen'],
   voidbringer:['elementalLevel'],
-  galesight:['brittleChance'], flamesight:['scorchChance'], thundersight:['sapChance'],
   thiefs_torment:['lifeOnHit'],
   cherrubim:['chaosDmgPct'],
   black_sun_crest:['strPct','dexPct','intPct'],
   victario_charity:['frenzyOnHit','powerOnKill'],
   rainbowstride:['spellBlock'],
-  broadhead_flight:['bleedChance','physDotMulti'],
   bated_breath:['esRecharge'],
-  faminebind:['flaskSaving']
 };
 
 // Uniques whose text still promises something the game does not do. Remove an entry when it is implemented.
-const STILL_OPEN = new Set(`cragfall sandstorm_visage saffron_march
-  the_stampede biscos_collar`.split(/\s+/));
+const STILL_OPEN = new Set(`sandstorm_visage the_stampede biscos_collar`.split(/\s+/));
 
 function sourceText() {
   let text = '';

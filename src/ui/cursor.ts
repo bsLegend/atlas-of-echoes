@@ -44,12 +44,19 @@ export function restoreCursor(saved: any) { Object.assign(cursor, readCursor(sav
 /** Three looks saved by the player. Stored as `cursorLoadouts` in the browser preferences, null is an empty slot. */
 export const cursorLoadouts: (CursorSettings | null)[] = [null, null, null];
 
+/** The slot last loaded or saved. It wins when several slots hold the same look. */
+let lastSlot = 0;
+
 export function saveCursorLoadout(slot: number) {
-  if (slot in cursorLoadouts) cursorLoadouts[slot] = storedCursor();
+  if (!(slot in cursorLoadouts)) return;
+  cursorLoadouts[slot] = storedCursor();
+  lastSlot = slot;
 }
 
 export function loadCursorLoadout(slot: number) {
-  if (cursorLoadouts[slot]) Object.assign(cursor, cursorLoadouts[slot]);
+  if (!cursorLoadouts[slot]) return;
+  Object.assign(cursor, cursorLoadouts[slot]);
+  lastSlot = slot;
 }
 
 export function restoreCursorLoadouts(saved: any) {
@@ -59,9 +66,22 @@ export function restoreCursorLoadouts(saved: any) {
   });
 }
 
+/** Applies an exported cursor and rewrites the active loadout with it. Returns false if the text holds no cursor. */
+export function importCursor(json: string) {
+  let saved: any;
+  try { saved = JSON.parse(json); } catch { return false; }
+  if (!saved || !valid('shape', saved.shape) || !valid('size', saved.size)) return false;
+  const slot = activeCursorLoadout();
+  restoreCursor(saved);
+  if (slot >= 0) saveCursorLoadout(slot);
+  return true;
+}
+
 /** The slot that matches the current cursor, or -1. */
-export const activeCursorLoadout = () => cursorLoadouts.findIndex(look =>
-  look && Object.keys(look).every(key => (look as any)[key] === (cursor as any)[key]));
+export function activeCursorLoadout() {
+  const matches = (look: CursorSettings | null) => !!look && Object.keys(look).every(key => (look as any)[key] === (cursor as any)[key]);
+  return matches(cursorLoadouts[lastSlot]) ? lastSlot : cursorLoadouts.findIndex(matches);
+}
 
 /** Draws the cursor as an SVG image. The dark edge under every line keeps it readable on bright and dark ground. */
 export function cursorSvg(c: CursorSettings, size = c.size, pressed = false) {

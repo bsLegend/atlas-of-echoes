@@ -352,6 +352,8 @@ export function initDelegation(): void {
       case 'change-socket': changeSupportSocket(id, el.dataset.aura === 'true', el.dataset.add === 'true'); break;
       case 'edit-binding': editBinding(el); break;
       case 'graphics-preset': choosePreset(el.dataset.arg); break;
+      case 'cursor-import':
+      case 'cursor-export':
       case 'cursor-load':
       case 'cursor-save':
       case 'cursor-preset':

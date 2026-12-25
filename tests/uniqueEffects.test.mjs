@@ -354,7 +354,7 @@ test('damage-taken-as uniques move their share to the other resistance',()=>{
 
 test('Saffell\'s Frame blocks spells only',()=>{
   const [,blocked] = compare('saffell_frame',h=>{
-    gear(h,{block:60});
+    gear(h,{block:60,spellBlock:60});
     const random = Math.random; Math.random = ()=>.3;
     try {
       const at = spell => { r.player.hp = 500; damagePlayer(50,false,{spell}); return r.player.hp===500; };

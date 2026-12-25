@@ -269,7 +269,7 @@ test('Intuition scales elemental attacks only and Flash Freeze affects cold ailm
 
 test('Brutal Blade scales sword hits and damaging ailments and grants frenzy on attack blocks',async t=>{
   const {applyHitAilments}=await load('engine/ailments');
-  const hero=setup(['Brutal Blade'],{block:75,bleedChance:100});
+  const hero=setup(['Brutal Blade'],{block:75,spellBlock:75,bleedChance:100});
   const bleed=()=>applyHitAilments({enemy:enemy(),base:{phys:100},hit:{phys:100},stats:getPlayerStats(),isAttack:true}).find(i=>i.type==='bleed').magnitude;
   const before=bleed(),base=getPlayerStats();
   hero.equipped.weapon.weaponType='sword_1h';

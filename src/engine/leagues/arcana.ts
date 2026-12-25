@@ -243,7 +243,7 @@ function strike(t:Trial,fraction:number,dmgType='phys',multiplier=1){
   const floor=t.mobs[0]?.dmg??computeMonsterDamage({
     tier:ARCANA_DAMAGE_TIER,rarity:'magic',archetype:'melee',mapStats:runtime.mapStats
   });
-  damagePlayer(multiplier*Math.max(floor,(p.maxHp+p.maxEs)*fraction),false,{dmgType,source:'The '+t.face});
+  damagePlayer(multiplier*Math.max(floor,(p.maxHp+p.maxEs)*fraction),false,{spell:dmgType!=='phys',dmgType,source:'The '+t.face});
 }
 function hazards(t:Trial,dt:number){
   t.blastCooldown-=dt;

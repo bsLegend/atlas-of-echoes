@@ -272,7 +272,7 @@ export function updateNightmare(e,dt:number,dist:number) {
     for (let i=0;i<4;i++) blast(e,radial(p,i*Math.PI/2,80),86,1.3+i*0.22,'chaos',0.8);
   } else if (e.deliriumMod==='Winter Whorl') {
     for (let i=0;i<4;i++) runtime.enemyProjs.push({x:e.x,y:e.y,vx:0,vy:0,orbit:e,angle:i*Math.PI/2,
-      life:3,r:7,dmg:e.dmg*0.55*deliriumDamage(e),color:'#bae6fd',dmgType:'cold',attacker:e,source:e.deliriumMod});
+      life:3,r:7,dmg:e.dmg*0.55*deliriumDamage(e),color:'#bae6fd',dmgType:'cold',spell:true,attacker:e,source:e.deliriumMod});
   } else {
     if (e.deliriumBoss==='kosis') {
       // Hold two warning lines for 0.9s, then sweep across the original target.

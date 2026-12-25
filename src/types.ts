@@ -860,6 +860,8 @@ export interface Enemy {
   ruptureT?: number;
   stunT?: number;
   ailments?: EnemyAilmentState;
+  /** Recent cold hits too small to freeze on their own, and when the next build-up freeze is allowed. */
+  freezeBuildUp?: { hits: { time: number; damage: number }[]; readyAt: number };
   _lastOverkill?: number;
   _killedByAshBurn?: boolean;
   prideTime?: number;

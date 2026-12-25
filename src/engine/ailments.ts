@@ -1,4 +1,5 @@
 import { SUPPORT_GEMS } from '../data/supports';
+import { simulation } from './clock';
 import { witherMultiplier, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
 import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, KillExplosion, StatsMap, SupportDef } from '../types';
 export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
@@ -142,6 +143,9 @@ export function taken(e: DotTarget, yoke = false) {
 // coefficient, minimum, cap, seconds, non-hit default
 // Weakest shock with Shaper of Storms (27038), as a fraction of damage taken.
 const SHAPER_OF_STORMS_SHOCK = 0.25;
+const MIN_FREEZE_SECONDS = 0.3, MAX_FREEZE_SECONDS = 3;
+// Small cold hits freeze together when they land within the window.
+const FREEZE_BUILD_UP_WINDOW = 1, FREEZE_BUILD_UP_COOLDOWN = 3;
 const effects = {
   shock:[0.5,0.05,0.5,2,0.15], chill:[0.5,0.05,0.3,2,0.1],
   scorch:[0.5,0.02,0.3,4,0.1], brittle:[0.1,0.01,0.06,4,0.02], sap:[1/3,0.02,0.2,4,0.06]
@@ -160,6 +164,15 @@ export function legacyScorch(e: Enemy, st: StatsMap, nearby: boolean) {
   if (aura) { aura.remaining = 0.1; aura.magnitude = magnitude; }
   else a.instances.push({type:'scorch',magnitude,remaining:0.1,maxDuration:0.1,aura:true});
   refresh(a);
+}
+
+/** Remembers the hit and returns the damage of all such hits within the window. */
+function buildUpFreeze(e:Enemy, damage:number) {
+  const state = e.freezeBuildUp ??= {hits:[],readyAt:0};
+  const since = simulation.time-FREEZE_BUILD_UP_WINDOW+1e-9;
+  state.hits = state.hits.filter(h=>h.time>since);
+  state.hits.push({time:simulation.time,damage});
+  return state.hits.reduce((sum,h)=>sum+h.damage,0);
 }
 
 export function applyHitAilments(ctx: HitAilmentContext) {
@@ -230,7 +243,14 @@ export function applyHitAilments(ctx: HitAilmentContext) {
       const freezing = s.keystones?.has('roiling_tempest')?0:s.allDamageCanFreeze ? total(hit) : hit.cold;
       if (freezing>0 && t>0 && can('freeze',isCrit)) {
         const seconds = 6*freezing/t*duration('freeze');
-        if (seconds>=0.3) add('freeze',1,Math.min(3,seconds));
+        if (seconds>=MIN_FREEZE_SECONDS) add('freeze',1,Math.min(MAX_FREEZE_SECONDS,seconds));
+        else {
+          const total = 6*buildUpFreeze(e,freezing)/t*duration('freeze');
+          if (total+1e-9>=MIN_FREEZE_SECONDS && simulation.time>=e.freezeBuildUp.readyAt) {
+            add('freeze',1,Math.min(MAX_FREEZE_SECONDS,total));
+            e.freezeBuildUp = {hits:[],readyAt:simulation.time+FREEZE_BUILD_UP_COOLDOWN};
+          }
+        }
       }
     }
     effect('scorch',hit.fire,secrets && isCrit);

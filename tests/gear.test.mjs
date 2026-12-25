@@ -1232,6 +1232,21 @@ test('local block is a prefix on every shield and on nothing else',()=>{
     }
 });
 
+test('flat block no longer rolls on shields, but older rolls survive a reload',()=>{
+  for (const [type] of armorTypes) {
+    const it = makeItem('offhand','normal',100,0,{offhandType:'shield',defenseBase:type});
+    assert.ok(!affixPool(it).some(a=>a.stat==='block'));
+    assert.ok(!benchRecipes(it).some(x=>x.stat==='block'));
+    it.rarity = 'rare';
+    it.mods = [{stat:'block',kind:'prefix',tier:1,min:11,max:14,val:12}];
+    const copy = normalizeItem(JSON.parse(JSON.stringify(it)));
+    assert.deepEqual([copy.mods[0].stat,copy.mods[0].val,copy.stats.block],['block',12,copy.blockChance+12]);
+    for (const orb of ['divine','exalted']) applyOrbMutation(copy,orb);
+    assert.ok(copy.mods.some(m=>m.stat==='block'));
+    applyOrbMutation(copy,'chaos');
+  }
+});
+
 test('shields roll spell block as a prefix that adds only to spell block',()=>{
   for (const [slot,opts] of [...armorSlots,['offhand',{offhandType:'focus'}],['offhand',{offhandType:'quiver'}],['weapon',{}],['belt',{}],['ring1',{}],['amulet',{}]])
     for (const [type] of armorTypes) {
@@ -1270,7 +1285,7 @@ test('local block scales the shield once, through crafts, saves and player stats
   const st = equippedStats({offhand:it}), none = equippedStats({});
   assert.equal(st.gear.localBlockPct,undefined);
   assert.equal(st.blockChance-none.blockChance,33);
-  // Flat block rolls stay global and are not scaled.
+  // Older shields keep their flat block roll. It stays global and is not scaled.
   it.mods.push({stat:'block',kind:'prefix',val:10});
   rebuildItemStats(it);
   assert.deepEqual([it.blockChance,it.stats.block],[33,43]);

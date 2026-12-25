@@ -30,7 +30,7 @@ const pools: Record<string,[string,string]> = {
   attack:['localPhys '+weaponFlat+' hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
   caster:['spellDamage fireSpellPct coldSpellPct lightSpellPct chaosSpellPct physSpellPct fireSpell coldSpell lightSpell mp elementalLevel chaosLevel minionLevel spellLevel',
     'castSpeed spellCrit critMulti manaRegenRate int extraElemental extraChaos'],
-  shield:['hp block localBlockPct spellBlock',res+' elemRes maxRes physDr '+attributes],
+  shield:['hp localBlockPct spellBlock',res+' elemRes maxRes physDr '+attributes],
   quiver:['hp '+flat+' bowDamage projectileSpeed','attackSpeed bowCrit bowMulti dex accuracy extraProj pierce'],
   focus:['es esPct spellDamage mp spellLevel minionLevel','castSpeed spellCrit '+res+' manaRegenRate int']
 };
@@ -42,7 +42,7 @@ const bounds: Record<string,number[]> = {
   moveSpeed:[10,10,15,20,25,35], localPhys:[15,30,55,85,120,165],
   accuracy:[20,60,130,220,330,480], hybridLife:[5,12,20,30,40,55],
   elemRes:[2,4,6,9,12,15], allAttributes:[2,5,8,11,14,18],
-  block:[1,3,5,7,10,14], hpRegen:[1,4,8,14,20,28]
+  hpRegen:[1,4,8,14,20,28]
 };
 for (const k of res.split(' ')) bounds[k] = [10,15,22,29,36,42];
 for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLeech physManaLeech'.split(' '))

@@ -187,7 +187,8 @@ export function validGearRule(rule:GearRule) {
 
 // Defense rolls on armor became local. Rename them where the target no longer rolls the old stat.
 const localDefenses = {
-  armor:'localArmorFlat', armorPct:'localArmorPct', eva:'localEvasionFlat', evaPct:'localEvasionPct', es:'localEsFlat', esPct:'localEsPct'
+  armor:'localArmorFlat', armorPct:'localArmorPct', eva:'localEvasionFlat', evaPct:'localEvasionPct', es:'localEsFlat', esPct:'localEsPct',
+  block:'localBlockPct'
 };
 function upgradeGearRules(rules) {
   return !Array.isArray(rules) ? rules : rules.map(rule => {

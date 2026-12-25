@@ -119,9 +119,12 @@ function mechanics(m:Metrics) {
     if (brand) rows+=row('Activations per second',+(1/brand.interval).toFixed(2))+row('Attachment range',Math.round(brand.range)+' px')
       +row('Attached time',seconds(brand.attached))+row('Detached time',seconds(brand.detached));
     if (sk.id==='storm_brand') rows+=row('Initial beams',3)+row('Chains per beam',p.extraChains);
-    if (sk.id==='armageddon_brand') rows+=row('Impact delay','0.55 s');
+    if (sk.id==='armageddon_brand') rows+=row('Impact delay',seconds(sk.impactDelay))
+      +row('Burning ground',seconds(sk.groundDuration))+row('Burning ground damage',sk.groundDmgPct+'% of hit per second');
+    if (sk.id==='wintertide_brand') rows+=row('Damage to nearby enemies',sk.areaDotPct+'%')+row('Stages kept on enemy death','50%');
     if (sk.id==='penance_brand') rows+=row('Energy to detonate',20);
-    if (sk.maxEnergy) rows+=row('Maximum energy',sk.maxEnergy)+row('Damage at full energy','×'+(1+(sk.maxEnergy-1)*sk.moreDmgPerEnergy/100));
+    if (sk.maxEnergy) rows+=row('Maximum energy',sk.maxEnergy)+row('Damage at full energy','×'+(1+(sk.maxEnergy-1)*sk.moreDmgPerEnergy/100))
+      +row('Energy kept on enemy death','50%')+row('Activation frequency bonuses','50% effect');
     if (sk.id==='arcanist_brand') rows+=row('Trigger order',(state.brandTriggers.arcanist_brand||[]).map(id=>SKILLS[id]?.name).join(' → ')||'No links');
     if (sk.id==='brand_recall') rows+=row('Cost per brand','20%')+row('Attachment range bonus','+'+(25+Math.min(20,(m.skLvl-1)*4))+'%');
     const bonus=brandedTargetMultiplier(sk.id,m.skLvl);

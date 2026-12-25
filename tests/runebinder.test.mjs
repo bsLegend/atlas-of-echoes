@@ -218,5 +218,5 @@ test('Wintertide attachment and stage behavior across host death and Recall',()=
   first.dead=true;
   updateBrands(.01);
   assert.ok(r.effects.some(f=>f.type==='gem_ground'));
-  assert.equal(b.winterStages,0);
+  assert.equal(b.winterStages,2);
 });

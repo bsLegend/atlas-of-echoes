@@ -68,7 +68,7 @@ test('Dissipation pulses at capped Energy, grows in radius, and resets on recall
   const hit=calculateSkillDamage(r.player,brand,st);
   close(hit.base.light,hit.base.phys);
   close(brandInterval(brand,{atkSpd:60,actionOnlySpeed:10,castSpeedBonus:50,actionSpeed:2},[]),.5);
-  close(brandInterval(brand,{brandActivationFreqPct:80},['swiftbrand']),1);
+  close(brandInterval(brand,{brandActivationFreqPct:80},['swiftbrand']),1/(1.4*1.2));
   castSkill(brand,300,200);
   updateBrands(.01);
   assert.equal(host.penanceEnergy,1);

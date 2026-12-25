@@ -1,26 +1,31 @@
 ﻿import type { BrandInstance, Enemy } from '../types';
 import { ARCANIST_BRAND_SPELLS, SKILLS } from '../data/skills';
+import { ELEM_LIST } from '../data/statsMeta';
 import { getSupportDefs } from '../data/supports';
 import { runtime, state } from '../state/store';
 import { computeSkillCastParams, getPlayerStats, withArea } from '../state/stats';
 import { audio } from '../render/audio';
 import { simulation } from './clock';
-import { applyDamage, castSkill, getSuppProjMods } from './combat';
+import { applyDamage, castSkill, createHitBatch, getSuppProjMods } from './combat';
 import { ground } from './activeSkills';
-import { calculateSkillDamage } from './skillDamage';
+import { calculateSkillDamage, scaleDmgMap } from './skillDamage';
 import { castDamage } from './damagePipeline';
 import { skillLanding } from './placement';
 import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 
 let nextId = 1;
+const KEPT_ON_DEATH = .5;
+const EXPLOSIVE_RUNES_DAMAGE = .6;
+
 export function brandInterval(id:string, st, supps:string[]) {
-  const dissipation = id==='penance_brand_of_dissipation';
+  // Dissipation gains only half of every activation frequency bonus.
+  const share = id==='penance_brand_of_dissipation' ? .5 : 1;
   let inc = (st.atkSpd || 0)+(st.castSpeedBonus || 0)-(st.actionOnlySpeed || 0);
-  if (!dissipation) inc += st.brandActivationFreqPct || 0;
+  inc += share*(st.brandActivationFreqPct || 0);
   let more = 1;
   for (const g of getSupportDefs(supps)) {
     inc += (g.castSpdPct || 0)+(g.atkCastSpdPct || 0);
-    if (!dissipation) more *= g.brandMoreFreq || 1;
+    more *= 1+share*((g.brandMoreFreq || 1)-1);
   }
   return SKILLS[id].interval / (Math.max(0.2,1+inc/100)*more);
 }
@@ -39,10 +44,19 @@ function attachedTarget(b:BrandInstance) {
   return runtime.enemies.find(e=>e.id===b.attachedEnemyId);
 }
 
+// Called before a dying host loses its Energy.
+export function keepBrandEnergy(host:Enemy) {
+  for (const b of runtime.brands) if (b.skillId==='penance_brand_of_dissipation' && b.attachedEnemyId===host.id) {
+    b.keptEnergy = Math.floor(KEPT_ON_DEATH*host.penanceEnergy);
+  }
+}
+
 function detach(b:BrandInstance, pulse=true) {
   if (b.skillId==='wintertide_brand' && b.winterDps && pulse) {
     ground(b.skillId,b,b.winterRadius,1,b.winterDps,{fromTotemId:b.ownerTotemId});
-    b.winterDps=b.winterStages=0;
+    const host = attachedTarget(b);
+    b.winterDps = 0;
+    b.winterStages = !host || host.dead || host.hp<=0 ? Math.floor(KEPT_ON_DEATH*b.winterStages) : 0;
   }
   if ((b.skillId==='penance_brand' || b.skillId==='penance_brand_of_dissipation') && b.attachedEnemyId!=null) {
     const e = attachedTarget(b);
@@ -100,15 +114,23 @@ function burst(x,y,r,dmg,elem,supps,id,map,hit) {
   for (const e of nearby(x,y,r)) applyDamage(e,dmg,elem,supps,id,true,false,map,hit);
 }
 
-const previousHits=new WeakMap<BrandInstance,{dmg:number;elem:string;map:Record<string,number>}>();
-export function rememberBrandHit(b:BrandInstance,dmg:number,elem:string,map:Record<string,number>){
-  previousHits.set(b,{dmg,elem,map});
+const previousHits=new WeakMap<BrandInstance,{dmg:number;elem:string;map:Record<string,number>;supps:string[]}>();
+export function rememberBrandHit(b:BrandInstance,dmg:number,elem:string,map:Record<string,number>,supps:string[]){
+  previousHits.set(b,{dmg,elem,map,supps});
 }
 function expire(b:BrandInstance,st){
   const last=previousHits.get(b);
-  if(last&&st.tree?.has(29861)) burst(b.x,b.y,150,last.dmg,last.elem,[],b.skillId,last.map,{fromTotemId:b.ownerTotemId});
+  if(last&&st.tree?.has(29861)) burst(b.x,b.y,150,EXPLOSIVE_RUNES_DAMAGE*last.dmg,last.elem,last.supps,b.skillId,
+    scaleDmgMap(last.map,EXPLOSIVE_RUNES_DAMAGE),{fromTotemId:b.ownerTotemId,originX:b.x,originY:b.y});
   previousHits.delete(b);
 }
+
+// Start from the meteor's unscaled base so each modifier applies once, alongside the DoT-only ones.
+function burningGroundDps(b:BrandInstance,st,base:Record<string,number>) {
+  const dot = SKILLS[b.skillId].groundDmgPct/100*ELEM_LIST.reduce((sum,k)=>sum+(base[k]||0),0);
+  return calculateSkillDamage(runtime.player,b.skillId,st,b.supps,b.skLvl,{dot}).totalDmg;
+}
+
 function activate(b:BrandInstance, host:Enemy | null, st) {
   const {x,y,skillId:id,skLvl:l,supps,ownerTotemId:fromTotemId} = b;
   const sk = SKILLS[id];
@@ -151,10 +173,10 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     audio.playPenance();
   }
   const {aoeMult} = computeSkillCastParams(id,withArea(st,b.triggerAreaPct),supps,l);
-  const {totalDmg:dmg,dmgMap:map,dominantElem:elem} = castDamage(id,st,supps,l,scale);
-  if(st.tree?.has(29861)) rememberBrandHit(b,dmg,elem,map);
+  const {totalDmg:dmg,dmgMap:map,dominantElem:elem,base} = castDamage(id,st,supps,l,scale);
+  if(st.tree?.has(29861)) rememberBrandHit(b,dmg,elem,map,supps);
   if (id==='armageddon_brand') {
-    runtime.brandMeteors.push({x,y,delay:0.55,maxDelay:0.55,radius:sk.range*aoeMult,dmg,dmgMap:map,
+    runtime.brandMeteors.push({x,y,delay:sk.impactDelay,maxDelay:sk.impactDelay,groundDps:burningGroundDps(b,st,base),radius:sk.range*aoeMult,dmg,dmgMap:map,
       elem,supps,skillId:id,brandedEnemyId:host?.id ?? null,brandedMoreMult:hit.brandedMoreMult,
       fromRecall:!host,ownerTotemId:fromTotemId});
   } else if (id==='penance_brand' || id==='penance_brand_of_dissipation') {
@@ -184,6 +206,7 @@ export function recallBrands(level,st,pay) {
   for (const b of runtime.brands) {
     runtime.effects.push({mine:true,type:'beam',x1:b.x,y1:b.y,x2:x,y2:y,life:0.25,maxLife:0.25,color:SKILLS[b.skillId].color});
     detach(b,false);
+    b.keptEnergy = 0;
     b.x = b.anchorX = x;
     b.y = b.anchorY = y;
     b.recalledRangeBonusPct = 25+Math.min(20,(level-1)*4);
@@ -192,16 +215,31 @@ export function recallBrands(level,st,pay) {
   }
 }
 
+// Nearby enemies take only the strongest Wintertide area damage. Hosts already take their own brand in full.
+function damageAroundHosts(areas:{b:BrandInstance;host:Enemy;x:number;y:number;r:number;dmg:number}[]) {
+  const strongest = new Map<Enemy,{dmg:number;b:BrandInstance}>();
+  for (const {b,host,x,y,r,dmg} of areas) for (const e of nearbyTargets({x,y},r,Infinity)) {
+    if (e!==host && dmg>(strongest.get(e)?.dmg || 0)) strongest.set(e,{dmg,b});
+  }
+  if (!strongest.size) return;
+  const batch = createHitBatch([]);
+  for (const [e,{dmg,b}] of strongest) {
+    applyDamage(e,dmg,'cold',[],b.skillId,false,true,null,{isDot:true,fromTotemId:b.ownerTotemId},batch);
+  }
+}
+
 export function updateBrands(dt:number,st=getPlayerStats()) {
   for (const m of runtime.brandMeteors) {
     if ((m.delay-=dt)>1e-9) continue;
     burst(m.x,m.y,m.radius,m.dmg,m.elem,m.supps,m.skillId,m.dmgMap,
       {fromTotemId:m.ownerTotemId,brandedEnemyId:m.brandedEnemyId,brandedMoreMult:m.brandedMoreMult});
+    if (m.groundDps>0) ground(m.skillId,m,m.radius,SKILLS[m.skillId].groundDuration,m.groundDps,{fromTotemId:m.ownerTotemId});
     audio.playSlam();
   }
   if (runtime.brandMeteors.length) runtime.brandMeteors = runtime.brandMeteors.filter(m=>m.delay>1e-9);
+  const areas: Parameters<typeof damageAroundHosts>[0] = [];
   for (const b of runtime.brands) {
-    let remaining = dt;
+    let remaining = dt, areaDmg = 0, areaRadius = 0;
     let host = b.attachedEnemyId==null ? null : attachedTarget(b);
     if (!host || lostHost(host)) {
       if (b.attachedEnemyId!=null) detach(b);
@@ -211,6 +249,10 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       if (!host) continue;
       b.attachedEnemyId = host.id;
       b.recalledRangeBonusPct = b.activationTimer = 0;
+      if (b.keptEnergy) {
+        host.penanceEnergy = Math.max(host.penanceEnergy || 0,b.keptEnergy);
+        b.keptEnergy = 0;
+      }
       remaining = 0; // This frame was spent detached. Activate immediately on attachment.
     }
     b.x = host.x;
@@ -228,6 +270,8 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       b.attachedRemaining-=step;
       b.activationTimer-=step*rate;
       if (step>0 && b.winterDps) {
+        areaDmg += SKILLS[b.skillId].areaDotPct/100*b.winterDps*step;
+        areaRadius = b.winterRadius;
         applyDamage(host,b.winterDps*step,'cold',[],b.skillId,false,true,null,{isDot:true,fromTotemId:b.ownerTotemId});
       }
       if (b.attachedRemaining<=1e-9) { expire(b,st); detach(b); break; }
@@ -239,6 +283,8 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
         if (lostHost(host)) { detach(b); break; }
       }
     } while (remaining>1e-9);
+    if (areaDmg) areas.push({b,host,x:host.x,y:host.y,r:areaRadius,dmg:areaDmg});
   }
+  damageAroundHosts(areas);
   if (runtime.brands.length) runtime.brands = runtime.brands.filter(b=>b.attachedRemaining>1e-9 && b.detachedRemaining>1e-9);
 }

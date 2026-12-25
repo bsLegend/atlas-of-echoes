@@ -26,9 +26,20 @@ export function delay<T extends object>(life:number,resolve:()=>void,visual?:T) 
 }
 
 export function ground(skillId:string,at:Point,r:number,life:number,dmg:number,proxyHit?) {
-  const cold = skillId!=='caustic_arrow';
+  const elem = skillId==='caustic_arrow' ? 'chaos' : skillId==='armageddon_brand' ? 'fire' : 'cold';
   runtime.effects.push({mine:true,type:'gem_ground',skillId,x:at.x,y:at.y,r,life,maxLife:life,tick:0,dmg,
-    color:cold?'#7dd3fc':'#a3e635',elem:cold?'cold':'chaos',proxyHit});
+    color:{cold:'#7dd3fc',chaos:'#a3e635',fire:'#f97316'}[elem],elem,proxyHit});
+}
+
+// Overlapping burning ground does not stack. Equal patches yield to the oldest.
+function strongerBurn(ef) {
+  const taken = new Set();
+  const self = runtime.effects.indexOf(ef);
+  runtime.effects.forEach((f,i)=>{
+    if (f===ef || f.type!=='gem_ground' || f.elem!=='fire' || f.life<=0) return;
+    if (f.dmg>ef.dmg || (f.dmg===ef.dmg && i<self)) for (const e of nearbyTargets(f,f.r)) taken.add(e);
+  });
+  return taken;
 }
 
 export function tickGround(ef,dt:number,batch:ReturnType<typeof createHitBatch>) {
@@ -37,9 +48,13 @@ export function tickGround(ef,dt:number,batch:ReturnType<typeof createHitBatch>)
     if (target) Object.assign(ef,along(ef,Math.atan2(target.y-ef.y,target.x-ef.x),Math.min(distance(ef,target),55*dt)));
   }
   ef.tick+=Math.min(dt,Math.max(0,ef.life+dt));
-  if (ef.tick<.1 && ef.life>0) return;
+  // Burning ground resolves every step, so patches with different start times never overlap.
+  const burn = ef.elem==='fire';
+  if (!burn && ef.tick<.1 && ef.life>0) return;
+  const taken = burn ? strongerBurn(ef) : null;
   const opts={...ef.proxyHit,isDot:true};
   for (const e of nearbyTargets(ef,ef.r)) {
+    if (taken?.has(e)) continue;
     if (!e.inStasis && ef.elem==='cold') spread(e,[{type:'chill',magnitude:.3,remaining:.2,maxDuration:.2}]);
     if (ef.dmg) applyDamage(e,ef.dmg*ef.tick,ef.elem,[],ef.skillId,false,true,null,opts,batch);
   }

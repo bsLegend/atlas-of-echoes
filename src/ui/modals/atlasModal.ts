@@ -10,7 +10,7 @@ import { getLeagueBonuses } from '../../engine/leagues/shared';
 
 import { audio } from '../../render/audio';
 
-import { activateLoadout, ATLAS_LOADOUT_COUNT, createDefaultAtlasLoadouts, getExpectedAtlasPoints, reconcileAtlasPoints, saveGame } from '../../state/save';
+import { activateLoadout, ATLAS_LOADOUT_COUNT, cleanLoadoutName, createDefaultAtlasLoadouts, getExpectedAtlasPoints, reconcileAtlasPoints, saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
@@ -262,7 +262,7 @@ export function renameAtlasLoadout(value: string) {
   if (isAtlasLocked()) return;
   ensureAtlasDraftInitialized();
   const idx = atlasDraft.draftActiveLoadout;
-  atlasDraft.draftLoadouts[idx].name = value.trim() || `Loadout ${idx + 1}`;
+  atlasDraft.draftLoadouts[idx].name = cleanLoadoutName(value, idx);
   renderAtlasModal();
 }
 

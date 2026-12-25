@@ -6,7 +6,7 @@ const {SKILLS,gearSkillLevel,COC_SPELLS,ARCANIST_BRAND_SPELLS}=await load('data/
 const {calculateSkillDamage,evalLinear,evalSpellFlat,AILMENT_BASE}=await load('engine/skillDamage');
 const {skillAtLevel}=await load('data/skillLevels');
 const {update}=await load('engine/update');
-const {ground,projectileBurst}=await load('engine/activeSkills');
+const {embedFuse,fuseStacks,ground,projectileBurst}=await load('engine/activeSkills');
 const {updateBrands}=await load('engine/brands');
 const {computeSkillMetrics}=await load('ui/tooltip');
 const {createGem}=await load('state/gems');
@@ -293,15 +293,51 @@ test('Wintertide ramps to 20 without hitting, then pulses on detachment',()=>{
   assert.ok(r.effects.some(f=>f.type==='gem_ground' && f.skillId==='wintertide_brand'));
 });
 
-test('fuses share the first deadline and cap at twenty',()=>{
+test('each Explosive Arrow burns and explodes on its own',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const loss=(shots,gap=0)=>{
+    prepare('explosive_arrow');
+    const e=enemy();
+    e.hp=e.maxHp=1e9;
+    const steps=[];
+    for(let i=0;i<shots;i++) {
+      castSkill('explosive_arrow',300,200,true);
+      tick(gap);
+    }
+    // Ignites tick between explosions, so keep only the drops of whole hits.
+    for(let i=0;i<150;i++) {
+      const before=e.hp;
+      e.ailments=undefined;
+      tick(1);
+      if(before-e.hp>1) steps.push([i,before-e.hp]);
+    }
+    return {e,steps,total:steps.reduce((n,[,d])=>n+d,0)};
+  };
+  const one=loss(1);
+  assert.equal(one.steps.length,1);
+  const two=loss(2,30);
+  assert.equal(two.steps.length,2);
+  assert.ok(Math.abs(two.steps[1][0]-two.steps[0][0]-30)<=1);
+  for(const [,d] of two.steps) close(d/one.total,1);
+  close(loss(5).total/one.total,5);
+  // The limit counts arrows stuck at the same time.
+  close(loss(25).total/one.total,20);
+});
+
+test('stuck arrows share one visual per enemy and free their slot after exploding',()=>{
   prepare('explosive_arrow');
-  const e=enemy();
-  for(let i=0;i<21;i++) castSkill('explosive_arrow',300,200,true);
-  tick(12);
-  assert.equal(e.hp,e.maxHp);
-  assert.equal(r.effects.find(f=>f.fuse).count,20);
-  tick(54);
-  assert.ok(e.hp<e.maxHp);
+  const a=enemy(), b=enemy(300,500);
+  const shot={skillId:'explosive_arrow',burstRadius:60,elem:'fire',dmg:1,supps:[],color:'#fff'};
+  for(let i=0;i<25;i++) embedFuse(shot,a);
+  for(let i=0;i<3;i++) embedFuse(shot,b);
+  const stacks=fuseStacks();
+  assert.deepEqual([...stacks.values()].map(s=>s.count),[20,3]);
+  assert.equal(stacks.get(a).last,r.effects.filter(f=>f.target===a).at(-1));
+  tick(61);
+  assert.equal(fuseStacks().size,0);
+  embedFuse(shot,a);
+  assert.equal(fuseStacks().get(a).count,1);
+  assert.doesNotMatch(SKILLS.explosive_arrow.desc,/5%/);
 });
 
 test('Blade Flurry releases two hits only at six stages',t=>{

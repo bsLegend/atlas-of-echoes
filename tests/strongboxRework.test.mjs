@@ -86,6 +86,7 @@ const { runtime, setState } = store;
 const {
   STRONGBOX_PREFIX_MODS,
   STRONGBOX_SUFFIX_MODS,
+  STRONGBOX_TYPES,
   canApplyOrbToStrongbox,
   computeStrongboxTotals,
   divineStrongboxMods,
@@ -442,4 +443,58 @@ test('strongboxPrompt caches DOM across frames and updates immediately on craft'
   assert.ok(sbPrompt._htmlWrites >= 2);
   assert.ok(sbPrompt.innerHTML.includes('Rare'));
   assert.ok(sbPrompt.innerHTML.includes('data-orb="chaos"'));
+});
+
+test('currency boxes never roll Item Rarity or Chest Level', () => {
+  const ids = ['mod_iir', 'mod_chest_level'];
+  const seen = box => {
+    const found = new Set();
+    for (let i = 0; i < 2000; i++) for (const m of rollStrongboxMods('rare', box)) if (ids.includes(m.id)) found.add(m.id);
+    return found.size;
+  };
+  for (const box of ['box_arcanist', 'box_gemcutter', 'box_cartographer']) assert.equal(seen(box), 0, box);
+  for (const box of ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo']) assert.equal(seen(box), 2, box);
+});
+
+test('strongbox texts state the amount that drops', () => {
+  resetMap();
+  for (const { id, desc } of Object.values(STRONGBOX_TYPES)) {
+    const counts = [];
+    for (let i = 0; i < 150; i++) {
+      runtime.groundLoot = [];
+      dropStrongboxLoot({ id, boxType: id, rarity: 'normal', x: 200, y: 200, mods: [] });
+      counts.push(runtime.groundLoot.length);
+    }
+    const [, min, max] = desc.match(/^(\d+)–(\d+)/);
+    assert.deepEqual([Math.min(...counts), Math.max(...counts)], [Number(min), Number(max)], id);
+  }
+});
+
+test('each Firestorm meteor aims at the player or at the box', () => {
+  resetMap();
+  const box = { id: 'b', boxType: 'box_armor', rarity: 'rare', x: 1200, y: 1200, state: 'ambush', guardsRemaining: 1, mods: [],
+    ambushEvents: [{ kind: 'firestorm', t: 0, interval: 0, remaining: 400, dmg: 1 }] };
+  runtime.strongboxes = [box];
+  runtime.enemies = [{ strongboxId: 'b' }];
+  for (let i = 0; i < 400; i++) updateStrongboxesAndShrines(0.01);
+  const meteors = runtime.effects.filter(ef => ef.source === 'Strongbox Firestorm');
+  const near = at => meteors.filter(m => Math.hypot(m.x - at.x, m.y - at.y) <= 110).length;
+  assert.equal(meteors.length, 400);
+  assert.equal(near(runtime.player) + near(box), 400);
+  assert.ok(near(runtime.player) > 190 && near(runtime.player) < 290);
+});
+
+test('strongbox traps hit like a normal melee monster of the map tier', () => {
+  const nova = (tier, dmg = 0) => {
+    resetMap();
+    runtime.mapTier = tier;
+    runtime.mapStats.dmg = dmg;
+    const box = { id: 'b', boxType: 'box_armor', rarity: 'rare', x: 320, y: 320, state: 'closed',
+      mods: ['mod_ice_nova', 'mod_fire_nova', 'mod_firestorm', 'mod_lightning_storm', 'mod_chaos_barrage'].map(id => ({ id })) };
+    assert.ok(openStrongbox(box));
+    return [...runtime.effects.filter(ef => ef.type === 'telegraph'), ...box.ambushEvents].map(ef => ef.dmg);
+  };
+  for (const [tier, base] of [[1, 51], [8, 579], [12, 2322], [16, 9309]])
+    assert.deepEqual(nova(tier), [1, 1.15, 0.72, 0.80, 0.52].map(m => base * m));
+  assert.ok(Math.abs(nova(16, 50)[0] / 9309 - 1.5) < 0.001, 'the map modifier counts once');
 });

@@ -125,7 +125,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE105',
     color: '#94a3b8',
     weight: 20,
-    desc: '4–7 Armor pieces (Helm, Chest, Gloves, Boots, Offhand) with +50% Rarity'
+    desc: '6–11 Armor pieces (Helm, Chest, Gloves, Boots, Offhand) with +50% Rarity'
   },
   box_blacksmith: {
     id: 'box_blacksmith',
@@ -133,7 +133,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE101',
     color: '#f97316',
     weight: 20,
-    desc: '3–6 Weapons with +50% Rarity'
+    desc: '5–9 Weapons with +50% Rarity'
   },
   box_jeweller: {
     id: 'box_jeweller',
@@ -141,7 +141,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE120',
     color: '#ec4899',
     weight: 16,
-    desc: '3–5 Accessories (Rings, Amulets, Belts)'
+    desc: '5–8 Accessories (Rings, Amulets, Belts)'
   },
   box_arcanist: {
     id: 'box_arcanist',
@@ -149,7 +149,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE10B',
     color: '#eab308',
     weight: 15,
-    desc: '4–8 Crafting Currencies / Orbs (weighted toward mid/high-tier orbs)'
+    desc: '6–12 Crafting Currencies / Orbs (weighted toward mid/high-tier orbs)'
   },
   box_gemcutter: {
     id: 'box_gemcutter',
@@ -157,7 +157,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE113',
     color: '#06b6d4',
     weight: 12,
-    desc: '2–4 Energy Cores'
+    desc: '3–6 Energy Cores'
   },
   box_cartographer: {
     id: 'box_cartographer',
@@ -165,7 +165,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE11B',
     color: '#a855f7',
     weight: 9,
-    desc: '2–4 League Fragments, Scarabs & Mapping Orbs'
+    desc: '3–6 League Fragments, Scarabs & Mapping Orbs'
   },
   box_echo: {
     id: 'box_echo',
@@ -173,7 +173,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '\uE104',
     color: '#facc15',
     weight: 8,
-    desc: '2–4 High-value chase drops: Uniques, high-tier Currencies, or League rewards'
+    desc: '3–6 High-value chase drops: Uniques, high-tier Currencies, or League rewards'
   }
 };
 
@@ -254,9 +254,9 @@ export const STRONGBOX_PREFIX_MODS: StrongboxModTemplate[] = [
 
 export const STRONGBOX_SUFFIX_MODS: StrongboxModTemplate[] = [
   { id: 'mod_iiq',               slot: 'suffix', kind: 'reward', group: 'suf_iiq',     name: 'Increased Contained Quantity', desc: '+{val}% Increased Quantity of Contained Items',                weight: 28, min: 30, max: 80 },
-  { id: 'mod_iir',               slot: 'suffix', kind: 'reward', group: 'suf_iir',     name: 'Increased Contained Rarity',   desc: '+{val}% Increased Rarity of Contained Items',                  weight: 28, min: 60, max: 160 },
+  { id: 'mod_iir',               slot: 'suffix', kind: 'reward', group: 'suf_iir',     name: 'Increased Contained Rarity',   desc: '+{val}% Increased Rarity of Contained Items',                  weight: 28, min: 60, max: 160, allowedTypes: ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo'] },
   { id: 'mod_add_items',         slot: 'suffix', kind: 'reward', group: 'suf_add',     name: 'Additional Contained Items',   desc: 'Contains +{val} Additional Items',                             weight: 24, min: 2,  max: 6 },
-  { id: 'mod_chest_level',       slot: 'suffix', kind: 'reward', group: 'suf_lvl',     name: 'Elevated Chest Level',         desc: '+{val} to Chest Level (Higher Item Level)',                    weight: 16, min: 1,  max: 3 },
+  { id: 'mod_chest_level',       slot: 'suffix', kind: 'reward', group: 'suf_lvl',     name: 'Elevated Chest Level',         desc: '+{val} to Chest Level (Higher Item Level)',                    weight: 16, min: 1,  max: 3, allowedTypes: ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo'] },
   { id: 'mod_high_tier',         slot: 'suffix', kind: 'reward', group: 'suf_tier',    name: 'Masterwork Gear',              desc: 'Contained Gear drops {val} Loot Tier(s) higher',                   weight: 15, min: 1,  max: 2, allowedTypes: ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo'] },
   { id: 'mod_corrupted_loot',    slot: 'suffix', kind: 'reward', group: 'suf_corrupt', name: 'Vaal-Touched Coffer',          desc: 'Contained Gear is Corrupted with a Vaal Implicit (+50% IIR)',  weight: 12, allowedTypes: ['box_armor', 'box_blacksmith', 'box_jeweller', 'box_echo'], rewardIir: 50 },
   { id: 'mod_guaranteed_unique', slot: 'suffix', kind: 'reward', group: 'suf_unique',  name: 'Unique Vault',                 desc: 'Contains 1 Additional Unique Item',                            weight: 8,  min: 1,  max: 1 },

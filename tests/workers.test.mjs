@@ -118,6 +118,27 @@ test('loot batches keep their map, use distinct IDs and ignore swapped character
   assert.equal(runtime.groundLoot.length,0);
 });
 
+test('Valkyria and Freya add their unique tier bonus once',async t=>{
+  t.mock.method(Math,'random',()=>.3);
+  const { killEnemy } = await load('engine/combat');
+  const hero = createNewSave('witch');
+  setState(hero);
+  runtime.mode = 'map';
+  const boost = async (flag,pet) => {
+    hero.equippedLeaguePets = [pet];
+    hero.petsOwned = pet ? {[pet]:{stars:1}} : {};
+    const e = {id:1,x:0,y:0,hp:0,maxHp:10,rarity:'rare',mods:[],[flag]:true};
+    runtime.enemies = [e];
+    killEnemy(e);
+    await Promise.resolve();
+    const [{input}] = workers.Loot.messages;
+    workers.Loot.reply(inputs=>inputs.map(rollDrop));
+    return input[0].opts.tierBoost;
+  };
+  for (const [flag,pet] of [['isLegion','valkyria_legion'],['isExpedition','freya_expedition']])
+    assert.ok(Math.abs(await boost(flag,pet)-await boost(flag,null)-.3)<1e-9,pet);
+});
+
 test('buffered drops bound outstanding jobs and deliver every worker result in order',()=>{
   enableBufferedDrops();
   const ground = runtime.groundLoot = [];

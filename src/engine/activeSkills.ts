@@ -2,7 +2,7 @@ import type { SkillDef, Projectile } from '../types';
 import { runtime, state } from '../state/store';
 import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 import { spread } from './ailments';
-import { applyDamage, createHitBatch, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
+import { applyDamage, createHitBatch, damagePlayer, settleSplash, spawnProjectilePattern, getSuppProjMods } from './combat';
 import { calculateSkillDamage, scaleDmgMap, evalLinear } from './skillDamage';
 import { projectileWallTime } from './placement';
 import { projectileContacts } from './spatial';
@@ -177,15 +177,16 @@ export function castActive(c:Cast) {
       const reach=sk.meleeRange || 105;
       const e=nearbyTargets(origin,reach).filter(t=>Math.cos(Math.atan2(t.y-oy,t.x-ox)-ang)>=0)
         .sort((a,b)=>distance(a,aim)-distance(b,aim))[0];
-      const strike=()=>{
+      const strike=(blow=hitOpts.strike)=>{
         if (!e || e.dead) return;
         const bleed=id==='double_strike' && e.ailments?.bleedStacks;
         const roll=Math.random();
-        hit(e,1,{},bleed?c.recalc({bleedBonus:evalLinear(4,113,skLvl)*(1-roll)+evalLinear(6,169,skLvl)*roll}):undefined);
+        hit(e,1,{strike:blow},bleed?c.recalc({bleedBonus:evalLinear(4,113,skLvl)*(1-roll)+evalLinear(6,169,skLvl)*roll}):undefined);
+        settleSplash(blow,e);
         flash(e,38,sk.color);
       };
       strike();
-      if (id==='double_strike' && e) delay(.09,strike);
+      if (id==='double_strike' && e) delay(.09,()=>strike({hits:[]}));
       if (id==='lightning_strike') {
         fire(origin,sk.proj);
         if (c.ancestralTargets>0) {
@@ -200,6 +201,7 @@ export function castActive(c:Cast) {
             flash(target,38,sk.color);
             fire(origin,sk.proj,1,undefined,{direction});
           }
+          settleSplash(hitOpts.strike,origin);
         }
       }
       if (id==='frost_blades' && e) fire(along(e,ang,30),sk.proj,1,()=>({hitSet:new Set([e.id])}));
@@ -370,16 +372,26 @@ export function projectileBurst(pr:Projectile,at:Point,batch?:ReturnType<typeof 
   const targets=nearbyTargets(at,r);
   if (targets.length>1) batch ??= createHitBatch(pr.supps ?? []);
   for (const e of targets) applyDamage(e,pr.dmg,pr.elem,pr.supps,id,true,pr.isTriggered,pr.dmgMap,
-    {...proxyHit,projectile:true,projectileSource:pr},batch);
+    {...proxyHit,projectile:true,projectileSource:pr,distance:pr.distTraveled},batch);
   if (pr.groundLife) ground(id,at,r,pr.groundLife,pr.groundDps,proxyHit);
 }
 
+/** Arrows stuck in each enemy. `last` is the newest and carries the shared visual. */
+export function fuseStacks() {
+  const stacks = new Map<object,{count:number;last:object}>();
+  for (const f of runtime.effects) if (f.fuse) {
+    const stack=stacks.get(f.target);
+    if (stack) { stack.count++; stack.last=f; }
+    else stacks.set(f.target,{count:1,last:f});
+  }
+  return stacks;
+}
+
+const MAX_FUSES = 20;
+// Each arrow burns and explodes on its own. The projectile may fly on, so keep its state at impact.
 export function embedFuse(pr:Projectile,target) {
   if (target.isDummy) target=persistentDummy(target);
-  const old=runtime.effects.find(f=>f.fuse && f.target===target);
-  if (old) { old.count=Math.min(20,old.count+1); return; }
-  const fuse:{count:number}=delay(1,()=>{
-    const mult=1+.05*fuse.count;
-    projectileBurst({...pr,dmg:pr.dmg*mult,dmgMap:scaleDmgMap(pr.dmgMap,mult)},target);
-  },{target,fuse:true,count:1,color:pr.color});
+  if (runtime.effects.filter(f=>f.fuse && f.target===target).length>=MAX_FUSES) return;
+  const arrow={...pr};
+  delay(1,()=>projectileBurst(arrow,target),{target,fuse:true,color:pr.color});
 }

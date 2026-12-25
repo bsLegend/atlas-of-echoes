@@ -62,7 +62,8 @@ import { panTabMap } from '../render/minimap';
 
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
-import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
+import { tickUniqueEffects } from './uniqueEffects';
+import { avoidsSlow, keepsActionSpeed, spellsDisabled, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state, usesHomeCamera } from '../state/store';
 
@@ -104,7 +105,7 @@ export function update(dt) {
   if (p.snapLock>0) p.snapLock-=dt;
   if (p.warlordT>0) p.warlordT -= dt;
   if (p.alchemistCd>0) p.alchemistCd -= dt;
-  if (p.rfActive && weaponError(SKILLS.righteous_fire,state.equipped)) p.rfActive = false;
+  if (p.rfActive && (spellsDisabled(st) || weaponError(SKILLS.righteous_fire,state.equipped))) p.rfActive = false;
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
   p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * st.mpRegenMult * dt);
@@ -233,7 +234,7 @@ export function update(dt) {
   }
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || keepsActionSpeed(st) || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune) p.strongboxIgniteT = 0;
     else {
@@ -445,7 +446,7 @@ export function update(dt) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
       if (hz.type === 'caustic' && !st.keystones.has('ci')) damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType:'chaos', source:'Caustic Ground' });
-      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
+      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow') && !st.uniques.has('garb_ephemeral')) inChill = true;
     }
   }
 
@@ -547,6 +548,7 @@ export function update(dt) {
 
   rebuildSpatial();
   updateHeralds(dt,st);
+  tickUniqueEffects(st,mx!==0||my!==0);
   updateCurseSupports(dt,st);
   if (p.bvBlades.length) updateBladeVortex(dt, st);
   if (runtime.totems.length) updateTotems(dt,st);

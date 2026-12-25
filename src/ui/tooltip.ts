@@ -32,7 +32,7 @@ import { skillDetails, skillSummary, skillTagPills } from './skillDetails';
 import { boneText, jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, winterOrbMaxStages } from '../state/stats';
+import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, spellsDisabled, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -534,7 +534,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const pureDot = sk.doesNotHit || skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
   const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
-  const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
+  const critMulti = st.keystones.has('eo') || st.uniques.has('ungil_harmony') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const variance=suppDefs.find(g=>g.minDmgMult);
   const mean=variance ? (variance.minDmgMult+variance.maxDmgMult)/2 : 1;
@@ -739,7 +739,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1, expanded = false
   if (!m) return;
   const sk = m.sk;
   const utilityBrand = sid==='arcanist_brand' || sid==='brand_recall';
-  const warning = weaponError(sk,state.equipped,m.supps);
+  const warning = weaponError(sk,state.equipped,m.supps) || (m.castParams.isSpell && !m.curseInfo?.mode.startsWith('Aura') && spellsDisabled(getPlayerStats()) ? "Gruthkul's Pelt disables your Spells" : '');
   const dpsLabel = m.vortex ? 'Sustained DPS (10 blades)' : sid==='wintertide_brand' ? 'DPS at stage 1'
     : sid==='penance_brand_of_dissipation' ? 'DPS at 1 Energy' : m.brand ? 'Branded target DPS' : expanded ? 'Est. Effective DPS' : 'Est. DPS';
   const box = document.getElementById('itemTooltip');

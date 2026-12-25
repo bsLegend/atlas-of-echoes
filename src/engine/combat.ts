@@ -1,6 +1,8 @@
 import { current as arcana, reviveArcana, warded, tarotDeath } from './leagues/arcana';
 import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,resistanceLoss,targetMemory } from './passiveCombat';
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
+import { castUniqueSkill } from './uniqueEffects';
 import { mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
 import { evalLinear, skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { calculateSkillDamage } from './skillDamage';
@@ -70,7 +72,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { MAX_DODGE, armourReduction, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
+import { MAX_DODGE, armourReduction, skillBaseCrit, avoidsSlow, spellsDisabled, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
 import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
@@ -300,6 +302,13 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const isMovement = sk.type.startsWith('dash_');
   const timedMovement = castParams.isMovement && !sk.cd;
   if (isTriggered && skillId==='frostblink' && runtime.skillCds[skillId]>0) return;
+  if (castParams.isSpell && spellsDisabled(st)) {
+    if (!isTriggered && !opts.fromMedium && performance.now()-lastWeaponWarning > 1200) {
+      lastWeaponWarning = performance.now();
+      showLootBanner("Gruthkul's Pelt disables your Spells",'text-rose-300');
+    }
+    return false;
+  }
   const maxCharges = castParams.maxCharges || 1;
   const cooling = maxCharges > 1 ? (runtime.skillCharges?.[skillId] ?? maxCharges) <= 0 : (runtime.skillCds[skillId] || 0) > 0;
   const bypass = skillId==='cold_snap' && !(p.snapLock>0) && cooling && (p.charges?.frenzy || 0) > 0;
@@ -1484,9 +1493,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   rawCrit *= suppCritChanceMult;
   const critChance = st.shrineDiamond && !srcSk?.isSecondary ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
-  const critMulti = st.uniques.has('maligaro') ? 3 : (st.critMulti + (periodic ? 0 : cm.critMultiAdd) + (melee ? st.meleeCritMulti : 0) + (branded ? st.brandCritMulti||0 : 0) + (bow ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveCritBonus + (ambush ? 50 : 0)) / 100
+  const critMulti = st.uniques.has('ungil_harmony') ? 1 : (st.uniques.has('maligaro') ? 3 : (st.critMulti + (periodic ? 0 : cm.critMultiAdd) + (melee ? st.meleeCritMulti : 0) + (branded ? st.brandCritMulti||0 : 0) + (bow ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveCritBonus + (ambush ? 50 : 0)) / 100
     + ((e.ailments?.shockEffect > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
-    + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
+    + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0));
   const foresight = asc.fatefulVision && e.foresight>0;
   const isCrit = !hitOpts.fromCrawler && !periodic && !(melee&&has(31961)||attack&&has(63620)) && ((foresight && !srcSk?.isSecondary) || Math.random()*100 < critChance);
   const doubleChance = st.seqDoubleDmg + (attack && st.uniques.has('paradoxica') ? 50 : 0);
@@ -1777,7 +1786,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // Apply Ailments (Brutality & Elemental Focus cannot inflict Elemental ailments)
   const buffDuration = (1 + (st.skillDurationPct || 0) / 100) * (supps.includes('less_duration') ? 0.65 : 1) * (supps.includes('more_duration') ? 1.45 : 1);
-  const stats = target.mod.bleedDamage||target.mod.poisonDamage||target.mod.dotDamage||hitOpts.shockRing || hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
+  const stats = target.mod.bleedDamage||target.mod.poisonDamage||target.mod.dotDamage||hitOpts.shockRing || hitOpts.guaranteedIgnite || hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
     ? { ...st } : st;
   const base = variance===1 ? components[AILMENT_BASE] || components : scaleDmgMap(components[AILMENT_BASE] || components,variance);
   const baseTotal = ELEM_LIST.reduce((sum,k)=>sum+(base[k]||0),0);
@@ -1789,6 +1798,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (srcSk?.ailmentStats) for (const [k,v] of Object.entries<number>(srcSk.ailmentStats)) stats[k] = (stats[k]||0)+v;
   if (sourceSkillId==='mana_siphon' || hitOpts.shockRing) stats.siphonShock = true;
   if (hitOpts.shockRing) stats.shockChance=100;
+  if (hitOpts.guaranteedIgnite) stats.igniteChance=100;
   if (sourceSkillId==='hexblast') stats.allDamageCanIgnite=stats.allDamageCanFreeze=stats.allDamageCanShock=true;
   if (hitOpts.projectileSource?.isFreezingPulse) {
     const pr = hitOpts.projectileSource;
@@ -1919,6 +1929,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     });
   }
 
+  if (isCrit && !spellsDisabled(st) && proc('choir_storm',UNIQUE_EFFECTS.choirCooldown)) castUniqueSkill('lightning_bolt',e,st);
+
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
   if (canCombo && wasChilled && (hasPhys || hasCold)) {
     if (showCombo(e.x,e.y,false)) {
@@ -2019,6 +2031,10 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const manaGain = (attack&&has(1382)?dmg*.01:0)+(dmg*((st.gear.manaLeech || 0)+markLeech)+physHit*(st.gear.physManaLeech || 0))/100;
   if (!proxy && manaGain > 0) p.mp = Math.min(st.effectiveMaxMp,p.mp+manaGain);
   if (!proxy && !isSpellHit && st.gear.lifeOnHit) p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+st.gear.lifeOnHit);
+  if (!proxy && st.uniques.has('gluttony')) {
+    p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+UNIQUE_EFFECTS.gluttonyLifeOnHit);
+    p.mp = Math.min(Math.max(p.mp,st.effectiveMaxMp),p.mp+UNIQUE_EFFECTS.gluttonyManaOnHit);
+  }
   const threshold = sourceSkillId==='ground_slam' ? .75 : 1;
   const impactStun = ['ground_slam','bone_shatter'].includes(sourceSkillId) ? 200*dmg/(e.maxHp*threshold) : 0;
   const stunChance = impactStun + (st.gear.stunChance||0)+(markLeech ? cm.stunChanceAdd : 0);
@@ -2095,7 +2111,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       audio.playSlam();
       hitEnemiesInRadius(e.x, e.y, swR, rawDmg * 1.65, 'phys', [], null, false, true, secondary('phys',1.65));
     }
-    if (hasPrismatic && (p.prismaticBurstCd || 0) <= 0) {
+    if (hasPrismatic && !spellsDisabled(st) && (p.prismaticBurstCd || 0) <= 0) {
       p.prismaticBurstCd = 0.5 / st.cdrMult;
       const pbElems = ['fire', 'cold', 'light'] as const;
       const chosen = pbElems[Math.floor(Math.random() * pbElems.length)];
@@ -2630,6 +2646,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if(!info.spell && v.frenzyOnAttackBlock && Math.random()<v.frenzyOnAttackBlock/100) gainCharge('frenzy',1,st);
       if(has(64882)) gainCharge('end',1,st);
       if(has(36949)&&ready('blockLife',1)) heal(p,3);
+      if (st.uniques.has('surrender')) p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+UNIQUE_EFFECTS.surrenderBlockLife);
       if(v.lifeBlock) p.hp=Math.min(p.maxHp,p.hp+v.lifeBlock);
     }
     if(blocked&&has(39713)) dmg*=.5;
@@ -2667,6 +2684,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
       p.recentHitTimer = 0.14;
     }
+    if (st.uniques.has('kintsugi') && !remaining('hitTaken')) dmg *= UNIQUE_EFFECTS.kintsugiDamageTaken;
+    if (!isDot) remember('hitTaken');
   }
 
   const hasWicked = st.keystones.has('wicked_ward');
@@ -2694,6 +2713,10 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   let eAbs = 0;
   if (!st.keystones.has('eldritch_battery') && p.es > 0) {
     eAbs = Math.min(p.es, dmg); p.es -= eAbs; dmg -= eAbs;
+  }
+  if (dmgType==='chaos' && st.uniques.has('ivory_tower') && p.mp>0) {
+    const fromMana = Math.min(p.mp,dmg);
+    p.mp -= fromMana; mAbs += fromMana; dmg -= fromMana;
   }
   if (!isDot && sourceCurse.punishment) info.attacker.debilitatedT = 2;
   const hpDmg = dmg;

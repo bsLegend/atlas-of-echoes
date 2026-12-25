@@ -26,7 +26,7 @@ import { audio } from '../render/audio';
 
 import { saveGame } from '../state/save';
 
-import { avoidsSlow, getPlayerStats } from '../state/stats';
+import { avoidsSlow, keepsActionSpeed, getPlayerStats } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -238,7 +238,7 @@ export function openStrongbox(box: StrongboxEntity): boolean {
     spawnFloater(box.x, box.y - 54, '☠ CAUSTIC GROUND!', '#4ade80', false);
   }
   if (hasFreeze) {
-    const isImmune = !!(st.shrineImpenetrable || st.purityImmune || st.uniques?.has('kaoms_roots'));
+    const isImmune = !!(st.shrineImpenetrable || st.purityImmune || keepsActionSpeed(st));
     if (!isImmune && !avoidsSlow(st)) {
       p.freezeT = Math.max(p.freezeT || 0, 1.5);
       spawnFloater(p.x, p.y - 44, '\uE10C FROZEN!', '#7dd3fc', true);

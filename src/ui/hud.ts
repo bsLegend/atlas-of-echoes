@@ -50,7 +50,7 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { dropTier, LOOT_TIERS } from '../data/lootTiers';
 
-import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
+import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, keepsActionSpeed, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
@@ -1780,7 +1780,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       isDebuff: true,
     });
   }
-  if (!st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && !st.keystones?.has('unwavering') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
+  if (!keepsActionSpeed(st) && !st.masteryFlags?.has('prot_immune_slow') && !st.keystones?.has('unwavering') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
     const sec = p.hinderT.toFixed(1);
     buffs.push({
       key: 'hindered',

@@ -1,4 +1,5 @@
 import { remaining } from '../engine/passiveEvents';
+import { UNIQUE_EFFECTS } from '../data/uniqueEffects';
 import { passiveEffects } from '../engine/passiveEffects';
 import type { GemItem } from '../types';
 import { skillAtLevel } from '../data/skillLevels';
@@ -321,7 +322,13 @@ export function getPlayerStats(): Record<string, any> {
   if (keystones.has('glass_cannon')) { critMulti += 25*keystoneEffect; hpPct -= 20*keystoneEffect; }
 
   const manaless = uniques.has('jiquanis_potential');
-  if (manaless) keystones.add('blood_magic');
+  if (manaless || uniques.has('tukohama_fort')) keystones.add('blood_magic');
+  if (uniques.has('tukohama_fort')) proxies.maxTotems += UNIQUE_EFFECTS.uniqueTotems;
+  if (uniques.has('skirmish')) proxies.maxTotems += UNIQUE_EFFECTS.uniqueTotems;
+  if (uniques.has('geofri_crest')) skillLvl += UNIQUE_EFFECTS.geofriSkillLevel;
+  if (uniques.has('windscream')) curses.extraCurses += UNIQUE_EFFECTS.windscreamCurses;
+  const harmony = uniques.has('ungil_harmony');
+  if (harmony) globalCritPct += UNIQUE_EFFECTS.ungilCritChance;
 
   // Lone Walker's Boots: Granted Aura (0% Reservation, deduplicated) + Reservation/Aura-count Aura Effect
   const equippedBoots = state.equipped?.boots;
@@ -339,9 +346,9 @@ export function getPlayerStats(): Record<string, any> {
   if (state.hotbar.some(id=>SKILLS[id]?.type==='hex' &&
       state.equippedGems[id]?.supports.slice(0,state.skillSockets[id] || 1).some(g=>g?.gemId==='awakened_hextouch' && g.level===5)
       && isSupportCompatible(SKILLS[id],'awakened_hextouch',state.skillSupports[id]))) curses.extraCurses++;
-  const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
+  const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct, freeAura } =
     resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal,
-      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless},
+      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless,free:uniques.has('auls_uprising')},
       unityRing ? {id:unityRing.grantedAuraId,level:unityRing.grantedAuraLvl} : null);
   for (const mod of jewels.auraMods) if (activeAuras.has(mod.aura)) applyJewelStats({[mod.stat]:mod.val});
   if(has(21330)&&activeAuras.size) lifeRegenPct+=2;
@@ -580,7 +587,7 @@ export function getPlayerStats(): Record<string, any> {
   if (adrenaline) { dmgPct += 25; physDr += 5; }
   const haste = (adrenaline ? 15 : 0) + (uniques.has('perseverance') ? 15 : 0);
   atkSpd += haste;
-  const slowImmune = uniques.has('kaoms_roots') || gear.avoidSlow >= 100;
+  const slowImmune = keepsActionSpeed({uniques}) || gear.avoidSlow >= 100;
   if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !keystones.has('unwavering') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (asc.runningAssault && runtime.player.swingT>0 ? 0.85 : 0.70)); }
   const activeBoxCurse = !purityImmune && !shrineImpenetrable ? runtime.player.strongboxCurse : null;
   if (activeBoxCurse?.kind === 'enfeeble') {
@@ -592,6 +599,11 @@ export function getPlayerStats(): Record<string, any> {
   const allAttributes = gear.allAttributes || 0;
   const attribute = (key:string) => Math.floor((cls[key]+(gear[key]||0)+allAttributes)*(100+(gear[key+'Pct']||0))/100);
   const str = attribute('str'), dex = attribute('dex'), int = attribute('int');
+  if (uniques.has('fractal_thoughts')) {
+    const elemental = Math.max(0,Math.floor(str/10))*UNIQUE_EFFECTS.fractalElementalPer10Str;
+    elemDmgPct += elemental; fireDmgPct += elemental; coldDmgPct += elemental; lightDmgPct += elemental;
+    if (!keystones.has('eo') && !uniques.has('maligaro')) critMulti += Math.max(0,Math.floor(dex/10))*UNIQUE_EFFECTS.fractalCritMultiPer10Dex;
+  }
   if(has(49772)) gear.fireSteps=Math.floor(str/10);
   if(has(55114)) gear.coldSteps=Math.floor(int/10);
   if(has(63921)) gear.lightSteps=Math.floor(dex/10);
@@ -637,6 +649,7 @@ export function getPlayerStats(): Record<string, any> {
   if (keystones.has('acrobatics')) { armor *= 0.5; es *= 0.5; }
   if(has(24720)) armor*=2;
   if(has(40907)){armor*=1.25;eva=0;}
+  if (uniques.has('gluttony')) armor = eva = 0;
   if(a(44297)) gear.attackSpeed=(gear.attackSpeed||0)+Math.min(35,Math.floor(armor/100));
   if (uniques.has('kaoms_roots')) eva = 0;
   const attackIncrease = (gear.attackDamage || 0) + (uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0);
@@ -727,6 +740,8 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('signal_fire')) physAsExtraFire += 20;
   if (uniques.has('soul_strike')) esRechargeMult += 0.40;
   if (asc.goreSpike && !keystones.has('eo')) critMulti += Math.floor(fullLife/40);
+  if (uniques.has('ivory_tower')) es += Math.floor(fullLife*reservedLifePct/100/100)*UNIQUE_EFFECTS.ivoryEsPer100ReservedLife;
+  if (harmony) critMulti = 100;
   let maxEs = convertedLife + Math.max(0, Math.round(es * Math.max(0.1, 1 + esPct / 100)));
   const maxMp = manaless ? 0 : Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
   if(a(29026)) maxEs+=Math.floor(.2*maxMp);
@@ -756,6 +771,7 @@ export function getPlayerStats(): Record<string, any> {
   const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,value]) =>
     [k, Math.min(maxElementRes[k], value)]));
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
+  if (uniques.has('eternal_damnation')) elemDr += Math.max(0,chaosRes)*UNIQUE_EFFECTS.eternalChaosResShare;
   const maxBlock = uniques.has('svallin') ? 65 : 75;
   const blockChance = Math.min(maxBlock,(gear.block || 0)*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
   const esRechargeDelay = 3 / (1 + Number(keystones.has('wicked_ward')) + Number(uniques.has('soul_strike')) + (gear.esRecharge || 0)/100);
@@ -829,7 +845,7 @@ export function getPlayerStats(): Record<string, any> {
     fullLife, season:bonuses.season, lifeRecovery:recovery*(asc.graspingWounds ? 1.2 : 1)*(1+(gear.lifeRecoveryRate||0)/100),
     spellIncrease:rathpith*2+voidbatCount*effPower*25+(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
-    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
+    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, freeAura, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, brutal, absorption, affliction, enduranceDr, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
@@ -1136,9 +1152,18 @@ export function resetPlayerTempBuffs() {
   p.ruthlessCounts = {};
 }
 
+export function spellsDisabled(st) {
+  return !!st.uniques?.has('gruthkul_pelt');
+}
+
+// Kaom's Roots and Garb of the Ephemeral: no slow, chill or freeze can lower action speed.
+export function keepsActionSpeed(st) {
+  return !!(st.uniques?.has('kaoms_roots') || st.uniques?.has('garb_ephemeral'));
+}
+
 export function avoidsSlow(st) {
   return !!(
-    st.uniques?.has('kaoms_roots') ||
+    keepsActionSpeed(st) ||
     st.masteryFlags?.has('prot_immune_slow') ||
     st.keystones?.has('unwavering') ||
     (st.gear?.avoidSlow && Math.random() * 100 < st.gear.avoidSlow)

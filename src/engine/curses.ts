@@ -6,7 +6,7 @@ import { CURSE_BLASTS, CURSE_DEFS } from '../data/curses';
 import { SKILLS } from '../data/skills';
 import { runtime, state } from '../state/store';
 import { effectiveSkillLevel } from '../state/gems';
-import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats, spellsDisabled } from '../state/stats';
 import { simulation } from './clock';
 import { nearby, nearbyTargets } from './ascendancyEffects';
 import { bulk } from './spatial';
@@ -127,7 +127,7 @@ export function updateEnemyCurses(e:Enemy,dt:number,st?:Record<string,any>,m = g
 const isHitTrigger = (key:string)=>key==='hextouch' || key==='awakened_hextouch' || key==='mark_on_hit';
 
 export function triggerHitCurses(e:Enemy,st) {
-  if (e.curseImmune) return;
+  if (e.curseImmune || spellsDisabled(st)) return;
   for (const id of state.hotbar) {
     if (!CURSE_DEFS[id] || !state.skillSupports[id]?.some(isHitTrigger)) continue;
     const mark = CURSE_DEFS[id].kind==='mark';

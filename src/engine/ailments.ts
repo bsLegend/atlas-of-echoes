@@ -229,7 +229,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   }
   function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
     if (!(amount>0) || !can(type,type==='ignite' && isCrit)) return;
-    const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? ((ctx.critMultiplier ?? 1.75)-1)*.5 : 0.5;
+    const crit = !isCrit || s.elementalOverload || s.uniques?.has('ungil_harmony') ? 0 : s.perfectAgony ? ((ctx.critMultiplier ?? 1.75)-1)*.5 : 0.5;
     const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti')+(type==='bleed'?s.gear?.bleedMulti||0:0))/100;
     const faster = (type==='ignite'&&s.gear?.doubleIgnite?2:1)*(1+(e.curses?.length&&s.masteryFlags?.has('dot_new0')?.2:0)+(e.curses?.length&&type==='ignite'&&s.gear?.curseIgnite?.3:0)+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100);
     const inc = (ctx.isAttack ? s.gear?.attackAilmentDamage||0 : 0)

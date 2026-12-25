@@ -160,8 +160,7 @@ export function boot() {
     const quiet = document.hidden || pullActive || !!runtime.deepEchoAwakening ||
       (runtime.pinnacleBoss?.splitAge ?? Infinity) < 1.6 || !!document.getElementById('riftStage') ||
       !!document.getElementsByClassName('echo-warp').length || !!document.getElementsByClassName('rift-veil').length;
-    updateStageAudio(home ? 'hideout' : runtime.biome?.id ?? '', !home && !!(runtime.bossRealm ||
-      runtime.inSimulacrum || runtime.inAbyssDepths || runtime.inOutlawVault), quiet);
+    updateStageAudio(home ? 'hideout' : runtime.biome?.id ?? '', quiet);
   };
   initAudioControls(document.getElementById('audioControls'), () => {
     applyEffects();

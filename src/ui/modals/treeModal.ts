@@ -191,7 +191,7 @@ function clickAnnex(node, refund = false) {
     return;
   }
   if (!changeAscendancyNode(node.id, refund, treeDraft())) return showLootBanner('This path is unavailable. Refund any conflicting choice first.', 'text-rose-300');
-  audio?.playDrop?.(refund ? 1 : node.type === 'major' ? 4 : 2);
+  audio?.playTreeNode?.(refund ? 1 : node.type === 'major' ? 4 : 2);
 
   updateTreeHoverBox(treeView.hoverNode);
   renderTreeCanvas();
@@ -258,7 +258,7 @@ export function allocateMasteryEffect(nodeId, effectId) {
   treeDraft().allocatedNodes.push(...route);
   treeDraft().unspentPts -= route.length;
   treeDraft().allocatedMasteries[n.id] = effectId;
-  audio?.playDrop?.(2);
+  audio?.playTreeNode?.(2);
   closeMasteryPicker();
   updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
@@ -270,7 +270,7 @@ export function refundMasteryNode(nodeId) {
   treeDraft().allocatedNodes = treeDraft().allocatedNodes.filter(id => id !== nodeId);
   if (treeDraft().allocatedMasteries) delete treeDraft().allocatedMasteries[nodeId];
   treeDraft().unspentPts++;
-  audio?.playDrop?.(1);
+  audio?.playTreeNode?.(1);
   closeMasteryPicker();
   updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
@@ -445,7 +445,7 @@ export function allocatePassiveNode(nodeId) {
   }
   treeDraft().allocatedNodes.push(n.id);
   treeDraft().unspentPts--;
-  audio?.playDrop?.(2);
+  audio?.playTreeNode?.(2);
   updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
 }
@@ -484,7 +484,7 @@ export function allocatePassivePath(targetId: number): boolean {
     }
   }
   treeDraft().unspentPts -= cost;
-  audio?.playDrop?.(hasNotableOrKeystone ? 4 : 2);
+  audio?.playTreeNode?.(hasNotableOrKeystone ? 4 : 2);
   updateTreeHoverBox(treeView.hoverNode);
   renderTreeCanvas();
 
@@ -509,7 +509,7 @@ export function refundPassiveNode(nodeId: number) {
   treeDraft().unspentPts += refund.size;
   returnUnallocated(treeDraft());
   treeView.hoverNode = null;
-  audio?.playDrop?.(1);
+  audio?.playTreeNode?.(1);
   updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
 }

@@ -276,7 +276,9 @@ export function castActive(c:Cast) {
         }
       };
       if (full && !ch.manual) ch.life=0;
-      if (id==='blade_flurry') audio.playKnifeFan(); else audio.playBow();
+      if (id==='blade_flurry') audio.playKnifeFan();
+      else if (id==='incinerate') audio.playFire();
+      else audio.playBow();
       break;
     }
     case 'galvanic_arrow':
@@ -298,7 +300,7 @@ export function castActive(c:Cast) {
         for (const e of nearbyTargets(origin,sk.range,4)) lob(origin,{x:e.x,y:e.y},85*aoeMult);
         if (owner==null && runtime.mode==='map') damagePlayer(.4*p.maxHp,true,{dmgType:'chaos',source:sk.name});
       }
-      audio.playBow();
+      if (id==='forbidden_rite') audio.playMagic(); else audio.playFire();
       break;
     }
     case 'cold_snap':
@@ -329,7 +331,7 @@ export function castActive(c:Cast) {
     case 'hexblast':
     case 'detonate_dead':
       burst(aim,radius);
-      audio.playSlam();
+      if (id==='hexblast') audio.playMagic(); else audio.playFire();
       break;
     default: return false;
   }

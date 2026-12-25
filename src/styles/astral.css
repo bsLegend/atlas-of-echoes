@@ -47,7 +47,7 @@
   align-content: start;
 }
 #gemSelectMenu { width: min(320px, 94vw); height: min(256px, 75dvh); }
-.mix-row { display:grid; grid-template-columns: 7em minmax(0, 1fr) 3em; align-items:center; gap:6px; padding:4px 0; }
+.mix-row { display:grid; grid-template-columns: 9.5em minmax(0, 1fr) 3em; align-items:center; gap:6px; padding:4px 0; }
 .mix-row input { accent-color:var(--gold); vertical-align:middle; }
 .mix-row input[type=range], #volSlider { width:100%; min-width:0; }
 .mix-row output { text-align:right; font-variant-numeric:tabular-nums; color:var(--gold); }

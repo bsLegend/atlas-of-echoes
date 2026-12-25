@@ -699,7 +699,7 @@ export function editAura(action: string, id: string, idx: number) {
       if (enabled && id==='herald_agony') runtime.crawler = undefined;
       if (enabled && id==='herald_thunder') runtime.storm = undefined;
     }
-    audio.playAuraToggle(!enabled);
+    audio.playerEffects?.playAuraToggle(!enabled);
   } else return;
   finishChange('');
 }

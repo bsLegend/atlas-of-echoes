@@ -124,6 +124,7 @@ export const UNIQUE_STAT_CHANGES: Record<string, { removed?: string[]; added?: s
   titucius:{ removed:['physDr'] },
   ondar_clasp:{ removed:['attackSpeed'] },
   rainbowstride:{ added:['spellBlock'] },
+  svallin:{ added:['spellBlock'] },
   the_ascetic:{ removed:['iiq'] },
   bated_breath:{ added:['esRecharge'] },
 };

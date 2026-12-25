@@ -294,7 +294,7 @@ export function allocateAtlasNode(nid) {
   const cur = atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout];
   if (!cur) return false;
   cur.nodes.push(nid);
-  audio?.playDrop?.(n.type === 'notable' ? 4 : 2);
+  audio?.playTreeNode?.(n.type === 'notable' ? 4 : 2);
   renderAtlasModal();
   updateAtlasHoverBox(atlasView.hoverNode);
   return true;
@@ -374,7 +374,7 @@ export function allocateAtlasPath(targetId: string): boolean {
       if (ATLAS_NODE_MAP[id]?.type === 'notable') hasNotable = true;
     }
   }
-  audio?.playDrop?.(hasNotable ? 4 : 2);
+  audio?.playTreeNode?.(hasNotable ? 4 : 2);
   renderAtlasModal();
   updateAtlasHoverBox(atlasView.hoverNode);
   return true;
@@ -394,7 +394,7 @@ export function refundAtlasNode(nid: string) {
   if (!refund.size) return false;
   const cur = atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout];
   cur.nodes = cur.nodes.filter(id => !refund.has(id));
-  audio?.playDrop?.(1);
+  audio?.playTreeNode?.(1);
   renderAtlasModal();
   updateAtlasHoverBox(atlasView.hoverNode);
   return true;

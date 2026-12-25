@@ -33,6 +33,7 @@ export const JIQUANI_RANGES: Record<string, [number, number]> = {
 
 // Exact rolls for uniques whose ranges differ from the usual spread around the listed value.
 export const UNIQUE_RANGES: Record<string, Record<string, [number, number]>> = {
+  svallin:{ spellBlock:[10,15] },
   lost_unity:{ elemRes:[10,20], chaosRes:[23,37] },
   grace_of_the_goddess:{ localPhys:[300,350], physAsExtraFire:[10,50], physAsExtraCold:[10,50], physAsExtraLight:[10,50],
     maxSacredWispsBonus:[1,1], summonedSacredWispsBonus:[1,1] }
@@ -86,7 +87,8 @@ export const UNIQUES = [
   { id:'squire',      name:'The Squire',             slot:'offhand', utier:0, armor:180, block:10, allAttributes:15, fx:'squire', affixLines:["One-Handed Weapon Mastery: +25% More Damage with Skills while wielding a One-Handed Weapon"] },
   { id:'prism',       name:'Prism Guardian',         slot:'offhand', utier:2, es:75, dex:25, elemRes:18, resEff:25, fx:'prism', affixLines:[] },
   { id:'malig_lens',  name:"Maligaro's Lens",        slot:'offhand', utier:3, eva:140, es:60, aoe:25, elemRes:-25, fx:'lens', affixLines:[] },
-  { id:'svallin',     name:'Svallin',                slot:'offhand', utier:0, armor:260, es:85, block:12, fx:'svallin', affixLines:["Block Chance is Lucky (rolled twice)", "Maximum Block Chance is reduced to 65%"] },
+  { id:'svallin',     name:'Svallin',                slot:'offhand', utier:0, armor:260, es:85, block:12, spellBlock:12, fx:'svallin',
+    affixLines:["Block Chance is Lucky (rolled twice)", "-10% to maximum Chance to Block Attack Damage", "-10% to maximum Chance to Block Spell Damage"] },
   { id:'rathpith',    name:'Rathpith Globe',         slot:'offhand', utier:1, es:110, hpPct:10, block:8, lightRes:25, fx:'rathpith', affixLines:["Sacrifice 5% of Life when you Cast a Spell", "+2% Spell Damage per 100 Max Life (max +120% Spell Dmg)", "+0.1% Spell Crit per 100 Max Life (max +6% Crit)"] },
   // Quivers
   { id:'voidfletcher',    name:'Voidfletcher',        slot:'offhand', utier:0, es:75, coldAttack:26, extraProj:1, projectileSpeed:15, coldRes:25, manaOnKill:12, fx:'voidfletcher', affixLines:["Void Shot: 25% chance on Bow Hit to unleash a Void Burst for 45% Cold/Chaos AoE damage (0.25s CD)"] },

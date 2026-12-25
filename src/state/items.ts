@@ -731,7 +731,7 @@ export function normalizeItem(it) {
     if (!it.rollRanges || typeof it.rollRanges !== 'object') it.rollRanges = {};
     Object.entries(it.stats || {}).forEach(([k, v]) => {
       if (typeof v === 'number' && v > 0 && !Array.isArray(it.rollRanges[k])) {
-        it.rollRanges[k] = uniqueRange(it.fx, v);
+        it.rollRanges[k] = UNIQUE_RANGES[it.fx]?.[k]?.slice() ?? uniqueRange(it.fx, v);
       }
     });
     attachUniqueArmorBase(it);

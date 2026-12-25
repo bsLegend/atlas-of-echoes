@@ -1,3 +1,4 @@
+import { COMBAT_CUES, type CombatCue } from './render/combatCues';
 import { audio } from './render/audio';
 import { applyEffects, soundscape, updateStageAudio } from './render/stageAudio';
 import { initAudioControls } from './ui/audioControls';
@@ -71,15 +72,51 @@ function cue(parent: HTMLElement, label: string, play: () => void) {
     play();
   });
   parent.append(button);
+  return button;
 }
 
-const attacks = {
-  Slam: audio.playSlam, Bow: audio.playBow, Lightning: audio.playLightning, Shatter: audio.playShatter,
-  'Critical hit': audio.playCrit, Dash: audio.playDash, Frost: audio.playFrostCast,
-  'Knife fan': audio.playKnifeFan, 'Wind burst': audio.playWindBurst, 'Cast on crit': audio.playCoC,
+const sequences: Record<string, [number, CombatCue][]> = {
+  Duelist: [[0,'dash'], [220,'knife'], [365,'crit'], [540,'knife'], [770,'trigger'], [900,'light'], [1240,'slam']],
+  Ranger: [[0,'bow'], [190,'bow'], [310,'crit'], [480,'bow'], [660,'wind'], [980,'dash'], [1270,'bow'], [1420,'light']],
+  Arcanist: [[0,'brand'], [280,'frost'], [500,'shatter'], [750,'recall'], [970,'fire'], [1160,'ash'], [1440,'penance']],
 };
-for (const [label, play] of Object.entries(attacks)) {
-  cue(document.getElementById('cues'), label, () => play.call(audio));
+const buttons = new Map<CombatCue, HTMLButtonElement>();
+const status = document.getElementById('status');
+let sequence = 0;
+
+async function audition(steps: [number, CombatCue][], combo?: HTMLButtonElement) {
+  const token = ++sequence;
+  document.querySelectorAll('#combos .active').forEach(el => el.classList.remove('active'));
+  if (!audio.ctx) { status.textContent = 'Audio is unavailable in this browser.'; return; }
+  if (!audio.effects.gain.value) { status.textContent = 'Turn up Effects to hear these cues.'; return; }
+  status.textContent = 'Loading combat sounds…';
+  const bank = await audio._loadSample('combat');
+  if (token !== sequence) return;
+  if (!bank) { status.textContent = 'Could not load combat sounds. Try again.'; return; }
+  combo?.classList.add('active');
+  for (const [ms, key] of steps) {
+    setTimeout(() => {
+      if (token !== sequence) return;
+      audio.playCombat(key);
+      status.textContent = COMBAT_CUES[key].label;
+      const button = buttons.get(key);
+      button.classList.add('active');
+      setTimeout(() => button.classList.remove('active'), 200);
+    }, ms);
+  }
+  setTimeout(() => {
+    if (token === sequence) {
+      combo?.classList.remove('active');
+      status.textContent = '';
+    }
+  }, steps.at(-1)[0] + 800);
+}
+
+for (const key of Object.keys(COMBAT_CUES) as CombatCue[]) {
+  buttons.set(key, cue(document.getElementById('cues'), COMBAT_CUES[key].label, () => audition([[0, key]])));
+}
+for (const [name, steps] of Object.entries(sequences)) {
+  const button = cue(document.getElementById('combos'), '▶ ' + name, () => audition(steps, button));
 }
 ['Small drop', 'Breach Splinter', 'Chaos Orb'].forEach((label, index) => {
   const row = document.createElement('div');

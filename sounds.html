@@ -25,7 +25,12 @@
     #scenes { display:flex; gap:8px }
     #scenes select { flex:1; min-width:0 }
     #mix { margin-top:12px; font-size:13px }
-    canvas { width:100%; height:86px; margin-top:22px; display:block }
+    canvas { width:100%; height:86px; margin:22px 0 24px; display:block }
+    #combos { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px }
+    #combos button { flex:1; white-space:nowrap; color:#f8e6bf; font-size:13px }
+    #cues button { padding:8px 4px }
+    #cues button.active,#combos button.active { color:#fff; border-color:var(--gold); background:#39435b }
+    #status { min-height:22px; color:var(--cyan); margin:10px 0 0 }
     #cues { display:grid; grid-template-columns:1fr 1fr; gap:8px }
     #drops div { display:grid; grid-template-columns:1fr 80px 80px; gap:8px; align-items:center; margin-top:10px }
     #drops button:last-child { color:#ffdd91; border-color:var(--line) }
@@ -36,7 +41,7 @@
 <body>
   <main>
     <header><small>ATLAS OF ECHOES</small><h1>Sound preview</h1>
-      Try a stage mix, then play individual cues over it.</header>
+Try the new combat sounds solo or over a stage mix.</header>
     <article>
       <section>
         <h2>Stage mix</h2>
@@ -44,10 +49,13 @@
         <p id="description" aria-live="polite"></p>
         <div id="mix"></div>
         <canvas width="800" height="172" aria-label="Live frequency spectrum"></canvas>
+        <h2>Combat sequences</h2>
+        <div id="combos"></div>
+        <p id="status" role="status"></p>
       </section>
       <section>
-        <h2>Combat</h2>
-        <p>Listen for the bowstring, the low impact of a slam and the scattered glass of a shatter.</p>
+        <h2>Combat · 20 cues</h2>
+        <p>Play a cue again to hear its alternate take.</p>
         <div id="cues"></div>
       </section>
     </article>

@@ -56,3 +56,43 @@ test('summon impacts keep the old single bell at tier two', t => {
   audio.playDrop(2);
   assert.equal(notes.length, 3);
 });
+
+const { COMBAT_CUES, BANK_SIZE, SLOT_SECONDS, projectileCue } = await server.ssrLoadModule('/src/render/combatCues.ts');
+
+test('spell projectiles use their element while ordinary arrows use the bow', () => {
+  assert.equal(projectileCue('cold', false), 'frost');
+  assert.equal(projectileCue('fire', false), 'fire');
+  assert.equal(projectileCue('chaos', false), 'magic');
+  assert.equal(projectileCue('phys', true), 'bow');
+  assert.equal(projectileCue('light', true), 'light');
+});
+
+test('each combat cue alternates slots, limits bursts and respects the effects mute', () => {
+  assert.ok(existsSync('public/' + audio._sampleUrls.combat));
+  const offsets = [];
+  let time = 0;
+  const mixer = {
+    ...audio, _combatTakes: new Uint8Array(BANK_SIZE), _lastPlayed: {}, _sampleBuffers: { combat: {} },
+    effects: { gain: { value: 1 } }, _nowMs: () => time, _route: () => [], _claimVoice: () => true,
+    ctx: {
+      currentTime: 0, createGain: () => ({ gain: {} }),
+      createBufferSource: () => ({
+        playbackRate: {}, connect() {}, start(_now, offset, duration) {
+          assert.equal(duration, SLOT_SECONDS);
+          offsets.push(Math.round(offset / SLOT_SECONDS));
+        }
+      })
+    }
+  };
+  for (const key of Object.keys(COMBAT_CUES)) {
+    mixer.playCombat(key);
+    mixer.playCombat(key);
+    time += 350;
+    mixer.playCombat(key);
+    time += 350;
+  }
+  mixer.effects.gain.value = 0;
+  mixer.playSlam();
+  assert.equal(offsets.length, BANK_SIZE * 2);
+  assert.deepEqual(offsets.sort((a,b) => a-b), Array.from({length: BANK_SIZE * 2}, (_, i) => i));
+});

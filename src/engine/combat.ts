@@ -67,6 +67,7 @@ import { bulk, findEnemiesNear, hitEnemiesInRadius } from './spatial';
 
 import { spawnFloater, spawnParticles } from './update';
 
+import { projectileCue } from '../render/combatCues';
 import { audio } from '../render/audio';
 
 import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
@@ -360,7 +361,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     runtime.effects.push({mine:true, type:'nova', x:p.x, y:p.y, r:sk.range*castParams.aoeMult, life:0.30, maxLife:0.30, color:sk.color });
     spawnFloater(p.x, p.y - 42, p.rfActive ? '\uE11F RIGHTEOUS FIRE ON' : 'RIGHTEOUS FIRE OFF', '#fb923c', true);
     if (state.ascendancyId) emit('ASCENDANCY_SKILL_USED',{sk,tx,ty,damage:0});
-    audio.playAuraToggle(p.rfActive);
+    if (p.rfActive) audio.playFire(); else audio.playAshBurn();
     return;
   }
 
@@ -647,7 +648,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     // Continue to shared repeat, cascade and support processing below.
   } else if (sk.tags.includes('Curse') || sk.type==='bane') {
     castCurse(skillId,tx,ty,skLvl,st,castParams,dmgMap.chaos || 0);
-    audio.playAuraToggle(true);
+    audio.playMagic();
   } else if (sk.bv) {
     // A repeat adds a blade without replacing the original aura's damage or trigger ownership.
     const repeat = isTriggered && (opts.isRepeat || opts.fromShrineEcho);
@@ -662,9 +663,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     runtime.effects.push({mine:true,type:'wall',proxyHit,skillId,supps,x:tx,y:ty,ang:ang+Math.PI/2,len:165*aoeMult,
       life,maxLife:life,dmg:baseDmg,secondary:dotDps(sk.secondaryDot),duration:evalLinear(1,2,skLvl)*durMult,
       added:sk.wallAdded,tick:0,color:'#f97316'});
-    audio.playDash();
+    audio.playFire();
   } else if (sk.type==='wave') {
     const ice = skillId==='glacial_cascade';
+    if (ice) audio.playFrostCast(); else audio.playSlam();
     const count = ice ? 4 : 6;
     for (let i=1;i<=count;i++) {
       const dist = i*sk.range/count, life = i*.09;
@@ -675,6 +677,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         dmg:baseDmg*mult,dmgMap:scaleDmgMap(dmgMap,mult),proxyHit:hitOpts,isTriggered});
     }
   } else if (sk.spreadsOnDeath) {
+    audio.playMagic();
     const radius = sk.range*aoeMult;
     runtime.effects.push({mine:true,type:'nova',x:tx,y:ty,r:radius,life:.3,maxLife:.3,color:sk.color});
     for (const target of nearbyTargets({x:tx,y:ty},radius,Infinity)) {
@@ -697,7 +700,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         const cx = triggerOrigin ? triggerOrigin.x : p.x;
         const cy = triggerOrigin ? triggerOrigin.y : p.y;
         runtime.effects.push({mine:true, type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
-        audio.playBow();
+        audio.playShatter();
         hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
       }
     } else {
@@ -705,7 +708,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y)));
       runtime.effects.push({mine:true, type: sk.type, skillId, ang, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
       if (sk.type === 'slam' || sk.id === 'meteor') audio.playSlam();
-      else audio.playBow();
+      else audio.playCombat(projectileCue(elem, sk.tags.includes('Bow')));
       hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
       if (skillId==='rain_of_arrows') {
         const count = 8+pMods.extraProj;
@@ -822,7 +825,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     runtime.effects.push({mine:true,type:'ground_wave',x:cx,y:cy,r:rad,life:delay+1,maxLife:delay+1,color:sk.color,
       skillId,supps,elem,dmg:baseDmg,dmgMap,proxyHit:hitOpts,isTriggered:true});
     aftershock(cx,cy,rad,baseDmg,dmgMap,delay);
-    audio.playGachaCharge();
+    audio.playHammerCharge();
   } else if (sk.type === 'consecrate') {
     const rad = sk.range * aoeMult;
     if (direct && !opts.fromMedium) Object.assign(p,movementLanding(ox,oy,ang,Math.min(165,Math.hypot(tx-ox,ty-oy))));
@@ -856,7 +859,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       p.soulCharges = Math.min(5, (p.soulCharges || 0) + 1);
       p.soulChargeT = 6.0 * durMult;
     }
-    audio.playBow();
+    audio.playMagic();
   } else if (sk.type === 'spark') {
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({
@@ -882,7 +885,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       chains: 0, fork: false, pMods,
       buildExtra: () => ({ isOrb: true, orbLife:sk.range/spd*durMult, shards:0, orbRadius })
     });
-    audio.playBow();
+    audio.playFrostCast();
   } else if (sk.type === 'ethereal_knives') {
     if (st.ringOfBlades) pMods.radial = true;
     const baseProj = sk.proj;
@@ -899,6 +902,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     audio.playKnifeFan();
   } else if (sk.type === 'winter_orb' && (opts.fromTotemId!=null || opts.riverBurst)) {
     const spd = sk.speed * projSpdMult;
+    audio.playFrostCast();
     const woAoeRadius = Math.round(55 * aoeMult);
     const dist = Math.min(sk.range, Math.hypot(tx-ox,ty-oy));
     spawnProjectilePattern({
@@ -1003,7 +1007,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       for (const e of nearbyTargets(at,r)) applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
     }
   } else if (isMovement) {
-    audio.playDash();
+    if (sk.type === 'dash_flame') audio.playFire(); else audio.playDash();
     let dashAng = ang;
     let targetRange = sk.range || 280;
     let nx = p.x, ny = p.y;
@@ -1138,7 +1142,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       fired = targets.length>0;
     } else fire(ang);
     if (fired && !isTriggered) echoWisps(skillId,suppDefs,tx,ty,runtime.skillCds[skillId] || castParams.effectiveCd,st);
-    if (elem === 'light') audio.playLightning(); else audio.playBow();
+    if (fired) audio.playCombat(projectileCue(elem, sk.tags.includes('Bow')));
   }
 
   // Lightning Strike resolves its extra targets together with their projectile fans.
@@ -2038,7 +2042,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     spawnFloater(e.x, e.y - 34, '\uE109 PLAGUE BURST!', '#4ade80', true);
     runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
     hitEnemiesInRadius(e.x, e.y, 120, rawDmg*0.85, 'poison', [], null, false, true, secondary('chaos',0.85),{fromTotemId:hitOpts.fromTotemId});
-    audio.playSlam();
+    audio.playMagic();
   }
 
   if (isCrit) audio.playCrit();
@@ -2195,7 +2199,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       const pbR = Math.round(140 * (1 + (st.aoe || 0) / 100));
       const pbDmg = getElemBaseDmg(st, chosen) * 1.35 * (1 + (st.moreSpellDmg || 0) / 100);
       runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:pbR, life:0.24, maxLife:0.24, color:pbCol });
-      if (chosen === 'light') audio.playLightning(); else if (chosen === 'cold') audio.playFrostCast(); else audio.playSlam();
+      if (chosen === 'light') audio.playLightning(); else if (chosen === 'cold') audio.playFrostCast(); else audio.playFire();
       hitEnemiesInRadius(e.x, e.y, pbR, pbDmg, chosen, [], null, false, true);
     }
     if (hasPhantasm && (e.isDummy || e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) && (p.phantasmSummonCd || 0) <= 0 && Math.random() < 0.20) {

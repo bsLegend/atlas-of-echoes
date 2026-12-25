@@ -54,6 +54,7 @@ import { updateHeralds } from './heralds';
 import { updateWisps } from './sacredWisps';
 import { findEnemiesNear, hitEnemiesInRadius, projectileContacts, rebuildSpatial } from './spatial';
 
+import { projectileCue } from '../render/combatCues';
 import { audio } from '../render/audio';
 
 import { canvas, screenToWorld } from '../render/canvas';
@@ -309,7 +310,7 @@ export function update(dt) {
           chains: bs.chains, fork: bs.fork, hitSet: new Set(),
           ...(bs.extraFields || {})
         });
-        audio.playBow();
+        audio.playCombat(projectileCue(bs.elem, !!SKILLS[bs.skillId]?.tags.includes('Bow')));
       }
     }
   }

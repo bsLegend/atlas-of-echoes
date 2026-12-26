@@ -33,6 +33,7 @@ export const JIQUANI_RANGES: Record<string, [number, number]> = {
 
 // Exact rolls for uniques whose ranges differ from the usual spread around the listed value.
 export const UNIQUE_RANGES: Record<string, Record<string, [number, number]>> = {
+  poet:{ spellLevel:[2,2] },
   skin_loyal:{ globalDefenses:[100,100] },
   skin_lords:{ globalDefenses:[100,100] },
   svallin:{ spellBlock:[10,15] },
@@ -76,7 +77,7 @@ export const UNIQUES = [
   { id:'ngamahu',     name:"Ngamahu's Flame",        slot:'weapon',  utier:2, baseId:'despot_axe', localPhys:190, localAps:10, convPhysToFire:50, fireDmgPct:25, fx:'ngamahu', affixLines:["190% Increased Physical Damage", "10% Increased Attack Speed", "20% chance on Melee Hit to trigger Molten Burst (3 Fireballs for 45% weapon hit damage, 0.15s CD)"] },
   { id:'grace_of_the_goddess', name:'Grace of the Goddess', slot:'weapon', utier:1, baseId:'prophecy_wand', localPhys:325,
     physAsExtraFire:30, physAsExtraCold:30, physAsExtraLight:30, maxSacredWispsBonus:1, summonedSacredWispsBonus:1, fx:'grace_of_the_goddess', affixLines:[] },
-  { id:'poets_pen',   name:"The Poet's Pen",         slot:'weapon',  utier:2, baseId:'carved_wand', localAps:12, spellLevel:1, fx:'poet', affixLines:["12% Increased Attack Speed", "Attacks trigger Arc every 0.30s (scales with CDR)"] },
+  { id:'poets_pen',   name:"The Poet's Pen",         slot:'weapon',  utier:2, baseId:'carved_wand', localAps:12, spellLevel:2, fx:'poet', affixLines:["12% Increased Attack Speed", "Attacks trigger Arc every 0.30s (scales with CDR)"] },
   { id:'voidforge',   name:'Voidforge',              slot:'weapon',  utier:0, baseId:'vaal_greatsword', localPhys:120, localFlatPhys:[20,35], localAps:8, hp:95, aoe:18, fx:'voidforge', affixLines:["120% Increased Physical Damage", "Added 20 to 35 Physical Damage", "8% Increased Attack Speed", "Gain +35% More Damage as a Random Element with Attacks", "Deal no Non-Elemental Damage"] },
   { id:'atziri_disf', name:"Atziri's Disfavour",     slot:'weapon',  utier:1, baseId:'vaal_axe', localPhys:210, localFlatPhys:[35,55], localAps:12, meleeLevel:2, aoe:16, bleedChance:25, physDotMulti:20, fx:'atziri_disf', affixLines:["210% Increased Physical Damage", "Added 35 to 55 Physical Damage", "12% Increased Attack Speed"] },
   { id:'arakaali_fang',name:"Arakaali's Fang",       slot:'weapon',  utier:1, baseId:'ambusher', localPhys:160, localFlatChaos:[40,76], localAps:12, poisonChance:100, chaosDotMulti:20, lifeOnKill:15, fx:'arakaali_fang', affixLines:["160% Increased Physical Damage", "Added 40 to 76 Chaos Damage", "12% Increased Attack Speed", "Slain poisoned foes erupt in a 6% Max Life Chaos spider burst"] },

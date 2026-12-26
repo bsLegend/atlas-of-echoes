@@ -128,9 +128,10 @@ test('wand tiers use their own gates while staff caster ranges stay doubled',()=
   assert.equal(find('dotMulti').kind,'suffix');
   assert.deepEqual(find('dotMulti').tiers.map(t=>[t.min,t.max,t.minILvl]),[[7,11,44],[12,15,55],[16,19,68],[20,23,76],[24,26,82]]);
   assert.ok(!affixPool(weapon('sceptre_1h')).some(a=>a.stat==='hybridSpell'));
+  assert.deepEqual(find('spellLevel').tiers.map(t=>[t.minILvl,t.min,t.max]),[[55,2,2]]);
   for (const elem of ['phys','fire','cold','light','chaos']) {
     const stat = elem+'SpellLevel';
-    assert.deepEqual(find(stat).tiers.map(t=>[t.tier,t.min,t.max]),[[1,1,1]]);
+    assert.deepEqual(find(stat).tiers.map(t=>[t.minILvl,t.min,t.max]),[[2,2,2]]);
     const sk = {kind:'spell',elem,tags:[]};
     const stats = {gear:{[stat]:2}};
     assert.equal(gearSkillLevel(sk,stats),2);
@@ -154,7 +155,10 @@ test('a fractured gem level excludes only that exact modifier on a Chaos reroll'
     const levels = saved.mods.filter(m=>m.stat.endsWith('Level'));
     assert.equal(levels.length,3,weaponType);
     assert.equal(new Set(levels.map(m=>m.stat)).size,3);
-    assert.ok(levels.some(m=>m.stat===stat && m.fractured && m.val===1));
+    const expected = weaponType==='wand_1h' ? 2 : 1;
+    const fracture = levels.find(m=>m.stat===stat && m.fractured);
+    assert.deepEqual([fracture.min,fracture.max,fracture.val],[expected,expected,expected]);
+    if (weaponType==='wand_1h') assert.ok(levels.every(m=>m.val===2));
   }
 });
 
@@ -1118,6 +1122,16 @@ test('equipItem auto-equips second 1H wand into empty offhand and replaces corre
   }
 });
 
+test("The Poet's Pen grants a fixed +2 to spells on new and saved wands",()=>{
+  const pen = unique('poets_pen');
+  assert.equal(pen.stats.spellLevel,2);
+  pen.stats.spellLevel = 1;
+  pen.rollRanges.spellLevel = [1,2];
+  normalizeItem(pen);
+  assert.equal(pen.stats.spellLevel,2);
+  assert.deepEqual(pen.rollRanges.spellLevel,[2,2]);
+});
+
 test('dual-wielding two 1H wands sets dual, sums stats/energy and stacks unique wand effects', async () => {
   const { energyBudget } = await load('data/energy');
   const main = {
@@ -1147,7 +1161,7 @@ test('dual-wielding two 1H wands sets dual, sums stats/energy and stacks unique 
   const st = getPlayerStats();
   assert.equal(st.dual, true);
   assert.equal(st.gear.spellDamage, 160);
-  assert.equal(gearSkillLevel(SKILLS.fireball, st), 2);
+  assert.equal(gearSkillLevel(SKILLS.fireball, st), 4);
   assert.equal(energyBudget(hero).maximum, hero.level + 55);
 
   const vb1 = unique('void_bat');

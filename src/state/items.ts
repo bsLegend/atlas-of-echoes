@@ -325,6 +325,11 @@ function syncAffixes(it) {
     m.min ??= m.val;
     m.max ??= m.val;
     if (it.implicits.includes(m)) { m.kind = 'implicit'; continue; }
+    // Upgrade the old fixed wand prefixes, including fractured copies.
+    if (it.weaponType === 'wand_1h' && m.val === 1 && m.stat.endsWith('Level') && wandTiers[m.stat]) {
+      const {min,max} = wandTiers[m.stat][0];
+      Object.assign(m,{min,max,val:min,value:min});
+    }
     const def = pool.find(a=>a.stat === m.stat);
     if (!m.kind && def && !m.desecrated) {
       const t = def.tiers.find(t=>t.tier === 3);
@@ -383,6 +388,10 @@ function hydrateUniqueWeapon(it) {
   it.name = u.name;
   it.fx = u.fx;
   it.stats = { ...uniqueStats(u,it.ilvl), ...it.stats };
+  if (u.fx === 'poet') {
+    it.stats.spellLevel = u.spellLevel;
+    if (it.rollRanges) it.rollRanges.spellLevel = UNIQUE_RANGES.poet.spellLevel.slice();
+  }
   // Preserve Divine and corruption rolls on global effects, including older saves.
   for (const key of ['attackSpeed','attackCrit','bowCrit','coldAttack','lightAttack','chaosAttack']) {
     if (Object.hasOwn(u, key)) continue;

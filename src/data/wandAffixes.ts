@@ -227,22 +227,22 @@ const rows: Record<string, Row[]> = {
     [74,1000,"of Destruction",35,38],
   ],
   spellLevel: [
-    [55,50,"Magister's",1,1],
+    [55,50,"Magister's",2,2],
   ],
   fireSpellLevel: [
-    [2,250,"Flame Shaper's",1,1],
+    [2,250,"Flame Shaper's",2,2],
   ],
   coldSpellLevel: [
-    [2,250,"Frost Singer's",1,1],
+    [2,250,"Frost Singer's",2,2],
   ],
   lightSpellLevel: [
-    [2,250,"Thunderhand's",1,1],
+    [2,250,"Thunderhand's",2,2],
   ],
   chaosSpellLevel: [
-    [2,200,"Mad Lord's",1,1],
+    [2,200,"Mad Lord's",2,2],
   ],
   physSpellLevel: [
-    [2,200,"Lithomancer's",1,1],
+    [2,200,"Lithomancer's",2,2],
   ],
   fireSpell: [
     [1,800,"Heated",1,2,3,4],

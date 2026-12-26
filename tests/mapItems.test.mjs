@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { load, r, setup, killEnemy } from './brandTotemFixture.mjs';
 import { endgame } from './endgameHero.mjs';
 
+const { makeItem } = await load('state/items');
 const maps = await load('state/maps');
 const { MAP_MOD_POOL, MAP_PORTALS, mapPortals, sealedWays } = await load('data/mapMods');
 const { openMapItem, reenterMap, encounterRunning } = await load('engine/openMap');
@@ -134,8 +135,12 @@ test('Overrealm, Mirage and Vault deaths also return to the map', async () => {
   r.leagues.overrealm = [{ x: r.player.x, y: r.player.y, kind: 'entry', points, mapPackCount: 40 }];
   interactOverrealm();
   assert.ok(r.overrealm, 'entered');
+  const prize = { kind: 'item', item: makeItem('helm', 'rare', 80), x: 0, y: 0, tx: 0, ty: 0, t: 1 }, door = r.savedParentMap;
+  r.groundLoot.push(prize);
   die();
   update(1 / 60);
+  assert.equal(r.groundLoot.filter(l => l === prize).length, 1, 'its loot comes along');
+  assert.ok(Math.hypot(prize.tx - door.x, prize.ty - door.y) < 90);
   assert.ok(!r.overrealm && r.mode === 'map' && r.openMap.portals === 5);
   closeModal();
 

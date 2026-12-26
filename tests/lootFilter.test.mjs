@@ -224,6 +224,37 @@ test('every base that can drop has a target that matches it, its family and its 
   }
 });
 
+test('a rule can target several bases with their combined mods', async () => {
+  const { placeRule, shadowedBy, sanitizeGearRules, combinedStats } = await load('data/lootFilter');
+  const helm = (baseId,defenseBase,stat,tier=1) => ({kind:'item',item:{slot:'helm',rarity:'rare',baseId,defenseBase,mods:[{stat,tier}]}});
+  const es = {action:'highlight',target:'base:helm_int_3',also:['base:helm_int_4','base:helm_int_5'],mods:[{stat:'localEsPct',maxTier:1}]};
+  for (const id of ['helm_int_3','helm_int_4','helm_int_5']) assert.equal(gearAction(helm(id,'int','localEsPct'),[es]),'highlight');
+  assert.equal(gearAction(helm('helm_int_4','int','localEsPct',2),[es]),undefined);
+  assert.equal(gearAction(helm('helm_int_2','int','localEsPct'),[es]),undefined);
+  const life = {action:'show',target:'base:helm_int_5',also:['base:helm_str_5'],mods:[{stat:'hp',maxTier:1}]};
+  assert.equal(gearAction(helm('helm_int_5','int','hp'),[life]),'show');
+  assert.equal(gearAction(helm('helm_str_5','str','hp'),[life]),'show');
+  const pool = combinedStats(['base:helm_int_5','base:helm_str_5']);
+  for (const stat of ['hp','localEsPct','localArmorPct']) assert.ok(pool.has(stat));
+  assert.ok(!pool.has('localEvasionPct'));
+
+  const either = {...life,mods:[{stat:'localEsPct',maxTier:1},{stat:'localArmorPct',maxTier:1}],count:1};
+  const rules = [es,life,either];
+  assert.deepEqual(sanitizeGearRules({strict:rules},['strict']),{strict:rules});
+  assert.deepEqual(importFilter(exportFilter('strict',{},rules),LOOT_FILTER_ORDER).gear,rules);
+  for (const also of [[],['base:missing'],['base:helm_int_5'],'base:helm_str_5',null]) {
+    assert.equal(importFilter(exportFilter('strict',{},[{...life,also}]),LOOT_FILTER_ORDER),undefined);
+  }
+
+  const hide = {action:'hide',target:'base:helm_int_5',also:['base:helm_str_5'],mods:[]};
+  const show = {action:'show',target:'base:helm_int_5',mods:[]};
+  assert.deepEqual(placeRule([life],hide),[life,hide]);
+  assert.deepEqual(placeRule([show],hide),[hide]);
+  assert.deepEqual(placeRule([hide],show),[show,hide]);
+  assert.equal(shadowedBy([hide,show],1),0);
+  assert.equal(shadowedBy([show,hide],1),-1);
+});
+
 test('new rules take effect without disabling more specific ones', async () => {
   const { placeRule, shadowedBy, sanitizeGearRules } = await load('data/lootFilter');
   const [spine,hideBows] = bowRules;

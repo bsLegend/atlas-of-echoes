@@ -1092,6 +1092,14 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 .gf-tile.gf-is-hide .gf-icon { filter: grayscale(1); opacity: .5; }
 .gf-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; border: 1px solid #475569; border-radius: 4px; background: #000; font-size: 18px; }
 .gf-icon img { width: 100%; height: 100%; object-fit: cover; }
+.gf-icons { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.gf-build .gf-icons { flex-direction: row; }
+.gf-never { padding: 6px 10px; border-top: 1px solid var(--line); }
+.gf-hint { margin-bottom: 8px; }
+.gf-target { display: inline-block; margin: 0 4px 3px 0; padding: 2px 7px; font-weight: 600; color: #fff; background: #16384c; border: 1px solid var(--cyan); border-radius: 3px; }
+.gf-target:hover { border-color: #fb7185; }
+.gf-target span { color: #fda4af; }
+.gf-chips .gf-partial { border-style: dashed; border-color: #64748b; }
 .gf-str .gf-icon { border-color: #f87171; }
 .gf-dex .gf-icon { border-color: #4ade80; }
 .gf-int .gf-icon { border-color: #60a5fa; }
@@ -1110,7 +1118,7 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 .gf-seg { display: flex; flex-wrap: wrap; gap: 3px; }
 .gf-x { padding: 4px 8px; color: #fda4af; }
 .gf-build { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 9px 10px; border-top: 1px solid var(--gold); background: var(--glass); }
-.gf-build > span:first-child:not(.gf-icon) { flex: 1; color: #94a3b8; }
+.gf-build > span:first-child:not(.gf-icons) { flex: 1; color: #94a3b8; }
 .gf-draft { flex: 1; min-width: 0; max-height: 76px; overflow-y: auto; }
 .gf-draft strong { color: #fff; font-size: 13px; }
 .gf-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

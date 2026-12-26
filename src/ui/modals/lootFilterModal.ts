@@ -122,7 +122,7 @@ export function editLootFilter(button:HTMLElement) {
   };
   if (arg.startsWith('g-')) {
     const next = editGear(arg,id,gear[preset] || []);
-    if (['g-step','g-pick','g-edit','g-save','g-cancel'].includes(arg)) search().value = '';
+    if (['g-step','g-open','g-edit','g-save','g-cancel'].includes(arg)) search().value = '';
     if (!next) {
       draw(true);
       refocus();

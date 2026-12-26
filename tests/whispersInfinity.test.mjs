@@ -93,13 +93,16 @@ test('each corrected wheel requires two points from its entry minor',()=>{
     51108,24716,64355,59976,21413,41305,49445,13703,58831,65273,24324,38922,22133,51748,34973,63944,20832,
     26023,55027,32932,5126,13922,36859,26564,
     21634,5289,61981,24256,7918,22356,56276,1340,50690,64226,21389,38849,58032,13935,50842,
-    21602,15852,44824,2275,17608,42649,45608]){
+    21602,15852,44824,2275,17608,42649,45608,
+    55772,59866,45350,41119,529]){
     const wheel=nodes.filter(n=>n.wheelId===nodes[id].wheelId);
     const entry=wheel.find(n=>n.type==='minor' && n.links.some(i=>nodes[i].wheelId!==n.wheelId));
     const path=passivePath(new Set([entry.id]),id);
     assert.equal(path.length,3,nodes[id].name);
     assert.equal(nodes[path[1]].type,'minor');
   }
+  for(const entry of [3469,30679])
+    assert.deepEqual(passivePath(new Set([entry]),59866),[entry,6383,4656,59866]);
   // These inner rings hang off an outer ring minor.
   for(const [entry,middle,id] of [[36226,40705,21460],[33374,7609,7069]])
     assert.deepEqual(passivePath(new Set([entry]),id),[entry,middle,id]);

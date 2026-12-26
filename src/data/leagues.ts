@@ -322,7 +322,7 @@ export function rollSyndicateSequence(tier: 'basic' | 'warlock' | 'vanguard' | '
   };
 }
 
-export const DELIRIUM_REWARD_TYPES = ['Currency','Weapons','Armor','Jewellery','Unique','Gems','Maps','League Fragments'];
+export const DELIRIUM_REWARD_TYPES = ['Currency','Weapons','Armor','Jewellery','Unique','Gems','League Fragments'];
 export const DELIRIUM_ORBS = {
   delirium_orb_currency:'Currency', delirium_orb_unique:'Unique', delirium_orb_gem:'Gems',
   delirium_orb_map:'Maps & Fragments', delirium_orb_gear:'Gear'

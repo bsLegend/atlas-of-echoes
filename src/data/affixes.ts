@@ -141,7 +141,6 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
 
 export function family(stat:string, weapon?:string) {
   if (weapon==='wand_1h') return wandFamily(stat);
-  if (stat.endsWith('Level') || stat === 'skillLvl') return 'skillLevel';
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return 'physConversion';
   return stat;
 }

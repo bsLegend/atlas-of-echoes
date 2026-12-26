@@ -331,6 +331,5 @@ export function wandFamily(stat:string) {
   if (['spellDamage','fireSpellPct','coldSpellPct','lightSpellPct'].includes(stat)) return 'wandDamage';
   if (['fireSpell','coldSpell','lightSpell'].includes(stat)) return 'wandSpellFlat';
   if (stat.endsWith('DotMulti')) return 'wandDot';
-  if (stat.endsWith('SpellLevel')) return 'wandElementLevel';
   return stat;
 }

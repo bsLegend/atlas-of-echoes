@@ -139,6 +139,25 @@ test('wand tiers use their own gates while staff caster ranges stay doubled',()=
   }
 });
 
+test('a fractured gem level excludes only that exact modifier on a Chaos reroll',t=>{
+  for (const [weaponType,baseId,stat,affixId] of [
+    ['sceptre_1h','driftwood_sceptre','spellLevel','skillLevel'],
+    ['wand_1h','spiraled_wand','physSpellLevel','wandElementLevel']
+  ]) {
+    const saved = normalizeItem({slot:'weapon',rarity:'rare',ilvl:100,weaponType,baseId,
+      mods:[{stat,affixId,kind:'prefix',tier:1,min:1,max:1,val:1,fractured:true}]});
+    assert.equal(saved.mods[0].affixId,stat);
+    // Fill the suffixes first, then pick the last available level prefixes.
+    const random = t.mock.method(Math,'random',()=>.999999);
+    applyOrbMutation(saved,'chaos');
+    random.mock.restore();
+    const levels = saved.mods.filter(m=>m.stat.endsWith('Level'));
+    assert.equal(levels.length,3,weaponType);
+    assert.equal(new Set(levels.map(m=>m.stat)).size,3);
+    assert.ok(levels.some(m=>m.stat===stat && m.fractured && m.val===1));
+  }
+});
+
 test('physical damage and accuracy roll independently on one local prefix',async t=>{
   const {fillAffixes} = await load('state/items');
   const bow = weapon('bow');

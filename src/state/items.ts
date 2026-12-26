@@ -318,7 +318,8 @@ function syncAffixes(it) {
     m.statKey = m.stat;
     attachModTags(it, m);
     m.id ||= m.stat;
-    if (it.weaponType==='wand_1h' || !m.affixId) m.affixId = family(m.stat,it.weaponType);
+    // Older saves grouped all gem levels under one affix ID, including fractured mods.
+    if (it.weaponType==='wand_1h' || !m.affixId || m.affixId==='skillLevel') m.affixId = family(m.stat,it.weaponType);
     if (m.sequence && typeof m.tier === 'string') { m.sequenceTier = m.tier; m.tier = 1; }
     m.tier ??= 3;
     m.min ??= m.val;

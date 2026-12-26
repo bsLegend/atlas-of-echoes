@@ -214,9 +214,9 @@ test('Doorkeeper Images use one chance per kill, then Pactspirit and Reflection 
 test('magnet retains captured currency through a dash and continuous movement', () => {
   for (const dt of [0.05, 1/60, 1/144]) {
     const drop = { x:0, y:0, age:1 };
-    const player = { x:400, y:0 };
+    const player = { x:700, y:0 };
     assert.equal(pullPickup(drop, player, dt, true), false);
-    player.x = 320;
+    player.x = 660;
     assert.equal(pullPickup(drop, player, dt, true), false);
     player.x += 800;
     let collected = false;

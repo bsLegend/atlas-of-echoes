@@ -85,3 +85,10 @@ test('older saves gain the key without losing one the player already assigned', 
   assert.equal(controls.inv, 'KeyZ');
   assert.equal(controls.pickup, '');
 });
+
+test('R&D Mods share the category of the Ancient Bone, the Base Mod does not', async () => {
+  const { CURRENCIES } = await load('data/currencies'), { EXP_MOD_IDS } = await load('data/leagues');
+  assert.equal(EXP_MOD_IDS.length, 4);
+  for (const id of EXP_MOD_IDS) assert.equal(CURRENCIES[id].tier, CURRENCIES.ancient_bone.tier, id);
+  assert.equal(CURRENCIES.base_mod.tier, 2);
+});

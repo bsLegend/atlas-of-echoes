@@ -1,6 +1,6 @@
 import { ARMOR_BASES } from '../../data/armorBases';
 import { bases as jewels, sizes, themes } from '../../data/jewels';
-import { covers, DEFENSE_NAMES, gearTargets, placeRule, RULE_LIMIT, shadowedBy, validGearRule, type GearRule } from '../../data/lootFilter';
+import { combinedStats, covers, DEFENSE_NAMES, gearTargets, placeRule, RULE_LIMIT, ruleTargets, shadowedBy, validGearRule, type GearRule } from '../../data/lootFilter';
 import { tagsForStats, type ModTag } from '../../data/modTags';
 import { STAT_META } from '../../data/statsMeta';
 import { isTwoHanded, WEAPON_BASES, weapons } from '../../data/weapons';
@@ -17,11 +17,11 @@ const actions: Record<Action, { icon:string; name:string; hint:string }> = {
 const tiers = ['Any','T1','T2+','T3+','T4+','T5+'];
 
 /** The rule being built. `editing` is the index of the saved rule it replaces. */
-let draft: { target:string; mods:GearRule['mods']; count?:number; editing?:number };
+let draft: { targets:string[]; mods:GearRule['mods']; count?:number; editing?:number };
 let step: Step, type = '', lastView = '';
 
 export function resetGear() {
-  draft = { target:'', mods:[] };
+  draft = { targets:[], mods:[] };
   step = 'type';
   type = lastView = '';
 }
@@ -63,7 +63,8 @@ const name = (id:string) => gearTargets().get(id).name;
 const shortName = (id:string) => name(id).replace(/^Any (?!gear)/,'').replace(' Cluster Jewel',' Cluster');
 const label = (stat:string) => stat === 'effect' ? 'Increased effect of small passives'
   : stat === 'hybridSpell' ? 'Increased Spell Damage and Maximum Mana' : (STAT_META[stat]?.label || stat).replace(/^to /,'');
-const isJewel = (id:string) => covers('slot:jewel',id);
+const onlyJewels = (ids:string[]) => ids.length > 0 && ids.every(id => covers('slot:jewel',id));
+const names = (rule:GearRule) => ruleTargets(rule).map(name).join(', ');
 const details = new Map(gearBases.map(b => [b.id, b]));
 const detail = (id:string) => details.get(id.startsWith('cluster:') ? 'cluster_'+id.slice(8) : id.replace('base:',''));
 
@@ -80,28 +81,37 @@ function icon(id:string) {
   return `<span class="gf-icon"><img src="${src}" alt="" data-img-fallback="next"><span style="display:none">${fallback}</span></span>`;
 }
 
+const decidedBy = (id:string, rules:GearRule[]) => rules.findIndex(r => !r.mods.length && ruleTargets(r).some(t => covers(t,id)));
+
+/** One icon per kind of item, so three helmets share one. */
+function icons(ids:string[]) {
+  const kinds = [...new Set(ids.map(icon))];
+  return `<span class="gf-icons">${kinds.slice(0,3).join('')}${kinds.length > 3 ? `<small>+${kinds.length-3}</small>` : ''}</span>`;
+}
+
 /** Icons for the rules on this tile, or a faded one when a broader rule decides it. */
 function badges(id:string, rules:GearRule[], exact:boolean) {
-  const own = rules.filter(r => exact ? r.target === id : covers(id,r.target));
+  const own = rules.filter(r => ruleTargets(r).some(t => exact ? t === id : covers(id,t)));
   if (own.length) return Object.keys(actions).map((a:Action) => {
     const count = own.filter(r => r.action === a).length;
     return count ? `<i class="gf-badge gf-${a}" title="${count} ${actions[a].name} rule${count > 1 ? 's' : ''}">${actions[a].icon}${count > 1 ? count : ''}</i>` : '';
   }).join('');
-  const i = rules.findIndex(r => !r.mods.length && covers(r.target,id));
-  return i < 0 ? '' : `<i class="gf-badge gf-inherited gf-${rules[i].action}" title="From rule ${i+1}: ${actions[rules[i].action].name} ${name(rules[i].target)}">${actions[rules[i].action].icon}</i>`;
+  const i = decidedBy(id,rules);
+  return i < 0 ? '' : `<i class="gf-badge gf-inherited gf-${rules[i].action}" title="From rule ${i+1}: ${actions[rules[i].action].name} ${names(rules[i])}">${actions[rules[i].action].icon}</i>`;
 }
 
 function tile(id:string, rules:GearRule[], exact = true) {
   const info = detail(id);
   const defense = /^(?:armor:\w+:|base:\w+?_)(str|dex|int)(?:_\d)?$/.exec(id)?.[1];
-  const decided = rules.find(r => !r.mods.length && covers(r.target,id))?.action;
+  const decided = rules[decidedBy(id,rules)]?.action;
   const more = !exact && sections(id).length;
   const sub = !info || id.startsWith('cluster:') ? '' :
     `<small>iLvl ${info.minILvl}${info.maxILvl ? '–'+info.maxILvl : '+'}</small><small>${info.stats[0].replace('Physical Damage:','Phys').replace('Energy Shield:','ES').replace(':','')}</small>`;
   const text = !exact ? shortName(id) : id.startsWith('armor:') ? 'Any '+DEFENSE_NAMES[defense]
     : id.startsWith('cluster:') ? themes[id.slice(8)].label : name(id);
-  const chosen = draft.target === id || (!exact && type === id);
-  return button('pick', id, `${icon(id)}<span class="gf-name">${text}${sub}</span>
+  const inside = more ? draft.targets.filter(t => covers(id,t)).length : 0;
+  const chosen = inside > 0 || draft.targets.includes(id);
+  return button(more ? 'open' : 'pick', id, `${icon(id)}<span class="gf-name">${text}${sub}${inside ? `<small>${inside} selected</small>` : ''}</span>
     <span class="gf-badges">${badges(id,rules,exact)}</span>${more ? '<span class="gf-more" aria-hidden="true">›</span>' : ''}`,
     `gf-tile ${defense ? 'gf-'+defense : ''} ${decided ? 'gf-is-'+decided : ''}`,
     `aria-pressed="${chosen}" title="${[name(id),...(info ? [...info.stats,...info.implicits] : [])].join('\n')}"`);
@@ -115,7 +125,7 @@ function typeView(rules:GearRule[]) {
 }
 
 function baseView(rules:GearRule[]) {
-  return section('All', tile(type,rules)) + sections(type).map(([title,ids]) =>
+  return '<p class="gf-hint">Select as many bases as you like, also from other item types.</p>' + section('All', tile(type,rules)) + sections(type).map(([title,ids]) =>
     section(title, ids.map(id => tile(id,rules)).join(''))).join('');
 }
 
@@ -137,15 +147,23 @@ function modGroup(stat:string) {
   return modGroups.find(([,wanted]) => wanted.some(t => tags.includes(t)))?.[0] || 'Other';
 }
 
-const modLimit = () => isJewel(draft.target) ? 4 : 6;
+const modLimit = () => onlyJewels(draft.targets) ? 4 : 6;
+
+/** Selected targets that can never roll enough of the picked mods. */
+function impossible() {
+  const needed = draft.count ?? draft.mods.length;
+  return draft.targets.filter(id => draft.mods.filter(m => gearTargets().get(id).stats.has(m.stat)).length < needed);
+}
 
 function modView(terms:string[]) {
   const picked = new Set(draft.mods.map(m => m.stat));
   const full = picked.size >= modLimit();
-  const stats = [...gearTargets().get(draft.target).stats].filter(s => terms.every(t => label(s).toLowerCase().includes(t)))
+  const { targets } = draft;
+  const rollable = (stat:string) => targets.filter(id => gearTargets().get(id).stats.has(stat));
+  const stats = [...combinedStats(targets)].filter(s => terms.every(t => label(s).toLowerCase().includes(t)))
     .sort((a,b) => label(a).localeCompare(label(b)));
   const chosen = draft.mods.map(m => `<div class="gf-mod"><strong>${label(m.stat)}</strong>
-    ${isJewel(draft.target) ? '' : `<span class="gf-seg" role="group" aria-label="Tier of ${label(m.stat)}">${tiers.map((t,i) =>
+    ${onlyJewels(targets) ? '' : `<span class="gf-seg" role="group" aria-label="Tier of ${label(m.stat)}">${tiers.map((t,i) =>
       button('tier', i+':'+m.stat, t, '', `aria-pressed="${m.maxTier === i}" title="${i ? i === 1 ? 'Only the best tier' : `Tier ${i} or better` : 'Any tier'}"`)).join('')}</span>`}
     ${button('mod',m.stat,'✕','gf-x',`aria-label="Remove ${label(m.stat)}"`)}</div>`).join('');
   const need = draft.mods.length < 2 ? '' : `<div class="gf-mod"><span>How many of these must an item have?</span>
@@ -153,11 +171,18 @@ function modView(terms:string[]) {
       const last = i === draft.mods.length-1;
       return button('count', last ? '' : i+1, last ? 'All' : 'At least '+(i+1), '', `aria-pressed="${(draft.count ?? '') === (last ? '' : i+1)}"`);
     }).join('')}</span></div>`;
+  const partial = stats.some(s => rollable(s).length < targets.length);
+  const chip = (s:string) => {
+    const on = rollable(s);
+    const some = on.length < targets.length;
+    return button('mod', s, label(s) + (some ? ` <small>${on.length} of ${targets.length}</small>` : ''), some ? 'gf-partial' : '',
+      `aria-pressed="${picked.has(s)}" ${some ? `title="Only on ${on.map(name).join(', ')}"` : ''} ${full && !picked.has(s) ? 'disabled' : ''}`);
+  };
   return `<div class="gf-group gf-picked"><h4>Required mods · ${picked.size} / ${modLimit()}</h4>${chosen + need || '<p>None. The rule matches with any mods. Pick mods below to narrow it down. T1 is the best tier.</p>'}</div>`
+    + (partial ? `<p class="gf-hint">You selected ${targets.length} item types or bases. A dashed mod can only roll on some of them.</p>` : '')
     + ['Notables',...modGroups.map(([title]) => title),'Other'].map(title => {
       const own = stats.filter(s => modGroup(s) === title);
-      return own.length ? `<div class="gf-group"><h4>${title}</h4><div class="gf-chips">${own.map(s =>
-        button('mod', s, label(s), '', `aria-pressed="${picked.has(s)}" ${full && !picked.has(s) ? 'disabled' : ''}`)).join('')}</div></div>` : '';
+      return own.length ? `<div class="gf-group"><h4>${title}</h4><div class="gf-chips">${own.map(chip).join('')}</div></div>` : '';
     }).join('') + (stats.length ? '' : '<p class="gf-empty">No mod has that name.</p>');
 }
 
@@ -167,27 +192,31 @@ const needText = (mods:GearRule['mods'], count?:number) => mods.length < 2 ? '' 
   `<small>Needs ${!count || count >= mods.length ? 'all of' : `at least ${count} of`}</small>`;
 
 function builder(rules:GearRule[]) {
-  const { target, mods, count, editing } = draft;
+  const { targets, mods, count, editing } = draft;
   const edited = rules[editing]?.action;
+  const never = impossible();
+  const warning = never.length ? `<div class="gf-never gf-warn">⚠ Never matches ${never.map(name).join(', ')}, which cannot roll ${draft.count ? 'enough' : 'all'} of these mods.</div>` : '';
   const full = editing === undefined && rules.length >= RULE_LIMIT;
-  const text = !target ? '<span>Pick an item above, then choose what happens to it.</span>'
-    : `${icon(target)}<div class="gf-draft"><strong>${editing === undefined ? '' : `Rule ${editing+1} · `}${name(target)}</strong>
-      <div>${mods.length ? needText(mods,count)+mods.map(m => modText(m,isJewel(target))).join('') : '<small>With any mods</small>'}</div></div>`;
-  return `<div class="gf-build">${text}<div class="gf-actions">
-    ${editing === undefined ? '' : button('cancel','','Cancel','arpg-btn')}
-    ${target && step !== 'mods' ? button('step','mods',mods.length ? 'Change mods' : '+ Require mods','arpg-btn') : ''}
+  const text = !targets.length ? '<span>Pick one or more items above, then choose what happens to them.</span>'
+    : `${icons(targets)}<div class="gf-draft">${editing === undefined ? '' : `<strong>Rule ${editing+1}</strong> `}${targets.map(id =>
+        button('pick',id,`${name(id)} <span aria-hidden="true">✕</span>`,'gf-target',`aria-label="Deselect ${name(id)}"`)).join('')}
+      <div>${mods.length ? needText(mods,count)+mods.map(m => modText(m,onlyJewels(targets))).join('') : '<small>With any mods</small>'}</div></div>`;
+  return `${warning}<div class="gf-build">${text}<div class="gf-actions">
+    ${targets.length || editing !== undefined ? button('cancel','',editing === undefined ? 'Clear' : 'Cancel','arpg-btn') : ''}
+    ${targets.length && step !== 'mods' ? button('step','mods',mods.length ? 'Change mods' : '+ Require mods','arpg-btn') : ''}
     ${Object.entries(actions).map(([a,{icon,name,hint}]) =>
-      button('save', a, `${icon} ${name}`, `gf-act gf-${a}`, `title="${full ? 'Rule limit reached' : hint}" ${edited ? `aria-pressed="${edited === a}"` : ''} ${target && !full ? '' : 'disabled'}`)).join('')}
+      button('save', a, `${icon} ${name}`, `gf-act gf-${a}`, `title="${full ? 'Rule limit reached' : hint}" ${edited ? `aria-pressed="${edited === a}"` : ''} ${targets.length && !full ? '' : 'disabled'}`)).join('')}
     </div></div>`;
 }
 
 function ruleCard(rule:GearRule, i:number, rules:GearRule[]) {
   const { icon:sign, name:verb } = actions[rule.action];
   const blocker = shadowedBy(rules,i);
-  const about = `rule ${i+1}, ${verb} ${name(rule.target)}`;
+  const about = `rule ${i+1}, ${verb} ${names(rule)}`;
+  const targets = ruleTargets(rule);
   return `<li class="gf-rule gf-is-${rule.action} ${blocker < 0 ? '' : 'gf-dead'}" ${draft.editing === i ? 'aria-current="true"' : ''}>
-    ${button('edit', i, `<b class="gf-num">${i+1}</b>${icon(rule.target)}<span class="gf-name"><em class="gf-${rule.action}">${sign} ${verb}</em>
-      <strong>${name(rule.target)}</strong>${needText(rule.mods,rule.count)}${rule.mods.map(m => modText(m,isJewel(rule.target))).join('')}
+    ${button('edit', i, `<b class="gf-num">${i+1}</b>${icons(targets)}<span class="gf-name"><em class="gf-${rule.action}">${sign} ${verb}</em>
+      ${targets.map(id => `<strong>${name(id)}</strong>`).join('')}${needText(rule.mods,rule.count)}${rule.mods.map(m => modText(m,onlyJewels(targets))).join('')}
       ${blocker < 0 ? '' : `<small class="gf-warn">⚠ No effect. Rule ${blocker+1} already decides these items.</small>`}</span>`, 'gf-open', `aria-label="Edit ${about}"`)}
     <span class="gf-tools">${button('up',i,'▲','',`aria-label="Move up ${about}" title="Higher priority" ${i ? '' : 'disabled'}`)}
       ${button('down',i,'▼','',`aria-label="Move down ${about}" title="Lower priority" ${i === rules.length-1 ? 'disabled' : ''}`)}
@@ -207,7 +236,7 @@ export function drawGear(list:HTMLElement, rules:GearRule[], terms:string[], pre
   const pickedHeight = () => list.querySelector('.gf-picked')?.clientHeight || 0;
   const before = pickedHeight();
   const steps: [Step,string,boolean][] = [
-    ['type','Item type',true], ['base',type ? shortName(type)+' bases' : 'Base',!!type], ['mods','Mods (optional)',!!draft.target]
+    ['type','Item type',true], ['base',type ? shortName(type)+' bases' : 'Base',!!type], ['mods','Mods (optional)',draft.targets.length > 0]
   ];
   list.innerHTML = `<div class="gf-main">
       <div class="gf-steps">${steps.map(([id,text,open],i) =>
@@ -229,12 +258,17 @@ export function editGear(arg:string, id:string, rules:GearRule[]): GearRule[] | 
   const i = Number(id);
   switch (arg) {
     case 'g-step': step = id as Step; break;
+    case 'g-open':
+      type = id;
+      step = 'base';
+      break;
     case 'g-pick': {
-      const stats = gearTargets().get(id).stats;
-      draft.target = id;
-      draft.mods = draft.mods.filter(m => stats.has(m.stat)).slice(0,modLimit()).map(m => isJewel(id) ? {...m,maxTier:0} : m);
-      type = typeOf(id);
-      step = type ? 'base' : 'type';
+      // A broader choice replaces the narrower ones inside it, and the other way round.
+      draft.targets = draft.targets.includes(id) ? draft.targets.filter(t => t !== id)
+        : [...draft.targets.filter(t => !covers(id,t) && !covers(t,id)),id];
+      const stats = combinedStats(draft.targets), jewels = onlyJewels(draft.targets);
+      draft.mods = draft.mods.filter(m => stats.has(m.stat)).slice(0,modLimit()).map(m => jewels ? {...m,maxTier:0} : m);
+      if (!draft.targets.length && step === 'mods') step = type ? 'base' : 'type';
       break;
     }
     case 'g-mod':
@@ -248,23 +282,25 @@ export function editGear(arg:string, id:string, rules:GearRule[]): GearRule[] | 
     }
     case 'g-count': draft.count = i || undefined; break;
     case 'g-edit': {
-      const { target, mods, count } = rules[i];
-      draft = { target, mods, count, editing:i };
-      type = typeOf(target);
+      const { mods, count } = rules[i];
+      draft = { targets:ruleTargets(rules[i]), mods, count, editing:i };
+      type = typeOf(draft.targets[0]);
       step = mods.length ? 'mods' : type ? 'base' : 'type';
       break;
     }
     case 'g-cancel':
-      draft = { target:'', mods:[] };
+      draft = { targets:[], mods:[] };
       step = type ? 'base' : 'type';
       break;
     case 'g-save': {
-      const rule: GearRule = { action:id as Action, target:draft.target, mods:draft.mods };
+      const [target,...also] = draft.targets;
+      const rule: GearRule = { action:id as Action, target, mods:draft.mods };
+      if (also.length) rule.also = also;
       if (draft.count < draft.mods.length) rule.count = draft.count;
       const { editing } = draft;
       if (!validGearRule(rule) || (editing === undefined && rules.length >= RULE_LIMIT)) return;
-      // Keep the target selected so the next rule for this family is one click away.
-      draft = { target:draft.target, mods:[] };
+      // Stay on the same bases page, ready for the next rule.
+      draft = { targets:[], mods:[] };
       step = type ? 'base' : 'type';
       return editing === undefined ? placeRule(rules,rule) : rules.map((r,n) => n === editing ? rule : r);
     }

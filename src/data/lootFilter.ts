@@ -110,6 +110,7 @@ export function sanitizeOverrides(raw: unknown, presets: string[]) {
 export interface GearRule {
   action: 'highlight' | 'show' | 'hide';
   target: string;
+  also?: string[]; // Further targets. An item needs to match only one of them.
   count?: number; // Minimum matching stats. Omit to require all selected mods.
   mods: { stat:string; maxTier:number }[];
 }
@@ -179,7 +180,7 @@ export function gearAction(entry, rules?:GearRule[]) {
   if (!it) return;
   // Only an explicit, unrestricted All jewels rule overrides the Uniques tab.
   if (it.rarity === 'unique') {
-    if (it.slot === 'jewel') return rules.find(r => r.target === 'slot:jewel' && !r.mods.length)?.action;
+    if (it.slot === 'jewel') return rules.find(r => !r.mods.length && ruleTargets(r).includes('slot:jewel'))?.action;
     return;
   }
   const slot = slotName(it.slot);
@@ -190,8 +191,8 @@ export function gearAction(entry, rules?:GearRule[]) {
     if (slot === 'offhand') matching.push('offhand:'+it.offhandType);
     if (it.defenseBase) matching.push('armor:'+slot+':'+it.defenseBase);
   }
-  for (const {action,target,mods,count = mods.length} of rules) {
-    if (!matching.includes(target)) continue;
+  for (const {action,target,also,mods,count = mods.length} of rules) {
+    if (!matching.includes(target) && !also?.some(t => matching.includes(t))) continue;
     let needed = count;
     for (let i = 0; needed > 0 && needed <= mods.length - i; i++) {
       const {stat,maxTier} = mods[i];
@@ -203,30 +204,44 @@ export function gearAction(entry, rules?:GearRule[]) {
   }
 }
 
+export const ruleTargets = (rule:Pick<GearRule,'target'|'also'>) => rule.also ? [rule.target,...rule.also] : [rule.target];
+
+/** Every mod that at least one of these targets can roll. */
+export function combinedStats(ids:string[]) {
+  return new Set(ids.flatMap(id => [...gearTargets().get(id)?.stats || []]));
+}
+
 export function covers(broad:string, narrow:string) {
   return broad === narrow || !!gearTargets().get(narrow)?.within.includes(broad);
 }
+
+const coversRule = (broad:GearRule, narrow:GearRule) =>
+  ruleTargets(narrow).every(n => ruleTargets(broad).some(b => covers(b,n)));
+const overlaps = (a:GearRule, b:GearRule) =>
+  ruleTargets(a).some(x => ruleTargets(b).some(y => covers(x,y) || covers(y,x)));
 
 /** Index of the earlier rule that already decides everything this rule could match, or -1. */
 export function shadowedBy(rules:GearRule[], index:number) {
   const rule = rules[index];
   // An unrestricted All jewels rule also decides unique jewels, which broader rules skip.
-  const jewels = rule.target === 'slot:jewel' && !rule.mods.length;
-  return rules.findIndex((r,i) => i < index && !r.mods.length && (jewels ? r.target === rule.target : covers(r.target,rule.target)));
+  const jewels = !rule.mods.length && ruleTargets(rule).includes('slot:jewel');
+  return rules.findIndex((r,i) => i < index && !r.mods.length && coversRule(r,rule) && (!jewels || ruleTargets(r).includes('slot:jewel')));
 }
 
 /**
  * Add a rule where it takes effect without disabling more specific ones.
  * Rules with mods go on top. Rules without go below narrower rules and rules with mods.
- * A rule with the same item and mods is replaced.
+ * A rule with the same mods is replaced when the new one lists all of its targets.
  */
 export function placeRule(rules:GearRule[], rule:GearRule) {
-  const same = (r:GearRule) => JSON.stringify([r.target,r.mods,r.count]) === JSON.stringify([rule.target,rule.mods,rule.count]);
-  const next = rules.filter(r => !same(r));
+  const listed = ruleTargets(rule);
+  const replaced = (r:GearRule) => JSON.stringify([r.mods,r.count]) === JSON.stringify([rule.mods,rule.count])
+    && ruleTargets(r).every(t => listed.includes(t));
+  const next = rules.filter(r => !replaced(r));
   let at = 0;
   if (!rule.mods.length) for (const [i,r] of next.entries()) {
-    if (!r.mods.length && covers(r.target,rule.target)) break;
-    if (covers(rule.target,r.target) || (r.mods.length && covers(r.target,rule.target))) at = i+1;
+    if (!r.mods.length && coversRule(r,rule)) break;
+    if (r.mods.length ? overlaps(r,rule) : coversRule(rule,r)) at = i+1;
   }
   next.splice(at,0,rule);
   return next;
@@ -234,10 +249,15 @@ export function placeRule(rules:GearRule[], rule:GearRule) {
 
 export const RULE_LIMIT = 200;
 export function validGearRule(rule:GearRule) {
-  const target = gearTargets().get(rule?.target);
-  return !!target && Object.keys(rule).length === (rule.count === undefined ? 3 : 4) && ['highlight','show','hide'].includes(rule.action) &&
+  if (!gearTargets().has(rule?.target)) return false;
+  const { also } = rule;
+  if (also !== undefined && (!Array.isArray(also) || !also.length)) return false;
+  const ids = ruleTargets(rule);
+  if (new Set(ids).size !== ids.length || !ids.every(id => gearTargets().has(id))) return false;
+  const stats = combinedStats(ids);
+  return Object.keys(rule).length === 3 + Number(rule.count !== undefined) + Number(also !== undefined) && ['highlight','show','hide'].includes(rule.action) &&
     Array.isArray(rule.mods) && rule.mods.length <= 6 &&
-    rule.mods.every(m => target.stats.has(m?.stat) && Object.keys(m).length === 2 && Number.isInteger(m.maxTier) && m.maxTier >= 0 && m.maxTier <= 5) &&
+    rule.mods.every(m => stats.has(m?.stat) && Object.keys(m).length === 2 && Number.isInteger(m.maxTier) && m.maxTier >= 0 && m.maxTier <= 5) &&
     (rule.count === undefined || (Number.isInteger(rule.count) && rule.count >= 1 && rule.count <= rule.mods.length &&
       new Set(rule.mods.map(m => m.stat)).size === rule.mods.length));
 }
@@ -250,7 +270,8 @@ const localDefenses = {
 function upgradeGearRules(rules) {
   return !Array.isArray(rules) ? rules : rules.map(rule => {
     const stats = gearTargets().get(rule?.target)?.stats;
-    if (!stats || !Array.isArray(rule.mods)) return rule;
+    // Rules with several targets are newer than the rename.
+    if (!stats || rule.also || !Array.isArray(rule.mods)) return rule;
     return {...rule, mods:rule.mods.map(m => !stats.has(m?.stat) && stats.has(localDefenses[m?.stat])
       ? {...m,stat:localDefenses[m.stat]} : m)};
   });

@@ -364,7 +364,7 @@ export const audio = {
     src.start(t, offset, safeDur + 0.02); src.stop(t + safeDur + 0.02);
   },
   playCurrencyDrop(id: string) {
-    if (id === 'annulment') this.playT1Drop();
+    if (id === 'annulment' || id === 'essence') this.playT1Drop();
     else if (shouldPlayCurrencySound(id)) this.playDrop(CURRENCIES[id].tier);
   },
   playItemUse(tier = 4) {

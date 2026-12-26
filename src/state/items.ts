@@ -239,6 +239,7 @@ function rollAffixTier(tiers: EquipmentTier[], bias: number) {
 export function addEssenceAffix(it) {
   const wanted = it.slot === 'weapon' ? (it.tags?.includes('caster') ? ['spellDamage'] : ['localPhys'])
     : it.slot === 'amulet' || isRingSlot(it.slot) ? ['fireRes','coldRes','lightRes','chaosRes']
+    : it.defenseBase === 'int' ? ['localEsFlat']
     : it.offhandType === 'focus' ? ['es'] : ['hp'];
   const open = affixPool(it).filter(a => wanted.includes(a.stat) && a.tiers.some(t => t.minILvl <= it.itemLevel) && !it.mods.some(m => m.affixId === a.affixId));
   if (!open.length) return null;

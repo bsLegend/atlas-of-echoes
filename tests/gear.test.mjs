@@ -311,6 +311,17 @@ test('Regal preserves Magic rolls, adds one legal affix and matches its preview'
   }
 });
 
+test('Star Essence guarantees local Energy Shield on ES bases and Life on other armour',()=>{
+  for (const slot of ['helm','chest','gloves','boots','offhand']) {
+    for (const defenseBase of ['int','str','dex']) {
+      const item=makeItem(slot,'normal',84,0,{defenseBase,...(slot==='offhand' && {offhandType:'shield'})});
+      assert.ok(applyOrbMutation(item,'essence').ok);
+      assert.equal(item.mods[0].stat,defenseBase==='int'?'localEsFlat':'hp');
+      if (defenseBase==='int') assert.ok(item.stats.es>item.baseEs);
+    }
+  }
+});
+
 test('currency weights and bonus rolls preserve the requested scarcity',async t=>{
   const { balanceBonusOrb } = await load('data/currencies');
   let sample, call, common;
@@ -323,6 +334,8 @@ test('currency weights and bonus rolls preserve the requested scarcity',async t=
     const {curId}=rollCurrency(1);
     counts[curId]=(counts[curId]||0)+1;
   }
+  assert.ok(counts.annulment>0);
+  assert.equal(counts.essence,counts.annulment);
   for (const [id,weight] of Object.entries({regal:36,alchemy:36,chaos:31/6,exalted:28/3,vaal:8/5}))
     assert.ok(Math.abs(counts[id]-weight*100)<=1,id);
   for (const [id,factor] of Object.entries({chaos:6,exalted:3,vaal:5})) {

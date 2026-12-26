@@ -66,7 +66,8 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
   const divCut = volVaalCut + DIVINE_DROP_WEIGHT * divMult;
   const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
-  const exCut = annulCut + 28 / ORB_RARITY_FACTOR.exalted * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
+  const essenceCut = annulCut + DIVINE_DROP_WEIGHT * divMult;
+  const exCut = essenceCut + 28 / ORB_RARITY_FACTOR.exalted * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
   const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
   const coreCut = vaalCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
   const chaosCut = coreCut + 31 / ORB_RARITY_FACTOR.chaos * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
@@ -81,6 +82,7 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['\uE106 VOLATILE VAAL ORB DROPPED! \uE106', 'text-red-400']; }
   else if (roll < divCut)     { curId = 'divine'; amt = 1; alert = ['✦ DIVINE ORB DROPPED! ✦', 'text-amber-100']; }
   else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
+  else if (roll < essenceCut) { curId = 'essence'; amt = 1; }
   else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
   else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
   else if (roll < coreCut)    { curId = 'energy_core'; amt = 1; }

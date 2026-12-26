@@ -160,11 +160,13 @@ export const LEGION_REWARDS = {
 // Overrealm bonuses use percentage points, like the Atlas travel nodes.
 export const OVERREALM_MAP_FRACTION = 0.5;
 export const OVERREALM_DAMAGE_MULT = { mob: 0.5, boss: 0.7 };
+/** Share of a floor's monsters that must fall before the player may move on. */
+export const OVERREALM_CONTAIN_SHARE = 0.54;
 export const OVERREALM_FLOORS = [
-  { seconds: 22, secondShadow: 25, advance: 72, life: 1.00 },
-  { seconds: 20, secondShadow: 50, advance: 52, life: 1.15 },
-  { seconds: 18, secondShadow: 100, advance: 28, life: 1.30 },
-  { seconds: 16, secondShadow: 100, advance: 0,  life: 1.45 }
+  { seconds: 27, secondShadow: 25, advance: 72, life: 1.00 },
+  { seconds: 25, secondShadow: 50, advance: 52, life: 1.15 },
+  { seconds: 23, secondShadow: 100, advance: 28, life: 1.30 },
+  { seconds: 21, secondShadow: 100, advance: 0,  life: 1.45 }
 ];
 export const SHADOW_QUALITIES = [
   { name:'Blue', weight:45, multiplier:1 },

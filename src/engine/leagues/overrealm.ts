@@ -4,7 +4,7 @@ import { restoreParent, suspendParent } from './sideArea';
 import type { Enemy, OverrealmRun } from '../../types';
 import { OVERREALM_BIOME } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { OVERREALM_DAMAGE_MULT, OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERREALM_FLOORS, OVERREALM_MAP_FRACTION, OVERREALM_SHADOWS, SHADOW_QUALITIES } from '../../data/leagues';
+import { OVERREALM_CONTAIN_SHARE, OVERREALM_DAMAGE_MULT, OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERREALM_FLOORS, OVERREALM_MAP_FRACTION, OVERREALM_SHADOWS, SHADOW_QUALITIES } from '../../data/leagues';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { saveGame } from '../../state/save';
@@ -139,7 +139,8 @@ function startFloor(run: OverrealmRun) {
   const lb = getLeagueBonuses(run.blessedPets);
   run.floor++;
   const floor = OVERREALM_FLOORS[run.floor - 1];
-  run.keeperChance = Math.min(30, 2 + lb.overrealmKeeperChance);
+  // The Doorkeeper always guards the way out of the last floor.
+  run.keeperChance = run.floor === OVERREALM_FLOORS.length ? 100 : Math.min(30, 2 + lb.overrealmKeeperChance);
   run.everyDoor = lb.overrealmEveryDoor;
   run.ordinaryQuantity = 0.9 * (100 - lb.overrealmPenalty) / 100;
   run.seconds = floor.seconds + (lb.overrealmTime || 0);
@@ -160,7 +161,7 @@ function startFloor(run: OverrealmRun) {
   runtime.totalMapMobs = runtime.enemies.length;
   run.floorKills = 0;
   const total = Math.max(1, runtime.totalMapMobs);
-  run.earlyFinishKills = Math.ceil(total * 0.6);
+  run.earlyFinishKills = Math.ceil(total * OVERREALM_CONTAIN_SHARE);
   run.shadowKills = [Math.ceil(total * 0.2)];
   const secondChance = floor.secondShadow + lb.overrealmSecondShadow
     + (dossier >= OVERREALM_DOSSIER.secondShadow.at ? 20 : 0);

@@ -70,7 +70,7 @@ const blockTiers = (ranges:number[][]): EquipmentTier[] => ranges.map(([min,max]
   tier:5-i, minILvl:[1,13,30,45,72][i], min, max, weight:[100,85,65,45,25][i]
 }));
 // Scales only the shield's own Chance to Block.
-const localBlockTiers = blockTiers([[10,14],[15,19],[20,24],[25,29],[30,35]]);
+export const localBlockTiers = blockTiers([[25,34],[35,44],[45,54],[55,64],[65,75]]);
 const spellBlockTiers = blockTiers([[6,7],[8,9],[10,11],[12,13],[14,15]]);
 const localDefensePct = [[15,26],[27,42],[43,62],[63,85],[86,110]];
 const localDefenseFlat = [[10,25],[26,55],[56,95],[96,150],[151,220]];

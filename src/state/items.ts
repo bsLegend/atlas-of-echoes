@@ -8,7 +8,7 @@ import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSi
 import type { ArmorBaseDef, Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { localDamageLabel } from '../data/statsMeta';
-import { affixPool, hybridPhysTiers, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, isLocalDefense, type EquipmentTier } from '../data/affixes';
+import { affixPool, hybridPhysTiers, localBlockTiers, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, isLocalDefense, type EquipmentTier } from '../data/affixes';
 import { armorById, armorDropPool, hasArmorBase } from '../data/armorBases';
 import { uniqueArmorBase, uniqueLocalKey } from '../data/uniqueArmorBases';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
@@ -201,6 +201,11 @@ function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
 export function rollAffixValue(it, mod) {
   if (mod.fractured) return;
   if (mod.bonus) rollAffixValue(it,mod.bonus);
+  // Saved shields retain their original bounds until the prefix is rerolled.
+  if (mod.stat === 'localBlockPct' && mod.source !== 'crafted' && !mod.desecrated && !mod.sequence) {
+    const tier = localBlockTiers.find(t => t.tier === mod.tier);
+    if (tier) { mod.min = tier.min; mod.max = tier.max; }
+  }
   const {min,max} = mod;
   const t = it.weaponType==='wand_1h' && wandTiers[mod.stat]?.find(t=>t.tier===mod.tier && t.min===min && t.max===max);
   if (t && t.highMin!=null) {

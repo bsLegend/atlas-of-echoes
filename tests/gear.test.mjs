@@ -1262,8 +1262,21 @@ test('local block is a prefix on every shield and on nothing else',()=>{
       if (!affix) continue;
       assert.equal(affix.kind,'prefix');
       assert.deepEqual(affix.tiers.map(t=>[t.tier,t.minILvl,t.min,t.max,t.weight]),
-        [[5,1,10,14,100],[4,13,15,19,85],[3,30,20,24,65],[2,45,25,29,45],[1,72,30,35,25]]);
+        [[5,1,25,34,100],[4,13,35,44,85],[3,30,45,54,65],[2,45,55,64,45],[1,72,65,75,25]]);
     }
+});
+
+test('a Divine Orb rerolls an older shield prefix within its new local block tier',()=>{
+  const it = makeItem('offhand','normal',84,0,{offhandType:'shield'});
+  it.rarity = 'rare';
+  it.mods = [{stat:'localBlockPct',kind:'prefix',tier:1,min:30,max:35,val:33}];
+  const copy = normalizeItem(JSON.parse(JSON.stringify(it)));
+  assert.equal(copy.mods[0].val,33);
+  applyOrbMutation(copy,'divine');
+  const mod = copy.mods[0];
+  assert.deepEqual([mod.tier,mod.min,mod.max],[1,65,75]);
+  assert.ok(mod.val>=65 && mod.val<=75);
+  assert.equal(copy.blockChance,Math.round(copy.baseBlock*(1+mod.val/100)));
 });
 
 test('flat block no longer rolls on shields, but older rolls survive a reload',()=>{

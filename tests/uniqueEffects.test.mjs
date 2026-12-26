@@ -466,7 +466,7 @@ const STAT_COVERED = {
   wasp_nest:['localPhys','localFlatChaos','localAps','localCrit'],
   atziri_disf:['localPhys','localFlatPhys','localAps'],
   brightbeak:['localAps'],
-  skin_loyal:['skillLvl','armorPct','evaPct','esPct'],
+  skin_loyal:['skillLvl','globalDefenses'],
   blackgleam:['convPhysToFire'],
   thousand_ribbons:['hp','mp','elemRes'],
   meginord_girdle:['physAttack'],

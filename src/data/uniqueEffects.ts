@@ -102,6 +102,8 @@ export const HIT_TAKEN_AS: Record<string, { from: string[]; to: string; pct: num
  * so `removed` drops old stand-ins, `added` fills in new stats and `raised` rescales old rolls.
  */
 export const UNIQUE_STAT_CHANGES: Record<string, { removed?: string[]; added?: string[]; raised?: Record<string, number> }> = {
+  skin_loyal:{ removed:['armorPct','evaPct','esPct'], added:['globalDefenses'] },
+  skin_lords:{ removed:['armorPct','evaPct','esPct'], added:['globalDefenses'] },
   marylene:{ removed:['crit'] },
   xoph_blood:{ removed:['convPhysToFire','convColdToFire','convLightToFire'] },
   reach_council:{ removed:['extraProj'] },

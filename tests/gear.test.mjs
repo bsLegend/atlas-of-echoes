@@ -1418,13 +1418,36 @@ test("Shavronne's Wrappings scales its own Energy Shield, including from older s
   assert.match(renderItemCardHtml(it),/Vaal Regalia[^]*Energy Shield: <b[^>]*>586</);
 });
 
-test('Solid River keeps its total and the Skins stay global',()=>{
+test('Solid River keeps its total',()=>{
   const river = normalizeItem({slot:'helm',rarity:'unique',fx:'solid_river',ilvl:84,stats:{es:446},rollRanges:{es:[396,496]}});
   assert.deepEqual([river.es,river.stats.localEsFlat,river.rollRanges.localEsFlat],[446,300,[250,350]]);
-  const skin = unique('skin_loyal');
-  const st = equippedStats({chest:skin}), none = equippedStats({});
-  assert.equal(skin.es,14);
-  for (const k of ['armorPct','evaPct','esPct']) assert.equal(st[k]-none[k],skin.stats[k]);
+});
+
+test('both Skins grant one fixed global modifier to all three defences on new and saved items',()=>{
+  for (const fx of ['skin_loyal','skin_lords']) {
+    const skin = unique(fx);
+    // Necromantic Aegis has no effect without a shield.
+    if (fx === 'skin_lords') skin.grantedKeystone = 45175;
+    const legacy = normalizeItem({...skin,
+      stats:{skillLvl:skin.stats.skillLvl,armorPct:85,evaPct:110,esPct:94},
+      rollRanges:{skillLvl:skin.rollRanges.skillLvl,armorPct:[80,122],evaPct:[80,122],esPct:[80,122]}});
+    assert.deepEqual(legacy.stats,skin.stats);
+    assert.deepEqual(legacy.rollRanges,skin.rollRanges);
+    assert.equal(legacy.grantedKeystone,skin.grantedKeystone);
+    assert.deepEqual(skin.rollRanges.globalDefenses,[100,100]);
+    assert.equal(skin.es,14);
+    const html = renderItemCardHtml(skin);
+    assert.equal(html.match(/100% increased Global Defences/g)?.length,1);
+    const helm = {slot:'helm',stats:{armor:100,eva:100,es:100}};
+    const st = equippedStats({chest:skin,helm});
+    const base = equippedStats({helm});
+    for (const k of ['armorPct','evaPct','esPct']) assert.equal(st[k]-base[k],100);
+    const withoutHelm = equippedStats({chest:skin});
+    const bare = equippedStats({});
+    for (const k of ['maxEs','armor','eva']) {
+      assert.equal(st[k]-withoutHelm[k],base[k]-bare[k]+100,k);
+    }
+  }
 });
 
 test('unique gloves with a base keep their global Attack Speed',()=>{

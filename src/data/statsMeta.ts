@@ -99,7 +99,7 @@ export const STAT_META = {
 };
 
 const gearLabels = {
-  globalDefenses:'%Increased Global Defenses',
+  globalDefenses:'%increased Global Defences',
   physAsExtraFire:'%of Physical Damage as Extra Fire Damage', physAsExtraCold:'%of Physical Damage as Extra Cold Damage',
   physAsExtraLight:'%of Physical Damage as Extra Lightning Damage',
   maxSacredWispsBonus:'to Maximum Number of Sacred Wisps', summonedSacredWispsBonus:'to Number of Sacred Wisps Summoned',

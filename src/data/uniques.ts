@@ -33,6 +33,8 @@ export const JIQUANI_RANGES: Record<string, [number, number]> = {
 
 // Exact rolls for uniques whose ranges differ from the usual spread around the listed value.
 export const UNIQUE_RANGES: Record<string, Record<string, [number, number]>> = {
+  skin_loyal:{ globalDefenses:[100,100] },
+  skin_lords:{ globalDefenses:[100,100] },
   svallin:{ spellBlock:[10,15] },
   lost_unity:{ elemRes:[10,20], chaosRes:[23,37] },
   grace_of_the_goddess:{ localPhys:[300,350], physAsExtraFire:[10,50], physAsExtraCold:[10,50], physAsExtraLight:[10,50],
@@ -213,8 +215,8 @@ export const UNIQUES = [
   { id:'daresso_def', name:"Daresso's Defiance", slot:'chest', utier:2, armor:280, eva:280, hp:60, physLeech:1, dodge:5, fx:'daresso_def', affixLines:["Gain Onslaught for 5s when Hit, consuming Endurance Charges"] },
   { id:'cherrubim', name:"Cherrubim's Maleficence", slot:'chest', utier:2, eva:320, hp:85, chaosDmgPct:60, physLeech:1, fx:'cherrubim', affixLines:["60% Increased Chaos Damage"] },
   { id:'gruthkul_pelt', name:"Gruthkul's Pelt", slot:'chest', utier:2, armor:420, hp:220, physDmgPct:65, hpRegen:60, fx:'gruthkul_pelt', affixLines:["Cannot cast Spells, including triggered and Totem Spells", "Auras still work"] },
-  { id:'skin_loyal', name:'Skin of the Loyal', slot:'chest', utier:2, skillLvl:1, armorPct:100, evaPct:100, esPct:100, fx:'skin_loyal', affixLines:["+1 to Level of Socketed Gems", "100% Increased Global Defenses"] },
-  { id:'skin_lords', name:'Skin of the Lords', slot:'chest', utier:1, skillLvl:2, armorPct:100, evaPct:100, esPct:100, fx:'skin_lords', affixLines:["+2 to Level of Socketed Gems", "Grants a random Keystone Passive"] },
+  { id:'skin_loyal', name:'Skin of the Loyal', slot:'chest', utier:2, skillLvl:1, globalDefenses:100, fx:'skin_loyal', affixLines:["+1 to Level of Socketed Gems"] },
+  { id:'skin_lords', name:'Skin of the Lords', slot:'chest', utier:1, skillLvl:2, globalDefenses:100, fx:'skin_lords', affixLines:["+2 to Level of Socketed Gems", "Grants a random Keystone Passive"] },
   { id:'bronns_lithe', name:"Bronn's Lithe", slot:'chest', utier:2, eva:420, moveSpeed:15, attackSpeed:15, dmgPct:40, fx:'bronns_lithe', affixLines:["+5 to Level of Movement Gems"] },
   { id:'death_oath', name:"Death's Oath", slot:'chest', utier:2, armor:380, allAttributes:45, chaosRes:25, fx:'death_oath', affixLines:["Grants Level 20 Death Aura: Deals Chaos DoT to nearby enemies"] },
   { id:'restless_ward', name:'The Restless Ward', slot:'chest', utier:2, eva:260, es:120, hp:65, fx:'restless_ward', affixLines:["+20 Life Regen per Endurance Charge", "+6% Move Speed per Frenzy Charge"] },

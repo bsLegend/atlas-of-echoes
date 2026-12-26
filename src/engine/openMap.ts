@@ -127,8 +127,9 @@ export function leaveDeadRealm() {
   if (!name) return false;
   runtime.realmDeath = null;
   if (sideAreaName() === name) {
-    // What was picked up is safe. What still lies in the area is lost.
-    runtime.groundLoot = [];
+    // What was picked up is safe. What still lies in the area is lost, except in the Overrealm:
+    // its loot moves to the door in the map, as after an ordinary exit.
+    if (!runtime.overrealm) runtime.groundLoot = [];
     if (runtime.inAbyssDepths) exitAbyssalDepths();
     else if (runtime.overrealm) exitOverrealm();
     else if (runtime.mirage) exitMirage();

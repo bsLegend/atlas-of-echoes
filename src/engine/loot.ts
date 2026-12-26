@@ -218,6 +218,7 @@ export function stackNewPickups(loot: typeof runtime.groundLoot) {
   loot.length = kept;
 }
 
+const MAGNET_RADIUS = 680;
 // After capture, close the gap within half a second even across dashes.
 export function pullPickup(drop, player, dt: number, magnetOn: boolean): boolean {
   if (!magnetOn) drop.pullTime = 0;
@@ -225,7 +226,7 @@ export function pullPickup(drop, player, dt: number, magnetOn: boolean): boolean
   const dx = player.x - drop.x, dy = player.y - drop.y;
   const dist = Math.hypot(dx, dy);
   const elapsed = drop.pullTime || 0;
-  if (!elapsed && dist >= (magnetOn ? 340 : 54)) return false;
+  if (!elapsed && dist >= (magnetOn ? MAGNET_RADIUS : 54)) return false;
   let step = dt * (magnetOn ? Math.max(240, dist * 8.5) : Math.max(170, dist * 10));
   if (magnetOn) {
     drop.pullTime = elapsed + dt;

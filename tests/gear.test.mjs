@@ -983,6 +983,23 @@ test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes u
   assert.equal(bd.base.phys, 60);
 });
 
+test('every class keeps dual 1H maces after reload without changing mixed weapon rules', () => {
+  for (const cls of Object.keys(starters)) {
+    const hero = createNewSave(cls);
+    const main = weapon('mace_1h');
+    const offhand = weapon('mace_1h');
+    assert.ok(fitsOffhand(cls, main, offhand), cls);
+    assert.equal(fitsOffhand(cls, main, weapon('mace_2h')), false, cls);
+    assert.equal(fitsOffhand(cls, main, weapon('axe_1h')), cls === 'marauder' || cls === 'duelist', cls);
+    hero.equipped.weapon = main;
+    hero.equipped.offhand = offhand;
+    const restored = migrateSave(JSON.parse(JSON.stringify(hero)));
+    assert.equal(restored.equipped.offhand?.weaponType, 'mace_1h', cls);
+    setState(restored);
+    assert.equal(getPlayerStats().dual, true, cls);
+  }
+});
+
 test('all classes can dual-wield two 1H wands but cannot mix wands with other 1H weapons', () => {
   const classes = ['marauder', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
   const wand = () => weapon('wand_1h');

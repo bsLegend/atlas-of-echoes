@@ -243,6 +243,7 @@ export function fitsOffhand(cls, main, off) {
   if (hasItemTag(off,'shield')) return true;
   if (!hasItemTag(off,'one_hand_weapon')) return false;
   const pair = [main.weaponType, off.weaponType];
+  if (pair.every(w => w === 'mace_1h')) return true;
   if (pair.every(w => w === 'wand_1h')) return true;
   if (pair.some(w => w === 'wand_1h')) return false;
   if (cls === 'marauder' || cls === 'duelist') return true;

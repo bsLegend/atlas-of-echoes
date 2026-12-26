@@ -1,5 +1,6 @@
 import { bases, sizes, jewelEntries, jewelPool, themes } from './jewels';
 import { affixPool } from './affixes';
+import { ARMOR_BASES } from './armorBases';
 import { dropTier, UNTIERED } from './lootTiers';
 import { weapons, WEAPON_BASES } from './weapons';
 import { CURRENCIES } from './currencies';
@@ -113,38 +114,57 @@ export interface GearRule {
   mods: { stat:string; maxTier:number }[];
 }
 
+export const DEFENSE_NAMES = { str:'Armor', dex:'Evasion', int:'Energy Shield' };
+const slotNames = { offhand:'Off-hand', helm:'Helmet', chest:'Body Armor', gloves:'Gloves', boots:'Boots', belt:'Belt', ring:'Ring', amulet:'Amulet' };
+
+// `within` lists the broader targets that contain this one.
 function buildTargets() {
-  const targets = new Map<string, {name:string; stats:Set<string>}>();
-  function add(id:string, name:string, stats:Iterable<string>) {
-    targets.set(id, {name, stats:new Set(stats)});
+  const targets = new Map<string, {name:string; stats:Set<string>; within:string[]}>();
+  function add(id:string, name:string, stats:Iterable<string>, within:string[] = []) {
+    targets.set(id, {name, stats:new Set(stats), within:id === 'any' ? within : [...within,'any']});
   }
   const combined = () => [...targets.values()].flatMap(t => [...t.stats]);
   for (const [type,[name,tags]] of Object.entries(weapons)) {
     const stats = affixPool({slot:'weapon',weaponType:type,tags}).map(a => a.stat);
-    add('type:'+type, 'Any '+name, stats);
+    add('type:'+type, 'Any '+name, stats, ['slot:weapon']);
     for (const base of WEAPON_BASES.filter(b => b.weaponType === type)) {
-      add('base:'+base.id, base.name+' · iLvl '+base.minILvl+'+', base.cannotRollCaster ? affixPool(base).map(a=>a.stat) : stats);
+      add('base:'+base.id, base.name, base.cannotRollCaster ? affixPool(base).map(a=>a.stat) : stats, ['type:'+type,'slot:weapon']);
     }
   }
-  add('slot:weapon','All weapons',combined());
+  add('slot:weapon','Any Weapon',combined());
   for (const slot of new Set(EQUIP_SLOTS.map(slotName))) {
     if (slot === 'weapon') continue;
     const types = slot === 'offhand' ? ['shield','quiver','focus'] : [undefined];
-    const stats = types.flatMap(offhandType => ['str','dex','int'].flatMap(defenseBase =>
-      affixPool({slot,offhandType,defenseBase}).map(a => a.stat)));
-    add('slot:'+slot, slot[0].toUpperCase()+slot.slice(1), stats);
+    const roll = (offhandType:string, defenseBase:string) => affixPool({slot,offhandType,defenseBase}).map(a => a.stat);
+    const all = (offhandType:string) => Object.keys(DEFENSE_NAMES).flatMap(defense => roll(offhandType,defense));
+    add('slot:'+slot, 'Any '+slotNames[slot], types.flatMap(all));
+    if (slot === 'offhand') for (const type of types) {
+      add('offhand:'+type, 'Any '+type[0].toUpperCase()+type.slice(1), all(type), ['slot:offhand']);
+    }
+    const parents = slot === 'offhand' ? ['offhand:shield','slot:offhand'] : ['slot:'+slot];
+    for (const [defense,name] of Object.entries(DEFENSE_NAMES)) {
+      const armor = ARMOR_BASES.filter(b => b.slot === slot && b.defenseBase === defense);
+      if (!armor.length) continue;
+      const stats = roll(slot === 'offhand' ? 'shield' : undefined,defense);
+      const family = 'armor:'+slot+':'+defense;
+      add(family, `Any ${slot === 'offhand' ? 'Shield' : slotNames[slot]} (${name})`, stats, parents);
+      for (const base of armor) add('base:'+base.id, base.name, stats, [family,...parents]);
+    }
   }
   for (const jewel of bases) {
-    add('jewel:'+jewel,jewel+' Jewel',jewelPool({jewel,ilvl:84}).map(a=>a.stat));
+    add('jewel:'+jewel,jewel+' Jewel',jewelPool({jewel,ilvl:84}).map(a=>a.stat),['slot:jewel']);
   }
   for (const jewel of sizes) {
-    const pool = Object.keys(themes).filter(k=>themes[k].size===jewel)
-      .flatMap(theme=>jewelPool({jewel,ilvl:84,cluster:{theme,count:0}}));
-    add('jewel:'+jewel,jewel+' Cluster Jewel',pool.map(a=>a.stat));
+    const pools = Object.keys(themes).filter(k=>themes[k].size===jewel)
+      .map(theme=>({theme,stats:jewelPool({jewel,ilvl:84,cluster:{theme,count:0}}).map(a=>a.stat)}));
+    add('jewel:'+jewel,'Any '+jewel+' Cluster Jewel',pools.flatMap(p=>p.stats),['slot:jewel']);
+    for (const {theme,stats} of pools) {
+      add('cluster:'+theme,`${jewel} Cluster Jewel (${themes[theme].label})`,stats,['jewel:'+jewel,'slot:jewel']);
+    }
   }
   const jewelStats = [...targets].filter(([key]) => key.startsWith('jewel:')).flatMap(([,t]) => [...t.stats]);
   add('slot:jewel','All jewels',jewelStats);
-  add('any','All gear',combined());
+  add('any','Any gear',combined());
   return targets;
 }
 
@@ -162,11 +182,16 @@ export function gearAction(entry, rules?:GearRule[]) {
     if (it.slot === 'jewel') return rules.find(r => r.target === 'slot:jewel' && !r.mods.length)?.action;
     return;
   }
-  const slot = 'slot:'+slotName(it.slot);
-  const type = it.jewel ? 'jewel:'+it.jewel : 'type:'+it.weaponType;
-  const base = 'base:'+it.baseId;
+  const slot = slotName(it.slot);
+  const matching = ['any','slot:'+slot,'base:'+it.baseId];
+  if (it.jewel) matching.push('jewel:'+it.jewel,'cluster:'+it.cluster?.theme);
+  else if (slot === 'weapon') matching.push('type:'+it.weaponType);
+  else {
+    if (slot === 'offhand') matching.push('offhand:'+it.offhandType);
+    if (it.defenseBase) matching.push('armor:'+slot+':'+it.defenseBase);
+  }
   for (const {action,target,mods,count = mods.length} of rules) {
-    if (target !== 'any' && target !== slot && target !== type && target !== base) continue;
+    if (!matching.includes(target)) continue;
     let needed = count;
     for (let i = 0; needed > 0 && needed <= mods.length - i; i++) {
       const {stat,maxTier} = mods[i];
@@ -176,6 +201,35 @@ export function gearAction(entry, rules?:GearRule[]) {
     }
     if (needed === 0) return action;
   }
+}
+
+export function covers(broad:string, narrow:string) {
+  return broad === narrow || !!gearTargets().get(narrow)?.within.includes(broad);
+}
+
+/** Index of the earlier rule that already decides everything this rule could match, or -1. */
+export function shadowedBy(rules:GearRule[], index:number) {
+  const rule = rules[index];
+  // An unrestricted All jewels rule also decides unique jewels, which broader rules skip.
+  const jewels = rule.target === 'slot:jewel' && !rule.mods.length;
+  return rules.findIndex((r,i) => i < index && !r.mods.length && (jewels ? r.target === rule.target : covers(r.target,rule.target)));
+}
+
+/**
+ * Add a rule where it takes effect without disabling more specific ones.
+ * Rules with mods go on top. Rules without go below narrower rules and rules with mods.
+ * A rule with the same item and mods is replaced.
+ */
+export function placeRule(rules:GearRule[], rule:GearRule) {
+  const same = (r:GearRule) => JSON.stringify([r.target,r.mods,r.count]) === JSON.stringify([rule.target,rule.mods,rule.count]);
+  const next = rules.filter(r => !same(r));
+  let at = 0;
+  if (!rule.mods.length) for (const [i,r] of next.entries()) {
+    if (!r.mods.length && covers(r.target,rule.target)) break;
+    if (covers(rule.target,r.target) || (r.mods.length && covers(r.target,rule.target))) at = i+1;
+  }
+  next.splice(at,0,rule);
+  return next;
 }
 
 export const RULE_LIMIT = 200;

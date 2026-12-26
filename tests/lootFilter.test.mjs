@@ -206,3 +206,37 @@ test('saved rules for global defenses on armor follow the local rename',async()=
   assert.deepEqual(importFilter(exportFilter('strict',{},old),['strict']).gear,now);
   assert.deepEqual(sanitizeGearRules({strict:[...old,rule('slot:chest','missing')]},['strict']),{});
 });
+
+test('every base that can drop has a target that matches it, its family and its slot', async () => {
+  const { makeItem, makeJewel } = await load('state/items');
+  const { ARMOR_BASES } = await load('data/armorBases');
+  const { themes } = await load('data/jewels');
+  for (const id of [...ARMOR_BASES.map(b=>'base:'+b.id),...Object.keys(themes).map(t=>'cluster:'+t)]) assert.ok(gearTargets().has(id),id);
+  setState(createNewSave('ranger'));
+  const matches = (item,target) => gearAction({kind:'item',item},[{action:'hide',target,mods:[]}]) === 'hide';
+  for (let i = 0; i < 600; i++) {
+    const item = i % 4 ? makeItem(undefined,'rare',1+i%100) : makeJewel(80,'rare',i % 8 === 0);
+    const hits = [...gearTargets().keys()].filter(t => matches(item,t));
+    const narrowest = item.jewel ? item.cluster ? 'cluster:'+item.cluster.theme : 'jewel:'+item.jewel
+      : item.baseId ? 'base:'+item.baseId : item.slot === 'offhand' ? 'offhand:'+item.offhandType : 'slot:'+item.slot.replace(/^ring.$/,'ring');
+    assert.deepEqual(hits.sort(),[narrowest,...gearTargets().get(narrowest).within].sort());
+    for (const m of item.mods) assert.ok(gearTargets().get(narrowest).stats.has(m.stat),narrowest+' '+m.stat);
+  }
+});
+
+test('new rules take effect without disabling more specific ones', async () => {
+  const { placeRule, shadowedBy, sanitizeGearRules } = await load('data/lootFilter');
+  const [spine,hideBows] = bowRules;
+  const plain = (action,target) => ({action,target,mods:[]});
+  assert.deepEqual(placeRule([spine],hideBows),bowRules);
+  assert.deepEqual(placeRule([hideBows],spine),bowRules);
+  const show = plain('show','base:spine_bow');
+  assert.deepEqual(placeRule(bowRules,show),[spine,show,hideBows]);
+  assert.deepEqual(placeRule([hideBows],plain('show','type:bow')),[plain('show','type:bow')]);
+  assert.deepEqual(placeRule([plain('hide','any'),spine],plain('show','type:bow'))[0],plain('show','type:bow'));
+  assert.equal(shadowedBy([hideBows,spine],1),0);
+  assert.equal(shadowedBy(bowRules,1),-1);
+  assert.equal(shadowedBy([plain('hide','any'),plain('show','slot:jewel')],1),-1);
+  const armor = [plain('hide','armor:helm:str'),plain('show','base:body_int_5'),plain('show','offhand:focus'),plain('hide','cluster:life')];
+  assert.deepEqual(sanitizeGearRules({strict:armor},['strict']),{strict:armor});
+});

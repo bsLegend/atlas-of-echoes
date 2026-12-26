@@ -2,7 +2,7 @@ import { arcanaAction } from './modals/arcanaModal';
 import { editBinding } from './modals/controlsModal';
 import { changeGraphic, choosePreset } from './modals/graphicsModal';
 import { changeCursor, cursorAction } from './modals/cursorModal';
-import { editLootFilter, changeGearCondition } from './modals/lootFilterModal';
+import { editLootFilter } from './modals/lootFilterModal';
 import { on } from '../events';
 import { enterMirage } from '../engine/leagues/mirage';
 import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
@@ -546,7 +546,6 @@ export function initDelegation(): void {
     if (el instanceof HTMLInputElement && el.dataset.change === 'compatible-weapon') setCompatibleWeaponOnly(el.checked);
     if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.dataset.graphic) changeGraphic(el, true);
     if (el instanceof HTMLInputElement && el.dataset.cursor) changeCursor(el, true);
-    if (el instanceof HTMLSelectElement && el.closest('#gearConditions, #gearTarget')) changeGearCondition(el);
     if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();
     if (el instanceof HTMLInputElement && el.id === 'pactspiritLoadoutName') renamePactspiritLoadout(el.value);
   });

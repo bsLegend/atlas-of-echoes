@@ -88,7 +88,7 @@ test('unweighted milestones use the opening count and containment pays only once
   const save = enterFloor();
   const run = runtime.overrealm;
   assert.equal(run.keeperChance, 2);
-  assert.equal(run.earlyFinishKills, 7);
+  assert.equal(run.earlyFinishKills, 6);
   assert.equal(run.shadowKills[0], 3);
   assert.equal(run.shadows.length, 0);
   run.shadowKills = [3,5];
@@ -98,8 +98,8 @@ test('unweighted milestones use the opening count and containment pays only once
   for (let i = 1; i <= 9; i++) {
     onOverrealmKill(runtime.enemies[i]);
     assert.equal(run.shadows.length, Number(i >= 3) + Number(i >= 5));
-    assert.equal(save.leagueStats.overrealmContained, Number(i >= 7));
-    if (i === 6) {
+    assert.equal(save.leagueStats.overrealmContained, Number(i >= 6));
+    if (i === 5) {
       interactOverrealm();
       assert.equal(run.phase, 'hunt');
     }
@@ -119,14 +119,14 @@ test('one bottle floor keeps its shadow on timeout without granting containment'
   enterFloor();
   const run = runtime.overrealm;
   run.shadowKills = [3];
-  for (const mob of runtime.enemies.slice(0,6)) onOverrealmKill(mob);
+  for (const mob of runtime.enemies.slice(0,5)) onOverrealmKill(mob);
   updateOverrealm(100);
   assert.equal(run.shadows.length, 1);
   assert.equal(runtime.leagues.overrealm[0].kind, 'exit');
   exitOverrealm();
 });
 
-test('only Atlas nodes increase the terminal roll and floor four can miss', t => {
+test('only Atlas nodes increase the terminal roll, which can miss', t => {
   const save = enterFloor();
   const pets = ['ione_overrealm','nera_overrealm'];
   for (const id of pets) save.petsOwned[id] = { constellation:6 };
@@ -136,12 +136,35 @@ test('only Atlas nodes increase the terminal roll and floor four can miss', t =>
   assert.equal(all.overrealmPenalty, 60);
   assert.equal(all.overrealmEveryDoor, true);
   assert.equal(all.overrealmFirstOrange, 1);
-  Object.assign(runtime.overrealm, { floorKills:7, floor:4, advanceChance:0, keeperChance:6 });
+  Object.assign(runtime.overrealm, { floorKills:7, floor:3, advanceChance:0, keeperChance:6 });
   t.mock.method(Math, 'random', () => 0.06);
   interactOverrealm();
   assert.equal(runtime.leagues.overrealm[0].kind, 'exit');
   interactOverrealm();
   assert.equal(runtime.overrealm, null);
+});
+
+test('the Doorkeeper always guards the contained fourth floor, and only that', t => {
+  for (const contained of [true, false]) {
+    enterFloor();
+    const run = runtime.overrealm;
+    assert.equal(run.seconds, 27);
+    Object.assign(run, { floor:3, floorKills:7, advanceChance:100, keeperChance:0 });
+    interactOverrealm();
+    interactOverrealm();
+    assert.deepEqual([run.floor, run.phase, run.seconds, run.keeperChance], [4, 'hunt', 21, 100]);
+    const random = t.mock.method(Math, 'random', () => 0.999);
+    run.floorKills = run.earlyFinishKills - (contained ? 0 : 1);
+    updateOverrealm(100);
+    random.mock.restore();
+    assert.equal(runtime.leagues.overrealm[0].kind, contained ? 'guarded' : 'exit');
+    assert.equal(runtime.enemies.filter(e => e.overrealmRole === 'keeper').length, Number(contained));
+    if (contained) {
+      onOverrealmKill(runtime.enemies.find(e => e.overrealmRole === 'keeper'));
+      assert.equal(runtime.leagues.overrealm[0].kind, 'exit');
+    }
+    exitOverrealm();
+  }
 });
 
 test('keeper cache grants twenty rolls, scaling with Resonance and currency bonuses', t => {

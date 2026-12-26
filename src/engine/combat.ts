@@ -2705,6 +2705,33 @@ export function gainXp(amt, lift = false) {
   }
 }
 
+function logIncomingDamage(event: {
+  source:string, dmgType:string, rawDmg:number, isDot:boolean, spell:boolean,
+  block:'full'|'partial'|'none', hpDmg:number, esDmg:number, mpDmg:number
+}) {
+  if (runtime.mode !== 'map') return;
+  const {source,dmgType,rawDmg,isDot,hpDmg,esDmg,mpDmg} = event;
+  const totalTaken = mpDmg + esDmg + hpDmg;
+  if (totalTaken <= 0 && event.block === 'none') return;
+  const now = runtime.mapTime || 0;
+  const log = runtime.damageLog;
+  const last = log[log.length - 1];
+  const hpAfter = Math.max(0, runtime.player.hp), esAfter = Math.max(0, runtime.player.es);
+  if (isDot && last?.isDot && last.source === source && last.dmgType === dmgType && now - last.t <= 0.35) {
+    last.rawDmg += rawDmg;
+    last.totalTaken += totalTaken;
+    last.hpDmg += hpDmg;
+    last.esDmg += esDmg;
+    last.mpDmg += mpDmg;
+    last.t = now;
+    last.hpAfter = hpAfter;
+    last.esAfter = esAfter;
+  } else {
+    log.push({ ...event, t:now, totalTaken, hpAfter, esAfter });
+  }
+  while (log.length && log[0].t < now - 5) log.shift();
+}
+
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
   combatRevision++;
   const p = runtime.player, st = getPlayerStats();
@@ -2753,6 +2780,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1.25 : 1) * boxCurseMult;
 
   const aegisRecovery = !isDot && st.uniques.has('aegis') ? Math.min(st.armor*0.02, p.maxEs*0.10) : 0;
+  let partialBlock = false;
   if (!info?.bypassMitigation) {
     const dodgeChance = Math.min(st.maxDodge ?? MAX_DODGE, Math.max(0, st.dodge || 0));
     if (!isDot && dodgeChance > 0 && Math.random()*100 < dodgeChance) {
@@ -2800,8 +2828,10 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     } else if (blocked) {
       if (aegisRecovery) p.es = Math.min(p.maxEs,p.es+aegisRecovery);
       spawnFloater(p.x, p.y - 26, '\uE105 BLOCKED', '#fde047', false);
+      logIncomingDamage({source,dmgType,rawDmg,isDot,spell:!!info.spell,block:'full',hpDmg:0,esDmg:0,mpDmg:0});
       return;
     }
+    partialBlock = blocked;
     const lightning = !isDot && runtime.inSimulacrum ? dmg*lessElemental(dmgType)*(runtime.leagues.delirium.extraLightning||0) : 0;
     const resolute = type => runtime.resoluteReduction && type !== 'chaos' ? 1 - runtime.resoluteReduction / 100 : 1;
     // Part of a hit taken as another type uses the defences against that type instead.
@@ -2889,30 +2919,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   }
   if (aegisRecovery) p.es = Math.min(p.maxEs,p.es+aegisRecovery);
 
-  if (runtime.mode === 'map' && totalTaken > 0) {
-    const now = runtime.mapTime || 0;
-    if (!Array.isArray(runtime.damageLog)) runtime.damageLog = [];
-    const lastEv = runtime.damageLog[runtime.damageLog.length - 1];
-    if (isDot && lastEv && lastEv.isDot && lastEv.source === source && lastEv.dmgType === dmgType && (now - lastEv.t) <= 0.35) {
-      lastEv.rawDmg += rawDmg;
-      lastEv.totalTaken += totalTaken;
-      lastEv.hpDmg += hpDmg;
-      lastEv.esDmg += eAbs;
-      lastEv.mpDmg += mAbs;
-      lastEv.t = now;
-      lastEv.hpAfter = Math.max(0, p.hp);
-      lastEv.esAfter = Math.max(0, p.es);
-    } else {
-      runtime.damageLog.push({
-        t: now, source, dmgType, rawDmg, totalTaken,
-        hpDmg, esDmg: eAbs, mpDmg: mAbs,
-        isDot: !!isDot,
-        hpAfter: Math.max(0, p.hp), esAfter: Math.max(0, p.es)
-      });
-    }
-    const cutoff = now - 5.0;
-    while (runtime.damageLog.length && runtime.damageLog[0].t < cutoff) runtime.damageLog.shift();
-  }
+  logIncomingDamage({source,dmgType,rawDmg,isDot,spell:!!info.spell,
+    block:partialBlock ? 'partial' : 'none',hpDmg,esDmg:eAbs,mpDmg:mAbs});
 
   if (!isDot) {
     spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
@@ -2957,13 +2965,15 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         mp5s += ev.mpDmg;
       });
       const finalEv = winEvents.length ? winEvents[winEvents.length - 1] : {
-        t: now, source, dmgType, rawDmg, totalTaken, hpDmg, esDmg: eAbs, mpDmg: mAbs, isDot: !!isDot, hpAfter: 0, esAfter: 0
+        t: now, source, dmgType, rawDmg, totalTaken, hpDmg, esDmg: eAbs, mpDmg: mAbs, isDot, spell:!!info.spell,
+        block:partialBlock ? 'partial' : 'none', hpAfter: 0, esAfter: 0
       };
       runtime.lastDeathSummary = {
         killingDmgType: finalEv.dmgType || dmgType,
         lastHit: { ...finalEv },
         total5s, hp5s, es5s, mp5s, byType,
         hitCount5s: winEvents.length,
+        blocks5s: winEvents.filter(ev => ev.block === 'full' || ev.block === 'partial').length,
         events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
         zone: sideAreaName() ? sideAreaName() : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
         mapTier: runtime.mapTier || 1,

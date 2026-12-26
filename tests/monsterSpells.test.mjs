@@ -55,6 +55,41 @@ test('attack block stops only attacks and spell block stops only spells',t=>{
   }
 });
 
+test('death recap distinguishes full blocks, partial blocks, unblocked hits and DoT in the same frame',async t=>{
+  const {renderDeathModal} = await load('ui/modals/deathModal');
+  const hero = setup({block:75,spellBlock:75});
+  r.damageLog = [];
+  let roll = .5;
+  t.mock.method(Math,'random',()=>roll);
+  damagePlayer(500,false,{source:'Strike'});
+  damagePlayer(600,false,{source:'Nova',spell:true});
+  assert.equal(r.player.hp,1e6);
+  roll = .99;
+  damagePlayer(200,false,{source:'Arrow'});
+  damagePlayer(10,true,{source:'Burn'});
+  damagePlayer(10,true,{source:'Burn'});
+  hero.allocatedNodes.push(39713);
+  roll = .5;
+  damagePlayer(1e9,false,{source:'Bolt',spell:true});
+  const s = r.lastDeathSummary;
+  assert.deepEqual(s.events.map(e=>[e.source,e.block,e.spell]),[
+    ['Bolt','partial',true],['Burn','none',false],['Arrow','none',false],
+    ['Nova','full',true],['Strike','full',false]
+  ]);
+  assert.equal(s.blocks5s,3);
+  assert.equal(s.events[1].rawDmg,20);
+  assert.deepEqual(s.events.slice(-2).map(e=>e.totalTaken),[0,0]);
+  assert.equal(s.total5s,s.events.slice(0,3).reverse().reduce((sum,e)=>sum+e.totalTaken,0));
+  renderDeathModal();
+  const html = document.getElementById('deathSummaryBody').innerHTML;
+  assert.equal(html.match(/>Fatal</g)?.length,1);
+  assert.equal(html.match(/Partially blocked/g)?.length,2);
+  const text = html.replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
+  assert.match(text,/Spell · Blocked Nova/);
+  assert.match(text,/Attack · Unblocked Arrow/);
+  assert.match(text,/DoT Burn/);
+});
+
 test('block chances are separate stats with a shared cap',()=>{
   setup();
   const base = getPlayerStats();

@@ -3,7 +3,14 @@ import { PLAYER_DMG_TYPE_META } from '../../data/statsMeta';
 import { runtime } from '../../state/store';
 import { portalText } from '../../engine/openMap';
 
-
+function damageTags(ev) {
+  if (ev.isDot) return '<b class="text-amber-300">DoT</b>';
+  const kind = ev.spell ? '<b class="text-violet-300">Spell</b>' : '<b class="text-sky-300">Attack</b>';
+  const outcome = ev.block === 'full' ? '<b class="text-emerald-300">Blocked</b>'
+    : ev.block === 'partial' ? '<b class="text-amber-300">Partially blocked</b>'
+    : '<span class="text-slate-300">Unblocked</span>';
+  return kind + ' · ' + outcome;
+}
 
 export function renderDeathModal() {
   const s = runtime.lastDeathSummary;
@@ -33,8 +40,6 @@ export function renderDeathModal() {
   const lhMeta = PLAYER_DMG_TYPE_META[lh.dmgType] || killMeta;
   const total5s = Math.max(0, s.total5s || 0);
   const dps5s = total5s / 5;
-  const tags = [];
-  if (lh.isDot) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-bold">DoT</span>');
 
   const poolParts = [`<span class="text-rose-300">${Math.round(lh.hpDmg || 0)} Life</span>`];
   if ((lh.esDmg || 0) >= 0.5) poolParts.push(`<span class="text-cyan-300">${Math.round(lh.esDmg)} ES</span>`);
@@ -65,17 +70,17 @@ export function renderDeathModal() {
       }).join('')
     : '<div class="text-xs text-slate-400">No damage events captured in the 5s window.</div>';
 
-  const eventsHtml = (s.events || []).map(ev => {
+  const eventsHtml = (s.events || []).map((ev, index) => {
     const em = PLAYER_DMG_TYPE_META[ev.dmgType] || PLAYER_DMG_TYPE_META.phys;
-    const agoStr = ev.ago < 0.05 ? 'Fatal' : `-${ev.ago.toFixed(1)}s`;
-    const evFlags = `${ev.isDot ? ' <b class="text-amber-300">[DoT]</b>' : ''}`;
-    return `<div class="flex items-center justify-between gap-2 text-[11px] py-1 px-2 rounded bg-black/45 border border-slate-800/80">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="font-mono text-[10px] w-11 shrink-0 ${ev.ago < 0.05 ? 'text-red-400 font-bold' : 'text-slate-400'}">${agoStr}</span>
+    const agoStr = index === 0 ? 'Fatal' : ev.ago < 0.05 ? '&lt;0.1s' : `-${ev.ago.toFixed(1)}s`;
+    return `<div class="flex items-center gap-2 text-[11px] py-1 px-2 rounded bg-black/45 border border-slate-800/80">
+      <span class="font-mono text-[10px] w-11 shrink-0 ${index === 0 ? 'text-red-400 font-bold' : 'text-slate-400'}">${agoStr}</span>
+      <div class="flex flex-1 items-center flex-wrap gap-x-2 gap-y-1 min-w-0">
         <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0" style="color:${em.color};background:${em.bg};border:1px solid ${em.border}">${em.icon} ${em.label}</span>
-        <span class="text-slate-200 truncate">${ev.source}${evFlags}</span>
+        <span>${damageTags(ev)}</span>
+        <span class="text-slate-200 truncate">${ev.source}</span>
       </div>
-      <span class="font-mono font-bold text-rose-300 shrink-0">-${Math.round(ev.totalTaken)}</span>
+      <span class="font-mono font-bold shrink-0 ${ev.totalTaken ? 'text-rose-300' : 'text-emerald-300'}">${-Math.round(ev.totalTaken)}</span>
     </div>`;
   }).join('');
 
@@ -95,9 +100,9 @@ export function renderDeathModal() {
     </div>
 
     <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-[10.5px] uppercase tracking-wider font-bold text-amber-300">\uE101 Last Hit Details</span>
-        <div class="flex items-center gap-1">${tags.join('')}</div>
+        <div class="text-xs">${damageTags(lh)}</div>
       </div>
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="text-sm font-semibold text-slate-100">${lh.source || 'Unknown Source'}</div>
@@ -116,7 +121,10 @@ export function renderDeathModal() {
     </div>
 
     <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
-      <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300">\uE123 Incoming Damage Timeline (Last 5s)</div>
+      <div class="flex flex-wrap justify-between gap-1 text-[10.5px] uppercase tracking-wider font-bold text-slate-300">
+        <span>\uE123 Incoming Damage Timeline (Last 5s)</span>
+        <span class="text-emerald-300">${s.blocks5s || 0} blocked</span>
+      </div>
       <div class="space-y-1 max-h-44 overflow-y-auto pr-1">${eventsHtml || '<div class="text-xs text-slate-500">None</div>'}</div>
     </div>
   `;
